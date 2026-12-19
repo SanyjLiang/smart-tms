@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>零壹TMS · 运单费用</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background: #f7f7f7;
+            overflow-x: hidden;
+        }
+
+        /* 页面容器：始终铺满屏宽（手机/浏览器设备模拟/桌面预览） */
+        .page {
+            max-width: 100%;
+            margin: 0 auto;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background: #f7f7f7;
+            box-shadow: none;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* 顶部导航栏 */
+        .nav-bar {
+            flex-shrink: 0;
+            height: 46px;
+            background: #2d7aff;
+            display: flex;
+            align-items: center;
+            padding: 0 10px;
+        }
+
+        .nav-bar .back-btn {
+            flex-shrink: 0;
+            width: 28px;
+            height: 28px;
+            border: none;
+            background: transparent;
+            color: #fff;
+            font-size: 26px;
+            line-height: 1;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .nav-bar .nav-title {
+            flex: 1;
+            text-align: center;
+            color: #fff;
+            font-size: 17px;
+            font-weight: 600;
+            margin-right: 28px; /* 抵消返回按钮宽度，标题真正居中 */
+        }
+
+        /* 运单信息条 */
+        .info-bar {
+            flex-shrink: 0;
+            background: #fff;
+            padding: 10px 14px;
+            font-size: 13px;
+            color: #555;
+            line-height: 1.7;
+            border-bottom: 1px solid #eef0f4;
+        }
+
+        .info-bar b {
+            color: #222;
+            font-weight: 600;
+        }
+
+        /* 内容滚动区 */
+        .content {
+            flex: 1;
+            overflow-y: auto;
+            overflow-x: hidden;
+            -webkit-overflow-scrolling: touch;
+            padding: 12px;
+        }
+
+        /* 明细区块 */
+        .sec-card {
+            background: #fff;
+            border-radius: 10px;
+            margin-bottom: 14px;
+            overflow: hidden;
+        }
+
+        .sec-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 13px 14px;
+            background: linear-gradient(180deg, #eaf2ff, #f5f9ff);
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .sec-head .sec-title {
+            font-size: 16px;
+            font-weight: 700;
+            color: #222;
+        }
+
+        .sec-head .sec-actions {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .link-btn {
+            color: #2d7aff;
+            font-size: 15px;
+            cursor: pointer;
+            user-select: none;
+            background: transparent;
+            border: none;
+            padding: 0;
+            white-space: nowrap;
+        }
+
+        .link-btn.muted {
+            color: #999;
+        }
+
+        /* 折叠/展开箭头：收起朝右，展开朝下（与在途费用一致） */
+        .sec-arrow {
+            width: 8px;
+            height: 8px;
+            border-top: 1.6px solid #bbb;
+            border-right: 1.6px solid #bbb;
+            transform: rotate(45deg);
+            transition: transform .2s;
+            flex-shrink: 0;
+        }
+
+        .sec-arrow.open {
+            transform: rotate(135deg);
+        }
+
+        /* 明细表格 */
+        .fee-table {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: fixed;
+        }
+
+        .fee-table th,
+        .fee-table td {
+            padding: 13px 14px;
+            font-size: 14px;
+            text-align: left;
+            word-break: break-all;
+        }
+
+        .fee-table th {
+            color: #8a8f99;
+            font-weight: 700;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .fee-table th:nth-child(1) { width: 40%; }
+        .fee-table th:nth-child(2) { width: 30%; }
+        .fee-table th:nth-child(3) { width: 30%; }
+
+        .fee-table td {
+            color: #222;
+            border-bottom: 1px solid #f5f5f5;
+        }
+
+        .fee-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .fee-table td.fee-type {
+            color: #666;
+        }
+
+        .fee-table td.fee-amount input {
+            width: 100%;
+            max-width: 110px;
+            border: 1px solid #d5e3ff;
+            border-radius: 4px;
+            padding: 5px 8px;
+            font-size: 14px;
+            color: #222;
+            outline: none;
+            background: #f7faff;
+        }
+
+        /* 合计行 */
+        .fee-total {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 14px;
+            background: #fafbfc;
+            border-top: 1px solid #f0f0f0;
+            font-size: 14px;
+            color: #666;
+        }
+
+        .fee-total .total-val {
+            font-size: 16px;
+            font-weight: 700;
+            color: #f5222d;
+        }
+
+        /* 轻提示 */
+        .toast {
+            position: fixed;
+            left: 50%;
+            top: 45%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.75);
+            color: #fff;
+            font-size: 13px;
+            padding: 10px 18px;
+            border-radius: 6px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s;
+            z-index: 999;
+            max-width: 80vw;
+            text-align: center;
+        }
+
+        .toast.show {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+    <div class="page">
+        <!-- 顶部导航栏 -->
+        <div class="nav-bar">
+            <button class="back-btn" id="backBtn" type="button" title="返回">&lt;</button>
+            <div class="nav-title">运单费用</div>
+        </div>
+
+        <!-- 运单信息条 -->
+        <div class="info-bar" id="infoBar"></div>
+
+        <!-- 内容滚动区 -->
+        <div class="content" id="content"></div>
+
+        <!-- 轻提示 -->
+        <div class="toast" id="toast"></div>
+    </div>
+
+    <script>
+        // ==================== 原型说明 ====================
+        // 本页为移动端 H5 平台端「运单费用」明细原型（pages/platform/waybill/waybill-expense.html）
+        // 入口：运单列表「费用」按钮 → 复用 sessionStorage['tms_waybill_op'] 传递运单信息后跳本页
+        // 结构：应收明细 / 应付明细 两张表（费用名称 | 金额 | 费用类型），各带「费用修改」入口
+        // 交互：点「费用修改」→ 金额列切换为可编辑输入框（取消 / 保存）；保存后写回数据并刷新合计，弹提示
+        //       两明细卡支持分组折叠/展开：点击分区头部（箭头指示，收起朝右、展开朝下）即可折叠/展开，与在途费用一致；折叠时仅保留头部
+
+        // ==================== 费用项目 ====================
+        var RECV_ITEMS = ['运费', '油卡', '过磅费', '压夜费', '超重费', '提箱费', '还箱费', '报关费', '绕园费', '放空费', '修箱费', '服务费', '其他费'];
+        var PAY_ITEMS = ['现金', '油卡', '过磅费', '压夜费', '超重费', '提箱费', '还箱费', '报关费', '绕园费', '放空费', '修箱费', '服务费', '其他费'];
+
+        function buildData(items, preset) {
+            var arr = [];
+            for (var i = 0; i < items.length; i++) {
+                arr.push({ name: items[i], amount: preset[items[i]] || 0 });
+            }
+            return arr;
+        }
+
+        // 读取运单（列表/详情页写入 sessionStorage），按其实际费用项预填；无则用默认
+        var EXP_KEY = 'tms_waybill_expense';
+        var opWaybill = {};
+        try { opWaybill = JSON.parse(sessionStorage.getItem('tms_waybill_op') || '{}') || {}; } catch (e) { opWaybill = {}; }
+        function presetFrom(arr) {
+            var p = {};
+            if (arr && arr.length) { for (var i = 0; i < arr.length; i++) { p[arr[i].name] = Number(arr[i].amount) || 0; } }
+            return p;
+        }
+        var recvList, payList;
+        if (opWaybill.expense && opWaybill.expense.recv && opWaybill.expense.pay) {
+            // 已有整表快照（之前修改保存过），直接回填
+            recvList = opWaybill.expense.recv;
+            payList = opWaybill.expense.pay;
+        } else {
+            var recvPreset = presetFrom(opWaybill.recvItems);
+            var payPreset = presetFrom(opWaybill.payItems);
+            recvList = buildData(RECV_ITEMS, Object.keys(recvPreset).length ? recvPreset : { '运费': 1000 });
+            payList = buildData(PAY_ITEMS, Object.keys(payPreset).length ? payPreset : { '现金': 600, '油卡': 300 });
+        }
+
+        // ==================== 只读判定 ====================
+        // 运输完成且已提交应付结算（即「已支付」）的运单，费用页不可编辑；其余状态仍可修改。
+        // 已提交结算的运单号记录在 sessionStorage['tms_waybill_settled']，与列表「已支付」判定保持一致。
+        var readonly = false;
+        (function () {
+            if (opWaybill && opWaybill.status === '运输完成' && opWaybill.expense === '已支付') { readonly = true; }
+            try {
+                var settled = JSON.parse(sessionStorage.getItem('tms_waybill_settled') || '[]');
+                if (opWaybill && opWaybill.no && settled.indexOf(opWaybill.no) !== -1) { readonly = true; }
+            } catch (e) { /* ignore */ }
+        })();
+
+        // 编辑状态（每区块独立）
+        var editing = { recv: false, pay: false };
+        // 进入编辑时的快照，用于「取消」还原
+        var snapshot = { recv: null, pay: null };
+
+        var SECTIONS = [
+            { key: 'recv', title: '运单-应收明细', amountLabel: '金额', typeLabel: '应收', list: recvList, open: true },
+            { key: 'pay', title: '运单-应付明细', amountLabel: '应付金额', typeLabel: '应付', list: payList, open: true }
+        ];
+
+        // ==================== DOM ====================
+        var $content = document.getElementById('content');
+        var $toast = document.getElementById('toast');
+
+        function esc(s) {
+            return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        }
+
+        // ==================== 轻提示 ====================
+        var toastTimer = null;
+        function showToast(msg) {
+            $toast.textContent = msg;
+            $toast.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(function () {
+                $toast.classList.remove('show');
+            }, 2000);
+        }
+
+        // ==================== 运单信息条 ====================
+        function renderInfo() {
+            var wb = null;
+            try {
+                var raw = sessionStorage.getItem('tms_waybill_op');
+                wb = raw ? JSON.parse(raw) : null;
+            } catch (err) { /* ignore */ }
+            var html = '';
+            if (wb && wb.no) {
+                html += '运单号：<b>' + esc(wb.no) + '</b>';
+                if (wb.shipper) { html += '　货主：<b>' + esc(wb.shipper) + '</b>'; }
+                if (wb.vehicle) { html += '　车辆：<b>' + esc(wb.vehicle) + '</b>'; }
+            } else {
+                html = '运单号：<b>—</b>';
+            }
+            document.getElementById('infoBar').innerHTML = html;
+        }
+
+        // ==================== 合计 ====================
+        function sumList(list) {
+            var s = 0;
+            for (var i = 0; i < list.length; i++) {
+                s += Number(list[i].amount) || 0;
+            }
+            return s;
+        }
+
+        // ==================== 渲染 ====================
+        function render() {
+            var html = '';
+            for (var i = 0; i < SECTIONS.length; i++) {
+                var sec = SECTIONS[i];
+                var isEdit = editing[sec.key];
+
+                // 区块头：收起时只显示箭头、不显示操作按钮（与在途费用一致）
+                var actions = '';
+                if (sec.open) {
+                    if (readonly) {
+                        // 已支付/已提交应付结算：只读查看，不提供「费用修改」入口
+                        actions = '<span class="link-btn muted">已提交结算，不可修改</span>';
+                    } else {
+                        actions = isEdit
+                            ? '<button class="link-btn muted" data-act="cancel" data-sec="' + sec.key + '" type="button">取消</button>'
+                                + '<button class="link-btn" data-act="save" data-sec="' + sec.key + '" type="button">保存</button>'
+                            : '<button class="link-btn" data-act="edit" data-sec="' + sec.key + '" type="button">费用修改</button>';
+                    }
+                }
+
+                html += '<div class="sec-card" data-sec="' + sec.key + '">'
+                    + '<div class="sec-head">'
+                    + '<span class="sec-title">' + esc(sec.title) + '</span>'
+                    + '<div class="sec-actions">' + actions
+                    + '<i class="sec-arrow' + (sec.open ? ' open' : '') + '"></i>'
+                    + '</div>'
+                    + '</div>';
+
+                // 收起时不渲染明细表格与合计
+                if (sec.open) {
+                    // 表格
+                    html += '<table class="fee-table"><thead><tr>'
+                        + '<th>费用名称</th><th>' + esc(sec.amountLabel) + '</th><th>费用类型</th>'
+                        + '</tr></thead><tbody>';
+                    for (var j = 0; j < sec.list.length; j++) {
+                        var item = sec.list[j];
+                        var amountCell = isEdit
+                            ? '<input type="text" inputmode="decimal" data-sec="' + sec.key + '" data-index="' + j + '" value="' + esc(item.amount) + '">'
+                            : esc(item.amount);
+                        html += '<tr>'
+                            + '<td>' + esc(item.name) + '</td>'
+                            + '<td class="fee-amount">' + amountCell + '</td>'
+                            + '<td class="fee-type">' + esc(sec.typeLabel) + '</td>'
+                            + '</tr>';
+                    }
+                    html += '</tbody></table>';
+
+                    // 合计
+                    html += '<div class="fee-total"><span>合计</span><span class="total-val">' + sumList(sec.list) + '</span></div>';
+                }
+
+                html += '</div>';
+            }
+            $content.innerHTML = html;
+        }
+
+        // ==================== 数字清洗（含一个小数点） ====================
+        function sanitizeNumber(v) {
+            v = v.replace(/[^\d.]/g, '');
+            var dot = v.indexOf('.');
+            if (dot >= 0) {
+                v = v.slice(0, dot + 1) + v.slice(dot + 1).replace(/\./g, '');
+            }
+            return v;
+        }
+
+        // 编辑中实时清洗输入
+        $content.addEventListener('input', function (e) {
+            var el = e.target;
+            if (el.tagName === 'INPUT' && el.closest('.fee-amount')) {
+                var num = sanitizeNumber(el.value);
+                if (num !== el.value) {
+                    el.value = num;
+                }
+            }
+        });
+
+        // ==================== 保存后回写运单（供详情页应付金额与重新打开同步）====================
+        function cloneList(list) {
+            var a = [];
+            for (var i = 0; i < list.length; i++) { a.push({ name: list[i].name, amount: Number(list[i].amount) || 0 }); }
+            return a;
+        }
+        function nonZero(list) {
+            var a = [];
+            for (var i = 0; i < list.length; i++) { var n = Number(list[i].amount) || 0; if (n !== 0) { a.push({ name: list[i].name, amount: n }); } }
+            return a;
+        }
+        function saveExpense() {
+            if (!opWaybill || !opWaybill.no) { return; }
+            var snap = { recv: cloneList(recvList), pay: cloneList(payList) };
+            opWaybill.expense = snap;
+            opWaybill.payItems = nonZero(payList);
+            opWaybill.recvItems = nonZero(recvList);
+            try {
+                sessionStorage.setItem('tms_waybill_op', JSON.stringify(opWaybill));
+                var m = JSON.parse(sessionStorage.getItem(EXP_KEY) || '{}');
+                m[opWaybill.no] = snap;
+                sessionStorage.setItem(EXP_KEY, JSON.stringify(m));
+            } catch (e) { /* ignore */ }
+        }
+
+        // ==================== 区块操作（费用修改 / 保存 / 取消） ====================
+        $content.addEventListener('click', function (e) {
+            var btn = e.target.closest('.link-btn');
+            if (!btn) {
+                return;
+            }
+            var act = btn.getAttribute('data-act');
+            var key = btn.getAttribute('data-sec');
+            var sec = null;
+            for (var i = 0; i < SECTIONS.length; i++) {
+                if (SECTIONS[i].key === key) {
+                    sec = SECTIONS[i];
+                }
+            }
+            if (!sec) {
+                return;
+            }
+
+            if (act === 'edit') {
+                // 同一时刻仅允许编辑一个区块，避免输入未保存被覆盖
+                if (editing.recv || editing.pay) {
+                    showToast('请先完成当前修改');
+                    return;
+                }
+                snapshot[key] = sec.list.map(function (it) { return it.amount; });
+                editing[key] = true;
+                render();
+            } else if (act === 'save') {
+                var $inputs = $content.querySelectorAll('.fee-amount input[data-sec="' + key + '"]');
+                for (var k = 0; k < $inputs.length; k++) {
+                    var idx = Number($inputs[k].getAttribute('data-index'));
+                    var val = $inputs[k].value.trim();
+                    sec.list[idx].amount = val === '' ? 0 : Number(val);
+                }
+                editing[key] = false;
+                snapshot[key] = null;
+                saveExpense();
+                render();
+                showToast('费用已修改');
+            } else if (act === 'cancel') {
+                if (snapshot[key]) {
+                    for (var m = 0; m < sec.list.length; m++) {
+                        sec.list[m].amount = snapshot[key][m];
+                    }
+                }
+                editing[key] = false;
+                snapshot[key] = null;
+                render();
+            }
+        });
+
+        // ==================== 分区折叠/展开（点击头部） ====================
+        $content.addEventListener('click', function (e) {
+            // 头部内的操作按钮/输入不触发折叠（防误触）
+            if (e.target.closest('button, a, input, select, textarea')) {
+                return;
+            }
+            var head = e.target.closest('.sec-head');
+            if (!head) {
+                return;
+            }
+            var card = head.closest('.sec-card');
+            var key = card ? card.getAttribute('data-sec') : null;
+            for (var i = 0; i < SECTIONS.length; i++) {
+                if (SECTIONS[i].key === key) {
+                    SECTIONS[i].open = !SECTIONS[i].open;
+                    render();
+                    break;
+                }
+            }
+        });
+
+        // ==================== 返回 ====================
+        document.getElementById('backBtn').addEventListener('click', function () {
+            history.back();
+        });
+
+        // ==================== 初始化 ====================
+        renderInfo();
+        render();
+    </script>
+</body>
+</html>

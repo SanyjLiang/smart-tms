@@ -1,0 +1,39 @@
+/* ==================================================================
+ * 移动端智能助手浮动气泡按钮样式（配合 js/aifab.js 使用）
+ * 依赖：调用方页面需存在 .page 容器（position: relative），
+ *       气泡 DOM 由 aifab.js 动态注入到 .page 内，固定在底部 Tab 上方
+ * ================================================================== */
+
+.ai-fab {
+    position: absolute;
+    /* 底部导航栏高 56px，气泡留 16px 间距悬浮其上 */
+    right: 14px;
+    bottom: 72px;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: linear-gradient(120deg, #3d8bff 0%, #1e6ef5 100%);
+    box-shadow: 0 4px 12px rgba(30, 110, 245, 0.38);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    /* 低于筛选抽屉(40/50)与轻提示、确认框(998/999)，避免气泡浮在抽屉之上 */
+    z-index: 30;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 0.15s, box-shadow 0.15s;
+}
+
+.ai-fab:active {
+    transform: scale(0.92);
+    box-shadow: 0 2px 8px rgba(30, 110, 245, 0.3);
+}
+
+.ai-fab svg {
+    width: 24px;
+    height: 24px;
+    display: block;
+    pointer-events: none;
+}

@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zeroone.star.tmsShipper.mapper.mzjmapper.ShipperDetailMapper">
+
+	<!-- String selectEnterpriseName(@Param("enterpriseId") Long enterpriseId); -->
+	<select id="selectEnterpriseName" parameterType="long" resultType="string">
+		select enterprise_name from t_oa_enterprise where enterprise_id = #{enterpriseId} and deleted_flag = 0;
+	</select>
+
+	<!-- String selectEmployeeName(@Param("managerId") Long managerId); -->
+	<select id="selectEmployeeName" parameterType="long" resultType="string">
+		select actual_name from t_employee where employee_id = #{managerId} and deleted_flag = 0;
+	</select>
+
+	<!-- List<Integer> selectShipperTypes(@Param("shipperId") Long shipperId); -->
+	<select id="selectShipperTypes" parameterType="long" resultType="int">
+		select shipper_type from t_shipper_type where shipper_id = #{shipperId}
+		order by shipper_type
+	</select>
+
+	<!-- List<TShipperContact> selectContactList(@Param("shipperId") Long shipperId); -->
+	<select id="selectContactList" parameterType="long" resultType="com.zeroone.star.tmsShipper.entity.mzj.TShipperContact">
+		select * from t_shipper_contact where shipper_id = #{shipperId} and deleted_flag = 0
+		order by default_flag desc;
+	</select>
+
+	<!-- List<TShipperInvoice> selectInvoiceList(@Param("shipperId") Long shipperId); -->
+	<select id="selectInvoiceList" parameterType="long" resultType="com.zeroone.star.tmsShipper.entity.mzj.TShipperInvoice">
+		select * from t_shipper_invoice where shipper_id = #{shipperId} and deleted_flag = 0;
+	</select>
+
+	<!-- List<TShipperPaymentWay> selectPaymentWayList(@Param("shipperId") Long shipperId); -->
+	<select id="selectPaymentWayList" parameterType="long" resultType="com.zeroone.star.tmsShipper.entity.mzj.TShipperPaymentWay">
+		select * from t_shipper_payment_way where shipper_id = #{shipperId} and deleted_flag = 0
+		order by default_flag desc;
+	</select>
+
+	<!-- List<TShipperMailAddress> selectMailAddressList(@Param("shipperId") Long shipperId); -->
+	<select id="selectMailAddressList" parameterType="long" resultType="com.zeroone.star.tmsShipper.entity.mzj.TShipperMailAddress">
+		select * from t_shipper_mail_address where shipper_id = #{shipperId} and deleted_flag = 0
+		order by default_flag desc;
+	</select>
+
+</mapper>

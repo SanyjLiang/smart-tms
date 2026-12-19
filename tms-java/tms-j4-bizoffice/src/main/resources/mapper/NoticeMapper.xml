@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zeroone.star.bizoffice.mapper.notice.NoticeMapper">
+
+    <resultMap id="NoticeVOResultMap" type="com.zeroone.star.project.vo.j4.bizoffice.notice.NoticeVO">
+        <id column="notice_id" jdbcType="BIGINT" property="noticeId"/>
+        <result column="title" jdbcType="VARCHAR" property="title"/>
+        <result column="notice_type_id" jdbcType="BIGINT" property="noticeTypeId"/>
+        <result column="notice_type_name" jdbcType="VARCHAR" property="noticeTypeName"/>
+        <result column="notice_push_type" jdbcType="INTEGER" property="noticePushType"/>
+        <result column="all_visible_flag" jdbcType="TINYINT" property="allVisibleFlag"/>
+        <result column="publish_flag" jdbcType="TINYINT" property="publishFlag"/>
+        <result column="publish_time" jdbcType="TIMESTAMP" property="publishTime"/>
+        <result column="author" jdbcType="VARCHAR" property="author"/>
+        <result column="source" jdbcType="VARCHAR" property="source"/>
+        <result column="document_number" jdbcType="VARCHAR" property="documentNumber"/>
+        <result column="page_view_count" jdbcType="INTEGER" property="pageViewCount"/>
+        <result column="user_view_count" jdbcType="INTEGER" property="userViewCount"/>
+        <result column="create_user_id" jdbcType="BIGINT" property="createUserId"/>
+        <result column="create_user_name" jdbcType="VARCHAR" property="createUserName"/>
+        <result column="create_time" jdbcType="TIMESTAMP" property="createTime"/>
+        <result column="is_deleted" jdbcType="INTEGER" property="isDeleted"/>
+    </resultMap>
+
+    <resultMap id="NoticeVisibleRangeResultMap"
+               type="com.zeroone.star.project.dto.j4.bizoffice.notice.NoticeVisibleRangeDTO">
+        <result column="data_type" jdbcType="INTEGER" property="dataType"/>
+        <result column="data_id" jdbcType="BIGINT" property="dataId"/>
+        <result column="data_name" jdbcType="VARCHAR" property="dataName"/>
+    </resultMap>
+
+    <select id="selectNoticePage" resultMap="NoticeVOResultMap">
+        SELECT n.notice_id,
+               n.title,
+               n.notice_type_id,
+               t.notice_type_name,
+               n.notice_push_type,
+               n.all_visible_flag,
+               CASE WHEN n.publish_time &lt;= NOW() THEN 1 ELSE 0 END AS publish_flag,
+               n.publish_time,
+               n.author,
+               n.source,
+               n.document_number,
+               n.page_view_count,
+               n.user_view_count,
+               n.create_user_id,
+               e.actual_name AS create_user_name,
+               n.create_time,
+               n.deleted_flag AS is_deleted
+        FROM t_notice n
+        LEFT JOIN t_notice_type t
+               ON t.notice_type_id = n.notice_type_id
+        LEFT JOIN t_employee e
+               ON e.employee_id = n.create_user_id
+        WHERE 1 = 1
+        <if test="query.isDeleted != null">
+            AND n.deleted_flag = #{query.isDeleted}
+        </if>
+        <if test="query.keywords != null and query.keywords != ''">
+            AND (n.title LIKE CONCAT('%', #{query.keywords}, '%')
+            OR n.author LIKE CONCAT('%', #{query.keywords}, '%')
+            OR n.source LIKE CONCAT('%', #{query.keywords}, '%'))
+        </if>
+        <if test="query.noticeTypeId != null">
+            AND n.notice_type_id = #{query.noticeTypeId}
+        </if>
+        <if test="query.noticePushType != null">
+            AND n.notice_push_type = #{query.noticePushType}
+        </if>
+        <if test="query.documentNumber != null and query.documentNumber != ''">
+            AND n.document_number LIKE CONCAT('%', #{query.documentNumber}, '%')
+        </if>
+        <if test="query.createUserId != null">
+            AND n.create_user_id = #{query.createUserId}
+        </if>
+        <if test="query.createTimeBegin != null">
+            AND n.create_time &gt;= #{query.createTimeBegin}
+        </if>
+        <if test="query.createTimeEnd != null">
+            AND n.create_time &lt;= #{query.createTimeEnd}
+        </if>
+        <if test="query.publishTimeBegin != null">
+            AND n.publish_time &gt;= #{query.publishTimeBegin}
+        </if>
+        <if test="query.publishTimeEnd != null">
+            AND n.publish_time &lt;= #{query.publishTimeEnd}
+        </if>
+        ORDER BY n.publish_time DESC, n.notice_id DESC
+    </select>
+
+    <select id="selectNoticeTypeName" resultType="java.lang.String">
+        SELECT notice_type_name
+        FROM t_notice_type
+        WHERE notice_type_id = #{noticeTypeId}
+    </select>
+
+    <select id="selectVisibleRangeList" resultMap="NoticeVisibleRangeResultMap">
+        SELECT r.data_type,
+               r.data_id,
+               CASE r.data_type
+                   WHEN 1 THEN e.actual_name
+                   WHEN 2 THEN d.name
+                   END AS data_name
+        FROM t_notice_visible_range r
+        LEFT JOIN t_employee e
+               ON r.data_type = 1
+              AND e.employee_id = r.data_id
+        LEFT JOIN t_department d
+               ON r.data_type = 2
+              AND d.department_id = r.data_id
+        WHERE r.notice_id = #{noticeId}
+    </select>
+
+</mapper>

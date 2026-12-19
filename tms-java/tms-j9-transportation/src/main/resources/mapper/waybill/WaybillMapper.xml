@@ -1,0 +1,935 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zeroone.star.j9.transport.waybill.mapper.WaybillMapper">
+    <resultMap id="waybill" type="com.zeroone.star.j9.transport.waybill.entity.WaybillDO">
+        <id property="waybillId" column="waybill_id"/>
+        <result property="enterpriseId" column="enterprise_id"/>
+        <result property="waybillStatus" column="waybill_status"/>
+        <result property="auditStatus" column="audit_status"/>
+        <result property="receiptAttachment" column="receipt_attachment"/>
+        <result property="routeName" column="route_name"/>
+        <result property="distance" column="distance"/>
+        <result property="completeTime" column="complete_time"/>
+        <result property="submitReceiveFlag" column="submit_receive_flag"/>
+        <result property="orderId" column="order_id"/>
+        <result property="waybillNumber" column="waybill_number"/>
+        <result property="settleType" column="settle_type"/>
+        <result property="driverId" column="driver_id"/>
+        <result property="fleetId" column="fleet_id"/>
+    </resultMap>
+
+    <resultMap id="orderForCreate" type="com.zeroone.star.j9.transport.order.entity.OrderDO">
+        <id property="orderId" column="order_id"/>
+        <result property="shipperId" column="shipper_id"/>
+        <result property="enterpriseId" column="enterprise_id"/>
+        <result property="orderType" column="order_type"/>
+        <result property="splitTransportFlag" column="split_transport_flag"/>
+        <result property="distance" column="distance"/>
+        <result property="taxPoint" column="tax_point"/>
+        <result property="nftEnterpriseId" column="nft_enterprise_id"/>
+        <result property="businessTypeCode" column="business_type_code"/>
+        <result property="orderNo" column="order_no"/>
+        <result property="managerId" column="manager_id"/>
+    </resultMap>
+
+    <resultMap id="orderPath" type="com.zeroone.star.j9.transport.order.entity.OrderPathDO">
+        <id property="orderPathId" column="order_path_id"/>
+        <result property="orderId" column="order_id"/>
+        <result property="type" column="type"/>
+        <result property="province" column="province"/>
+        <result property="provinceName" column="province_name"/>
+        <result property="city" column="city"/>
+        <result property="cityName" column="city_name"/>
+        <result property="district" column="district"/>
+        <result property="districtName" column="district_name"/>
+        <result property="address" column="address"/>
+        <result property="contactName" column="contact_name"/>
+        <result property="contactPhone" column="contact_phone"/>
+        <result property="longitude" column="longitude"/>
+        <result property="latitude" column="latitude"/>
+    </resultMap>
+
+    <select id="selectForUpdate" resultMap="waybill" flushCache="true" useCache="false">
+        SELECT waybill_id, enterprise_id, waybill_number, waybill_status, audit_status, receipt_attachment,
+               route_name, distance, complete_time, submit_receive_flag, order_id,
+               settle_type, driver_id, fleet_id
+        FROM t_waybill
+        WHERE waybill_id = #{waybillId} AND enterprise_id = #{enterpriseId}
+        FOR UPDATE
+    </select>
+
+    <select id="selectByEnterprise" resultMap="waybill">
+        SELECT waybill_id, enterprise_id, waybill_status, audit_status, receipt_attachment,
+               route_name, distance, complete_time
+        FROM t_waybill
+        WHERE waybill_id = #{waybillId} AND enterprise_id = #{enterpriseId}
+    </select>
+
+    <update id="updateReceipt">
+        UPDATE t_waybill SET receipt_attachment = #{receiptAttachment}, update_time = CURRENT_TIMESTAMP
+        WHERE waybill_id = #{waybillId} AND enterprise_id = #{enterpriseId} AND waybill_status IN (10, 20, 30)
+    </update>
+
+    <update id="updateRoute">
+        UPDATE t_waybill SET route_name = #{routeName}, distance = #{distance}, update_time = CURRENT_TIMESTAMP
+        WHERE waybill_id = #{waybillId} AND enterprise_id = #{enterpriseId} AND waybill_status IN (10, 20)
+    </update>
+
+    <update id="finishTransport">
+        UPDATE t_waybill SET waybill_status = 30, complete_time = CURRENT_TIMESTAMP, update_time = CURRENT_TIMESTAMP
+        WHERE waybill_id = #{waybillId} AND enterprise_id = #{enterpriseId} AND waybill_status = 20
+    </update>
+
+    <select id="selectOrderForCreate" resultMap="orderForCreate">
+        SELECT order_id, shipper_id, enterprise_id, order_type, split_transport_flag,
+               distance, tax_point, nft_enterprise_id, business_type_code,
+               order_no, manager_id
+        FROM t_order
+        WHERE order_id = #{orderId} AND enterprise_id = #{enterpriseId} AND deleted_flag = 0
+    </select>
+
+    <select id="selectOrderPaths" resultMap="orderPath">
+        SELECT order_path_id, order_id, type, province, province_name, city, city_name,
+               district, district_name, address, contact_name, contact_phone, longitude, latitude
+        FROM t_order_path
+        WHERE order_id = #{orderId}
+        ORDER BY type, order_path_id
+    </select>
+
+    <insert id="insertSplitTransport">
+        INSERT INTO t_waybill_split_transport
+        (split_transport_id, waybill_id, driver_id, province, province_name, city, city_name,
+         district, district_name, address)
+        VALUES
+        (#{split.splitTransportId}, #{split.waybillId}, #{split.driverId}, #{split.province},
+         #{split.provinceName}, #{split.city}, #{split.cityName}, #{split.district},
+         #{split.districtName}, #{split.address})
+    </insert>
+
+    <update id="updateWaybill">
+        UPDATE t_waybill
+        SET settle_mode = #{waybill.settleMode},
+            settle_type = #{waybill.settleType},
+            transport_mode = #{waybill.transportMode},
+            driver_id = #{waybill.driverId},
+            vehicle_id = #{waybill.vehicleId},
+            fleet_id = #{waybill.fleetId},
+            business_date = #{waybill.businessDate},
+            load_time = #{waybill.loadTime},
+            unload_time = #{waybill.unloadTime},
+            remark = #{waybill.remark},
+            update_time = CURRENT_TIMESTAMP
+        WHERE waybill_id = #{waybill.waybillId} AND enterprise_id = #{enterpriseId}
+    </update>
+
+    <update id="updateAuditStatus">
+        UPDATE t_waybill SET audit_status = #{auditStatus}, update_time = CURRENT_TIMESTAMP
+        WHERE waybill_id = #{waybillId} AND enterprise_id = #{enterpriseId}
+    </update>
+
+    <update id="updateLeadSealContainer">
+        UPDATE t_waybill
+        SET container_number = #{containerNumber},
+            lead_seal_number = #{leadSealNumber},
+            update_time = CURRENT_TIMESTAMP
+        WHERE waybill_id = #{waybillId} AND enterprise_id = #{enterpriseId}
+    </update>
+
+    <select id="selectSerialNumberForUpdate" resultType="map" flushCache="true" useCache="false">
+        SELECT serial_number_id, format, rule_type, init_number, step_random_range,
+               last_number, last_time
+        FROM t_serial_number
+        WHERE serial_number_id = #{serialNumberId}
+        FOR UPDATE
+    </select>
+
+    <update id="updateSerialNumber">
+        UPDATE t_serial_number SET last_number = #{lastNumber}, last_time = #{lastTime}
+        WHERE serial_number_id = #{serialNumberId}
+    </update>
+
+    <select id="selectSerialNumberRecord" resultType="map">
+        SELECT serial_number_id, record_date, last_number, last_time, count
+        FROM t_serial_number_record
+        WHERE serial_number_id = #{serialNumberId} AND record_date = #{recordDate}
+    </select>
+
+    <update id="updateSerialNumberRecord">
+        UPDATE t_serial_number_record
+        SET last_number = #{lastNumber}, last_time = #{lastTime}, count = count + #{count}
+        WHERE serial_number_id = #{serialNumberId} AND record_date = #{recordDate}
+    </update>
+
+    <insert id="insertSerialNumberRecord">
+        INSERT INTO t_serial_number_record
+        (serial_number_id, record_date, last_number, last_time, count)
+        VALUES (#{serialNumberId}, #{recordDate}, #{lastNumber}, #{lastTime}, #{count})
+    </insert>
+    <!-- ===== 以下为运单列表/详情聚合查询（爱睡觉 运单管理1-4）===== -->
+
+    <!-- 分页和统计共用的表关联。订单、货主和车辆提供筛选字段。 -->
+    <sql id="filterTables">
+        FROM t_waybill w
+        LEFT JOIN t_order o ON o.order_id = w.order_id
+        LEFT JOIN t_shipper s ON s.shipper_id = w.shipper_id
+        LEFT JOIN t_vehicle v ON v.vehicle_id = w.vehicle_id
+    </sql>
+
+    <!-- 限制批量查询只使用当前页运单主键，空集合直接得到空结果。 -->
+    <sql id="selectedWaybills">
+        <choose>
+            <when test="waybillIds != null and waybillIds.size() > 0">
+                AND w.waybill_id IN
+                <foreach collection="waybillIds" item="id" open="(" separator="," close=")">
+                    #{id}
+                </foreach>
+            </when>
+            <otherwise>
+                AND 1 = 0
+            </otherwise>
+        </choose>
+    </sql>
+
+    <!-- 分页和统计共用的业务筛选。 -->
+    <sql id="filters">
+        AND w.enterprise_id = #{enterpriseId}
+        <!-- 单个 Tab 状态优先。未指定 Tab 状态时，按隐藏作废选项处理。 -->
+        <choose>
+            <when test="query.waybillStatus != null">
+                AND w.waybill_status = #{query.waybillStatus}
+            </when>
+            <when test="query.hideCancelFlag == true">
+                AND w.waybill_status != 50
+            </when>
+        </choose>
+        <if test="query.waybillNumbers != null and query.waybillNumbers.trim().length() > 0">
+            AND w.waybill_number IN
+            <foreach collection="query.waybillNumbers.split(&quot;,&quot;, -1)" item="number"
+                     open="(" separator="," close=")">
+                TRIM(#{number})
+            </foreach>
+        </if>
+        <if test="query.keywords != null and query.keywords.trim().length() > 0">
+            AND (
+                LOCATE(TRIM(#{query.keywords}), w.waybill_number) > 0
+                OR LOCATE(TRIM(#{query.keywords}), w.create_user_name) > 0
+                OR LOCATE(TRIM(#{query.keywords}), o.order_no) > 0
+                OR LOCATE(TRIM(#{query.keywords}), w.container_number) > 0
+                OR LOCATE(TRIM(#{query.keywords}), w.lead_seal_number) > 0
+            )
+        </if>
+        <if test="query.shipperId != null">
+            AND w.shipper_id = #{query.shipperId}
+        </if>
+        <if test="query.fleetId != null">
+            AND w.fleet_id = #{query.fleetId}
+        </if>
+        <if test="query.payStatus != null">
+            AND w.pay_status = #{query.payStatus}
+        </if>
+        <if test="query.auditStatus != null">
+            AND w.audit_status = #{query.auditStatus}
+        </if>
+        <if test="query.orderType != null">
+            AND w.order_type = #{query.orderType}
+        </if>
+        <if test="query.settleType != null">
+            AND w.settle_type = #{query.settleType}
+        </if>
+        <if test="query.settleMode != null">
+            AND w.settle_mode = #{query.settleMode}
+        </if>
+        <if test="query.transportMode != null">
+            AND w.transport_mode = #{query.transportMode}
+        </if>
+        <if test="query.submitReceiveFlag != null">
+            AND w.submit_receive_flag = #{query.submitReceiveFlag}
+        </if>
+        <if test="query.splitTransportFlag != null">
+            AND w.split_transport_flag = #{query.splitTransportFlag}
+        </if>
+        <if test="query.cabinetId != null">
+            AND o.cabinet_id = #{query.cabinetId}
+        </if>
+        <if test="query.managerIdList != null and query.managerIdList.size() > 0">
+            AND o.manager_id IN
+            <foreach collection="query.managerIdList" item="value" open="(" separator="," close=")">
+                #{value}
+            </foreach>
+        </if>
+        <if test="query.scheduleIdList != null and query.scheduleIdList.size() > 0">
+            AND o.schedule_id IN
+            <foreach collection="query.scheduleIdList" item="value" open="(" separator="," close=")">
+                #{value}
+            </foreach>
+        </if>
+        <if test="query.customerIdList != null and query.customerIdList.size() > 0">
+            AND s.customer_service_id IN
+            <foreach collection="query.customerIdList" item="value" open="(" separator="," close=")">
+                #{value}
+            </foreach>
+        </if>
+        <if test="query.vehicleIdList != null and query.vehicleIdList.size() > 0">
+            AND w.vehicle_id IN
+            <foreach collection="query.vehicleIdList" item="value" open="(" separator="," close=")">
+                #{value}
+            </foreach>
+        </if>
+        <if test="query.driverIdList != null and query.driverIdList.size() > 0">
+            AND w.driver_id IN
+            <foreach collection="query.driverIdList" item="value" open="(" separator="," close=")">
+                #{value}
+            </foreach>
+        </if>
+        <!-- 企业列表来自页面筛选条件。 -->
+        <if test="query.enterpriseIdList != null and query.enterpriseIdList.size() > 0">
+            AND w.enterprise_id IN
+            <foreach collection="query.enterpriseIdList" item="value" open="(" separator="," close=")">
+                #{value}
+            </foreach>
+        </if>
+        <if test="query.vehicleBusinessMode != null and query.vehicleBusinessMode.size() > 0">
+            AND v.business_mode IN
+            <foreach collection="query.vehicleBusinessMode" item="value" open="(" separator="," close=")">
+                #{value}
+            </foreach>
+        </if>
+        <if test="query.waybillNumber != null and query.waybillNumber.trim().length() > 0">
+            AND LOCATE(TRIM(#{query.waybillNumber}), w.waybill_number) > 0
+        </if>
+        <if test="query.orderNo != null and query.orderNo.trim().length() > 0">
+            AND LOCATE(TRIM(#{query.orderNo}), o.order_no) > 0
+        </if>
+        <if test="query.shipperOrderNumber != null and query.shipperOrderNumber.trim().length() > 0">
+            AND LOCATE(TRIM(#{query.shipperOrderNumber}), o.shipper_order_number) > 0
+        </if>
+        <if test="query.containerNumber != null and query.containerNumber.trim().length() > 0">
+            AND LOCATE(TRIM(#{query.containerNumber}), w.container_number) > 0
+        </if>
+        <if test="query.leadSealNumber != null and query.leadSealNumber.trim().length() > 0">
+            AND LOCATE(TRIM(#{query.leadSealNumber}), w.lead_seal_number) > 0
+        </if>
+        <if test="query.containerLocation != null and query.containerLocation.trim().length() > 0">
+            AND LOCATE(TRIM(#{query.containerLocation}), o.container_location) > 0
+        </if>
+        <if test="query.placingLocation != null and query.placingLocation.trim().length() > 0">
+            AND LOCATE(TRIM(#{query.placingLocation}), o.placing_location) > 0
+        </if>
+        <if test="query.unloadingLocation != null and query.unloadingLocation.trim().length() > 0">
+            AND LOCATE(TRIM(#{query.unloadingLocation}), o.unloading_location) > 0
+        </if>
+        <if test="query.returnContainerLocation != null and query.returnContainerLocation.trim().length() > 0">
+            AND LOCATE(TRIM(#{query.returnContainerLocation}), o.return_container_location) > 0
+        </if>
+        <!-- 日期区间包含开始日和结束日，结束上界为次日零点。 -->
+        <if test="query.startTime != null">
+            AND w.create_time &gt;= #{query.startTime}
+        </if>
+        <if test="query.endTime != null">
+            AND w.create_time &lt; DATE_ADD(#{query.endTime}, INTERVAL 1 DAY)
+        </if>
+        <if test="query.businessStartDate != null">
+            AND w.business_date &gt;= #{query.businessStartDate}
+        </if>
+        <if test="query.businessEndDate != null">
+            AND w.business_date &lt; DATE_ADD(#{query.businessEndDate}, INTERVAL 1 DAY)
+        </if>
+        <if test="query.startLoadTime != null">
+            AND w.load_time &gt;= #{query.startLoadTime}
+        </if>
+        <if test="query.endLoadTime != null">
+            AND w.load_time &lt; DATE_ADD(#{query.endLoadTime}, INTERVAL 1 DAY)
+        </if>
+        <if test="query.startUnloadTime != null">
+            AND w.unload_time &gt;= #{query.startUnloadTime}
+        </if>
+        <if test="query.endUnloadTime != null">
+            AND w.unload_time &lt; DATE_ADD(#{query.endUnloadTime}, INTERVAL 1 DAY)
+        </if>
+        <if test="query.deliverGoodsStartTime != null">
+            AND w.deliver_goods_time &gt;= #{query.deliverGoodsStartTime}
+        </if>
+        <if test="query.deliverGoodsEndTime != null">
+            AND w.deliver_goods_time &lt; DATE_ADD(#{query.deliverGoodsEndTime}, INTERVAL 1 DAY)
+        </if>
+        <if test="query.latestPackingTimeStart != null">
+            AND o.latest_packing_time &gt;= #{query.latestPackingTimeStart}
+        </if>
+        <if test="query.latestPackingTimeEnd != null">
+            AND o.latest_packing_time &lt; DATE_ADD(#{query.latestPackingTimeEnd}, INTERVAL 1 DAY)
+        </if>
+        <if test="query.receiveGoodsTimeStart != null">
+            AND w.receive_goods_time &gt;= #{query.receiveGoodsTimeStart}
+        </if>
+        <if test="query.receiveGoodsTimeEnd != null">
+            AND w.receive_goods_time &lt; DATE_ADD(#{query.receiveGoodsTimeEnd}, INTERVAL 1 DAY)
+        </if>
+        <!-- 异常和角色条件只判断是否存在匹配记录，避免同一运单重复分页或汇总。 -->
+        <if test="query.exceptionTypeList != null and query.exceptionTypeList.size() > 0">
+            AND EXISTS (
+                SELECT 1
+                FROM t_waybill_exception e
+                WHERE e.waybill_id = w.waybill_id
+                  AND e.deleted_flag = 0
+                  AND e.exception_type IN
+                  <foreach collection="query.exceptionTypeList" item="value" open="(" separator="," close=")">
+                      #{value}
+                  </foreach>
+            )
+        </if>
+        <if test="query.createUserRoleId != null">
+            AND EXISTS (
+                SELECT 1
+                FROM t_role_employee r
+                WHERE r.employee_id = w.create_user_id
+                  AND r.role_id = #{query.createUserRoleId}
+            )
+        </if>
+    </sql>
+
+    <!-- 分页结果只映射运单表字段，时间相同时按运单主键确定顺序。 -->
+    <select id="selectWaybillPage" resultMap="waybillMap">
+        SELECT w.waybill_id, w.enterprise_id, w.waybill_number, w.order_id, w.shipper_id,
+               w.driver_id, w.vehicle_id, w.fleet_id, w.waybill_status, w.audit_status,
+               w.container_number, w.lead_seal_number, w.settle_mode, w.transport_mode,
+               w.pay_status, w.payable_cash_amount, w.payable_oil_card_amount, w.payable_amount,
+               w.receive_amount, w.tax_point, w.salary_amount, w.car_cost_amount, w.profit_amount,
+               w.load_pound_list_quantity, w.unload_pound_list_quantity, w.receipt_attachment,
+               w.submit_receive_flag, w.split_transport_flag, w.business_date,
+               w.create_user_name, w.create_time
+        <include refid="filterTables"/>
+        <where>
+            <include refid="filters"/>
+        </where>
+        ORDER BY w.create_time DESC, w.waybill_id DESC
+    </select>
+
+    <!-- 批量读取同企业且未逻辑删除的合同附件，保留原始值和合同状态。 -->
+    <select id="selectContractsByWaybillIds"
+            resultType="com.zeroone.star.j9.transport.contract.entity.ContractDO">
+        SELECT c.waybill_id AS waybillId, c.contract_id AS contractId,
+               c.status, c.contract_file AS contractFile
+        FROM t_waybill w
+        INNER JOIN t_contract c ON c.waybill_id = w.waybill_id
+                              AND c.enterprise_id = w.enterprise_id
+        WHERE c.deleted_flag = 0
+          AND c.contract_file IS NOT NULL
+          AND TRIM(c.contract_file) != ''
+        <include refid="selectedWaybills"/>
+        ORDER BY w.waybill_id, c.contract_id
+    </select>
+
+    <!-- 仅返回指向同企业且未逻辑删除收款单的运单关联记录。 -->
+    <select id="selectReceiveOrderWaybillsByWaybillIds"
+            resultType="com.zeroone.star.j9.transport.waybill.entity.ReceiveOrderWaybillDO">
+        SELECT rw.receive_waybill_id AS receiveWaybillId, rw.waybill_id AS waybillId,
+               rw.receive_order_id AS receiveOrderId
+        FROM t_waybill w
+        INNER JOIN t_receive_order_waybill rw ON rw.waybill_id = w.waybill_id
+        INNER JOIN t_receive_order r ON r.receive_order_id = rw.receive_order_id
+                                    AND r.enterprise_id = w.enterprise_id
+        WHERE r.deleted_flag = 0
+        <include refid="selectedWaybills"/>
+        ORDER BY rw.waybill_id, rw.receive_waybill_id
+    </select>
+
+    <!-- 按关联记录中的收款单主键批量读取单号和核销状态。 -->
+    <select id="selectReceiveOrdersByIds"
+            resultType="com.zeroone.star.j9.transport.waybill.entity.ReceiveOrderDO">
+        SELECT r.receive_order_id AS receiveOrderId, r.receive_order_number AS receiveOrderNumber,
+               r.verification_flag AS verificationFlag
+        FROM t_receive_order r
+        WHERE r.deleted_flag = 0
+        <choose>
+            <when test="receiveOrderIds != null and receiveOrderIds.size() > 0">
+                AND r.receive_order_id IN
+                <foreach collection="receiveOrderIds" item="id" open="(" separator="," close=")">
+                    #{id}
+                </foreach>
+            </when>
+            <otherwise>
+                AND 1 = 0
+            </otherwise>
+        </choose>
+        ORDER BY r.receive_order_number, r.receive_order_id
+    </select>
+
+    <resultMap id="waybillMap" type="com.zeroone.star.j9.transport.waybill.entity.WaybillDO">
+        <id column="waybill_id" property="waybillId"/>
+        <result column="enterprise_id" property="enterpriseId"/>
+        <result column="waybill_number" property="waybillNumber"/>
+        <result column="order_id" property="orderId"/>
+        <result column="shipper_id" property="shipperId"/>
+        <result column="driver_id" property="driverId"/>
+        <result column="vehicle_id" property="vehicleId"/>
+        <result column="fleet_id" property="fleetId"/>
+        <result column="nft_enterprise_id" property="nftEnterpriseId"/>
+        <result column="waybill_status" property="waybillStatus"/>
+        <result column="audit_status" property="auditStatus"/>
+        <result column="transport_mode" property="transportMode"/>
+        <result column="route_name" property="routeName"/>
+        <result column="container_number" property="containerNumber"/>
+        <result column="lead_seal_number" property="leadSealNumber"/>
+        <result column="settle_type" property="settleType"/>
+        <result column="settle_mode" property="settleMode"/>
+        <result column="pay_status" property="payStatus"/>
+        <result column="receipt_attachment" property="receiptAttachment"/>
+        <result column="split_transport_flag" property="splitTransportFlag"/>
+        <result column="submit_receive_flag" property="submitReceiveFlag"/>
+        <result column="flow_instance_id" property="flowInstanceId"/>
+        <result column="create_user_name" property="createUserName"/>
+        <result column="remark" property="remark"/>
+        <result column="deliver_goods_time" property="deliverGoodsTime"/>
+        <result column="receive_goods_time" property="receiveGoodsTime"/>
+        <result column="load_time" property="loadTime"/>
+        <result column="unload_time" property="unloadTime"/>
+        <result column="business_date" property="businessDate"/>
+        <result column="create_time" property="createTime"/>
+        <result column="load_pound_list_quantity" property="loadPoundListQuantity"/>
+        <result column="unload_pound_list_quantity" property="unloadPoundListQuantity"/>
+        <result column="receive_amount" property="receiveAmount"/>
+        <result column="payable_amount" property="payableAmount"/>
+        <result column="payable_cash_amount" property="payableCashAmount"/>
+        <result column="payable_oil_card_amount" property="payableOilCardAmount"/>
+        <result column="salary_amount" property="salaryAmount"/>
+        <result column="car_cost_amount" property="carCostAmount"/>
+        <result column="tax_point" property="taxPoint"/>
+        <result column="profit_amount" property="profitAmount"/>
+    </resultMap>
+
+    <!-- 两个详情入口共用的主记录查询，先取得运单字段和后续关联查询需要的 ID。 -->
+    <select id="selectWaybillById" resultMap="waybillMap">
+        SELECT w.waybill_id,
+               w.enterprise_id,
+               w.waybill_number,
+               w.order_id,
+               w.shipper_id,
+               w.driver_id,
+               w.vehicle_id,
+               w.fleet_id,
+               w.nft_enterprise_id,
+               w.waybill_status,
+               w.audit_status,
+               w.transport_mode,
+               w.route_name,
+               w.container_number,
+               w.lead_seal_number,
+               w.settle_type,
+               w.split_transport_flag,
+               w.submit_receive_flag,
+               w.flow_instance_id,
+               w.create_user_name,
+               w.remark,
+               w.deliver_goods_time,
+               w.receive_goods_time,
+               w.load_time,
+               w.unload_time,
+               w.business_date,
+               w.create_time,
+               w.load_pound_list_quantity,
+               w.unload_pound_list_quantity,
+               w.receive_amount,
+               w.payable_amount,
+               w.payable_cash_amount,
+               w.payable_oil_card_amount,
+               w.salary_amount,
+               w.car_cost_amount,
+               w.tax_point,
+               w.profit_amount
+        FROM t_waybill AS w
+        WHERE w.waybill_id = #{waybillId}
+          AND w.enterprise_id = #{enterpriseId}
+    </select>
+
+    <resultMap id="waybillGoodsDOMap" type="com.zeroone.star.j9.transport.waybill.entity.WaybillGoodsDO">
+        <id column="waybill_goods_id" property="waybillGoodsId"/>
+        <result column="waybill_id" property="waybillId"/>
+        <result column="goods_type" property="goodsType"/>
+        <result column="goods_name" property="goodsName"/>
+        <result column="goods_unit" property="goodsUnit"/>
+        <result column="goods_quantity" property="goodsQuantity"/>
+        <result column="remark" property="remark"/>
+    </resultMap>
+
+    <select id="selectGoodsByWaybillId" resultMap="waybillGoodsDOMap">
+        SELECT waybill_goods_id,
+               waybill_id,
+               goods_type,
+               goods_name,
+               goods_unit,
+               goods_quantity,
+               remark
+        FROM t_waybill_goods
+        WHERE waybill_id = #{waybillId}
+        ORDER BY waybill_goods_id
+    </select>
+
+    <resultMap id="shipperMap" type="com.zeroone.star.j9.transport.waybill.entity.ShipperDO">
+        <id column="shipper_id" property="shipperId"/>
+        <result column="short_name" property="shortName"/>
+        <result column="consignor" property="consignor"/>
+        <result column="customer_service_id" property="customerServiceId"/>
+    </resultMap>
+
+    <select id="selectShipperById" resultMap="shipperMap">
+        SELECT shipper_id,
+               short_name,
+               consignor
+        FROM t_shipper
+        WHERE shipper_id = #{shipperId}
+    </select>
+
+    <resultMap id="driverMap" type="com.zeroone.star.j9.transport.waybill.entity.DriverDO">
+        <id column="driver_id" property="driverId"/>
+        <result column="driver_name" property="driverName"/>
+        <result column="telephone" property="telephone"/>
+    </resultMap>
+
+    <select id="selectDriverById" resultMap="driverMap">
+        SELECT driver_id,
+               driver_name,
+               telephone
+        FROM t_driver
+        WHERE driver_id = #{driverId}
+    </select>
+
+    <resultMap id="vehicleMap" type="com.zeroone.star.j9.transport.waybill.entity.VehicleDO">
+        <id column="vehicle_id" property="vehicleId"/>
+        <result column="vehicle_number" property="vehicleNumber"/>
+    </resultMap>
+
+    <select id="selectVehicleById" resultMap="vehicleMap">
+        SELECT vehicle_id,
+               vehicle_number
+        FROM t_vehicle
+        WHERE vehicle_id = #{vehicleId}
+    </select>
+
+    <resultMap id="fleetMap" type="com.zeroone.star.j9.transport.waybill.entity.FleetDO">
+        <id column="fleet_id" property="fleetId"/>
+        <result column="fleet_name" property="fleetName"/>
+    </resultMap>
+
+    <select id="selectFleetById" resultMap="fleetMap">
+        SELECT fleet_id,
+               fleet_name
+        FROM t_fleet
+        WHERE fleet_id = #{fleetId}
+    </select>
+
+    <resultMap id="employeeMap" type="com.zeroone.star.j9.transport.waybill.entity.EmployeeDO">
+        <id column="employee_id" property="employeeId"/>
+        <result column="actual_name" property="actualName"/>
+    </resultMap>
+
+    <select id="selectEmployeeById" resultMap="employeeMap">
+        SELECT employee_id,
+               actual_name
+        FROM t_employee
+        WHERE employee_id = #{employeeId}
+    </select>
+
+    <!-- 基础资料批量查询共用的主键集合，空集合时匹配不到记录。 -->
+    <sql id="referenceIdList">
+        <choose>
+            <when test="ids != null and ids.size() > 0">
+                <foreach collection="ids" item="id" open="(" separator="," close=")">
+                    #{id}
+                </foreach>
+            </when>
+            <otherwise>(NULL)</otherwise>
+        </choose>
+    </sql>
+
+    <select id="selectShippersByIds" resultMap="shipperMap">
+        SELECT shipper_id, short_name, customer_service_id
+        FROM t_shipper
+        WHERE shipper_id IN <include refid="referenceIdList"/>
+    </select>
+
+    <select id="selectDriversByIds" resultMap="driverMap">
+        SELECT driver_id, driver_name
+        FROM t_driver
+        WHERE driver_id IN <include refid="referenceIdList"/>
+    </select>
+
+    <select id="selectVehiclesByIds" resultMap="vehicleMap">
+        SELECT vehicle_id, vehicle_number
+        FROM t_vehicle
+        WHERE vehicle_id IN <include refid="referenceIdList"/>
+    </select>
+
+    <select id="selectFleetsByIds" resultMap="fleetMap">
+        SELECT fleet_id, fleet_name
+        FROM t_fleet
+        WHERE fleet_id IN <include refid="referenceIdList"/>
+    </select>
+
+    <select id="selectEmployeesByIds" resultMap="employeeMap">
+        SELECT employee_id, actual_name
+        FROM t_employee
+        WHERE employee_id IN <include refid="referenceIdList"/>
+    </select>
+
+    <select id="selectMaterialCabinetsByIds"
+            resultType="com.zeroone.star.j9.transport.waybill.entity.MaterialCabinetDO">
+        SELECT cabinet_id AS cabinetId, cabinet_name AS cabinetName
+        FROM t_material_cabinet
+        WHERE cabinet_id IN <include refid="referenceIdList"/>
+    </select>
+
+    <resultMap id="orderMap" type="com.zeroone.star.j9.transport.order.entity.OrderDO">
+        <id column="order_id" property="orderId"/>
+        <result column="order_no" property="orderNo"/>
+        <result column="order_type" property="orderType"/>
+        <result column="manager_id" property="managerId"/>
+        <result column="schedule_id" property="scheduleId"/>
+        <result column="cabinet_id" property="cabinetId"/>
+        <result column="create_user_name" property="createUserName"/>
+        <result column="container_location" property="containerLocation"/>
+        <result column="placing_location" property="placingLocation"/>
+        <result column="unloading_location" property="unloadingLocation"/>
+        <result column="return_container_location" property="returnContainerLocation"/>
+    </resultMap>
+
+    <!-- 费用详情的订单类型取订单表，运单详情通过负责人 ID 查询销售姓名。 -->
+    <select id="selectOrderById" resultMap="orderMap">
+        SELECT order_id,
+               order_no,
+               order_type,
+               manager_id
+        FROM t_order
+        WHERE order_id = #{orderId}
+    </select>
+
+    <!-- 批量读取订单展示字段及列表后续查找柜型和员工所需的主键。 -->
+    <select id="selectOrdersByIds" resultMap="orderMap">
+        SELECT order_id, order_no, manager_id, schedule_id, cabinet_id, create_user_name,
+               container_location, placing_location, unloading_location, return_container_location
+        FROM t_order
+        <choose>
+            <when test="orderIds != null and orderIds.size() > 0">
+                WHERE order_id IN
+                <foreach collection="orderIds" item="id" open="(" separator="," close=")">
+                    #{id}
+                </foreach>
+            </when>
+            <otherwise>
+                WHERE 1 = 0
+            </otherwise>
+        </choose>
+    </select>
+
+    <!-- ===== 费用结算/作废运单（w）===== -->
+
+    <sql id="operationColumns">
+        waybill_id AS waybillId, waybill_number AS waybillNumber, order_id AS orderId,
+        enterprise_id AS enterpriseId, shipper_id AS shipperId, order_type AS orderType,
+        nft_enterprise_id AS nftEnterpriseId, waybill_status AS waybillStatus,
+        audit_status AS auditStatus, settle_type AS settleType, driver_id AS driverId,
+        vehicle_id AS vehicleId, fleet_id AS fleetId, submit_receive_flag AS submitReceiveFlag,
+        receive_amount AS receiveAmount, payable_amount AS payableAmount,
+        payable_cash_amount AS payableCashAmount, payable_oil_card_amount AS payableOilCardAmount,
+        cash_pay_status AS cashPayStatus, oil_card_pay_status AS oilCardPayStatus,
+        pay_status AS payStatus, paid_amount AS paidAmount, profit_amount AS profitAmount,
+        tax_point AS taxPoint, salary_amount AS salaryAmount, car_cost_amount AS carCostAmount,
+        flow_instance_id AS flowInstanceId, split_transport_flag AS splitTransportFlag
+    </sql>
+
+    <select id="selectOperationWaybill" resultType="com.zeroone.star.j9.transport.waybill.entity.WaybillDO">
+        SELECT <include refid="operationColumns"/>
+        FROM t_waybill WHERE waybill_id = #{waybillId} AND enterprise_id = #{enterpriseId}
+    </select>
+
+    <select id="selectWaybillForUpdate" resultType="com.zeroone.star.j9.transport.waybill.entity.WaybillDO" flushCache="true" useCache="false">
+        SELECT <include refid="operationColumns"/>
+        FROM t_waybill WHERE waybill_id = #{waybillId} AND enterprise_id = #{enterpriseId}
+        FOR UPDATE
+    </select>
+
+    <select id="selectOrderForUpdate" resultType="com.zeroone.star.j9.transport.order.entity.OrderDO" flushCache="true" useCache="false">
+        SELECT order_id AS orderId, enterprise_id AS enterpriseId, status, tax_point AS taxPoint,
+               deleted_flag AS deletedFlag, schedule_flag AS scheduleFlag,
+               split_transport_flag AS splitTransportFlag
+        FROM t_order
+        WHERE order_id = #{orderId} AND enterprise_id = #{enterpriseId} AND deleted_flag = 0
+        FOR UPDATE
+    </select>
+
+    <update id="updateCostSummary">
+        UPDATE t_waybill
+        SET receive_amount = #{waybill.receiveAmount}, payable_amount = #{waybill.payableAmount},
+            payable_cash_amount = #{waybill.payableCashAmount},
+            payable_oil_card_amount = #{waybill.payableOilCardAmount},
+            profit_amount = #{waybill.profitAmount}, update_time = CURRENT_TIMESTAMP
+        WHERE waybill_id = #{waybill.waybillId} AND enterprise_id = #{enterpriseId}
+          AND waybill_status != 50
+    </update>
+
+    <update id="updatePayStatus">
+        UPDATE t_waybill
+        SET cash_pay_status = #{waybill.cashPayStatus}, oil_card_pay_status = #{waybill.oilCardPayStatus},
+            pay_status = #{waybill.payStatus}, update_time = CURRENT_TIMESTAMP
+        WHERE waybill_id = #{waybill.waybillId} AND enterprise_id = #{enterpriseId}
+          AND waybill_status != 50
+    </update>
+
+    <update id="updateCancelStatus">
+        UPDATE t_waybill w SET waybill_status = 50, update_time = CURRENT_TIMESTAMP
+        WHERE w.waybill_id = #{waybillId} AND w.enterprise_id = #{enterpriseId}
+          AND w.waybill_status = #{expectedStatus} AND w.waybill_status != 50
+          AND w.submit_receive_flag = 0
+          AND NOT EXISTS (SELECT 1 FROM t_pay_order p
+                          WHERE p.waybill_id = w.waybill_id AND p.pay_order_status != 50)
+    </update>
+    <select id="selectOrderGoodsForUpdate" resultType="com.zeroone.star.j9.transport.order.entity.OrderGoodsDO"
+            flushCache="true" useCache="false">
+        SELECT g.order_goods_id AS orderGoodsId, g.goods_quantity AS goodsQuantity, g.goods_unit AS goodsUnit
+        FROM t_order_goods g JOIN t_order o ON g.order_id = CAST(o.order_id AS CHAR)
+        WHERE o.order_id = #{orderId} AND o.enterprise_id = #{enterpriseId} AND o.deleted_flag = 0
+        ORDER BY g.order_goods_id FOR UPDATE
+    </select>
+
+    <select id="selectAllocatedGoodsForUpdate" resultType="com.zeroone.star.j9.transport.waybill.entity.WaybillGoodsDO"
+            flushCache="true" useCache="false">
+        SELECT g.order_goods_id AS orderGoodsId, g.goods_quantity AS goodsQuantity, g.goods_unit AS goodsUnit
+        FROM t_waybill_goods g JOIN t_waybill w ON w.waybill_id = g.waybill_id
+        WHERE w.order_id = #{orderId} AND w.enterprise_id = #{enterpriseId} AND w.waybill_status != 50
+        ORDER BY g.waybill_id, g.order_goods_id FOR UPDATE
+    </select>
+
+    <update id="updateOrderSchedule">
+        UPDATE t_order SET schedule_flag = #{scheduleFlag},
+            status = CASE WHEN #{scheduleFlag} = 1 AND status != 70 THEN 60 ELSE status END,
+            update_time = CURRENT_TIMESTAMP
+        WHERE order_id = #{orderId} AND enterprise_id = #{enterpriseId} AND deleted_flag = 0
+    </update>
+
+    <!-- 导出运单：主表 + 关联表一次查出导出字段；应收单号用子查询 GROUP_CONCAT 避免行重复。 -->
+    <select id="selectExportList" resultType="com.zeroone.star.project.dto.j9.waybill.WaybillExportVO">
+        SELECT
+            w.waybill_number AS waybillNumber,
+            o.order_no AS orderNo,
+            o.shipper_order_number AS shipperOrderNumber,
+            w.container_number AS containerNumber,
+            w.lead_seal_number AS leadSealNumber,
+            DATE_FORMAT(o.latest_packing_time, '%Y-%m-%d %H:%i') AS latestPackingTime,
+            s.short_name AS shortName,
+            DATE_FORMAT(w.business_date, '%Y-%m') AS businessDate,
+            CASE w.settle_mode WHEN 10 THEN '到付' WHEN 20 THEN '月结' ELSE IFNULL(CAST(w.settle_mode AS CHAR), '') END AS settleModeDesc,
+            CASE w.settle_type WHEN 10 THEN '司机' WHEN 20 THEN '车队' ELSE IFNULL(CAST(w.settle_type AS CHAR), '') END AS settleTypeDesc,
+            d.driver_name AS driverName,
+            v.vehicle_number AS vehicleNumber,
+            f.fleet_name AS fleetName,
+            w.receive_amount AS receiveAmount,
+            w.payable_amount AS payableAmount,
+            w.tax_point AS taxPoint,
+            ROUND(w.receive_amount * w.tax_point / (100 + w.tax_point), 4) AS taxAmount,
+            w.profit_amount AS profitAmount,
+            w.paid_amount AS paidAmount,
+            CASE WHEN w.submit_receive_flag = 1 THEN '已提交' ELSE '未提交' END AS submitReceiveDesc,
+            (SELECT GROUP_CONCAT(ro.receive_order_number ORDER BY rw.receive_waybill_id SEPARATOR ',')
+             FROM t_receive_order_waybill rw
+             JOIN t_receive_order ro ON rw.receive_order_id = ro.receive_order_id
+             WHERE rw.waybill_id = w.waybill_id
+               AND ro.deleted_flag = 0) AS receiveOrderNumber,
+            DATE_FORMAT(w.load_time, '%Y-%m-%d %H:%i') AS loadTime,
+            DATE_FORMAT(w.deliver_goods_time, '%Y-%m-%d %H:%i') AS deliverGoodsTime,
+            DATE_FORMAT(w.receive_goods_time, '%Y-%m-%d %H:%i') AS receiveGoodsTime,
+            CASE w.audit_status WHEN 1 THEN '待审核' WHEN 2 THEN '审核中' WHEN 3 THEN '审核通过' WHEN 4 THEN '审核驳回' WHEN 5 THEN '已抄送' WHEN 9 THEN '审核撤销' ELSE IFNULL(CAST(w.audit_status AS CHAR), '') END AS auditStatusDesc,
+            CASE w.waybill_status WHEN 10 THEN '待接单' WHEN 20 THEN '运输中' WHEN 30 THEN '运输完成' WHEN 50 THEN '作废' ELSE IFNULL(CAST(w.waybill_status AS CHAR), '') END AS waybillStatusDesc,
+            o.container_location AS containerLocation,
+            o.placing_location AS placingLocation,
+            o.unloading_location AS unloadingLocation,
+            o.return_container_location AS returnContainerLocation,
+            e.enterprise_name AS enterpriseName,
+            w.create_user_name AS createUserName,
+            se.actual_name AS scheduleName,
+            ce.actual_name AS orderCreateUserName,
+            DATE_FORMAT(w.create_time, '%Y-%m-%d %H:%i') AS createTime
+        FROM t_waybill w
+        LEFT JOIN t_order o ON w.order_id = o.order_id
+        LEFT JOIN t_shipper s ON w.shipper_id = s.shipper_id
+        LEFT JOIN t_driver d ON w.driver_id = d.driver_id
+        LEFT JOIN t_vehicle v ON w.vehicle_id = v.vehicle_id
+        LEFT JOIN t_fleet f ON w.fleet_id = f.fleet_id
+        LEFT JOIN t_oa_enterprise e ON w.enterprise_id = e.enterprise_id
+        LEFT JOIN t_employee se ON o.schedule_id = se.employee_id
+        LEFT JOIN t_employee ce ON s.customer_service_id = ce.employee_id
+        <where>
+            w.enterprise_id = #{query.enterpriseId}
+            <if test="query.keywords != null and query.keywords != ''">
+                AND (
+                    w.waybill_number LIKE CONCAT('%', #{query.keywords}, '%')
+                    OR w.create_user_name LIKE CONCAT('%', #{query.keywords}, '%')
+                    OR o.order_no LIKE CONCAT('%', #{query.keywords}, '%')
+                    OR w.container_number LIKE CONCAT('%', #{query.keywords}, '%')
+                    OR w.lead_seal_number LIKE CONCAT('%', #{query.keywords}, '%')
+                )
+            </if>
+            <if test="query.waybillNumbers != null and query.waybillNumbers != ''">
+                AND FIND_IN_SET(w.waybill_number, #{query.waybillNumbers})
+            </if>
+            <if test="query.shipperId != null">
+                AND w.shipper_id = #{query.shipperId}
+            </if>
+            <if test="query.vehicleIdList != null and query.vehicleIdList.size() > 0">
+                AND w.vehicle_id IN
+                <foreach collection="query.vehicleIdList" item="id" open="(" separator="," close=")">
+                    #{id}
+                </foreach>
+            </if>
+            <if test="query.driverIdList != null and query.driverIdList.size() > 0">
+                AND w.driver_id IN
+                <foreach collection="query.driverIdList" item="id" open="(" separator="," close=")">
+                    #{id}
+                </foreach>
+            </if>
+            <if test="query.managerIdList != null and query.managerIdList.size() > 0">
+                AND o.manager_id IN
+                <foreach collection="query.managerIdList" item="id" open="(" separator="," close=")">
+                    #{id}
+                </foreach>
+            </if>
+            <if test="query.scheduleIdList != null and query.scheduleIdList.size() > 0">
+                AND o.schedule_id IN
+                <foreach collection="query.scheduleIdList" item="id" open="(" separator="," close=")">
+                    #{id}
+                </foreach>
+            </if>
+            <if test="query.customerIdList != null and query.customerIdList.size() > 0">
+                AND s.customer_service_id IN
+                <foreach collection="query.customerIdList" item="id" open="(" separator="," close=")">
+                    #{id}
+                </foreach>
+            </if>
+            <if test="query.vehicleBusinessMode != null and query.vehicleBusinessMode.size() > 0">
+                AND v.business_mode IN
+                <foreach collection="query.vehicleBusinessMode" item="mode" open="(" separator="," close=")">
+                    #{mode}
+                </foreach>
+            </if>
+            <if test="query.exceptionTypeList != null and query.exceptionTypeList.size() > 0">
+                AND EXISTS (
+                    SELECT 1 FROM t_waybill_exception we
+                    WHERE we.waybill_id = w.waybill_id
+                      AND we.deleted_flag = 0
+                      AND we.exception_type IN
+                      <foreach collection="query.exceptionTypeList" item="type" open="(" separator="," close=")">
+                          #{type}
+                      </foreach>
+                )
+            </if>
+            <if test="query.createTimeStart != null">
+                AND w.create_time &gt;= #{query.createTimeStart}
+            </if>
+            <if test="query.createTimeEnd != null">
+                AND w.create_time &lt; DATE_ADD(#{query.createTimeEnd}, INTERVAL 1 DAY)
+            </if>
+            <if test="query.hideCancelFlag != null and query.hideCancelFlag">
+                AND w.waybill_status != 50
+            </if>
+        </where>
+        ORDER BY w.create_time DESC, w.waybill_id DESC
+    </select>
+</mapper>

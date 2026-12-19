@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>零壹TMS · 选择运单</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html { width: 100%; height: 100%; overflow: hidden; }
+        body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; background: #f5f6f8; color: #333; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+
+        .page { height: 100vh; display: flex; flex-direction: column; background: #f5f6f8; position: relative; overflow: hidden; }
+
+        /* 顶部导航栏 */
+        .nav-bar { display: flex; align-items: center; height: 46px; background: linear-gradient(135deg, #2d7aff, #1e6ef0); color: #fff; flex-shrink: 0; padding: 0 6px; }
+        .nav-btn { width: 44px; height: 44px; background: none; border: none; color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; position: relative; }
+        .nav-btn:active { opacity: .75; }
+        .ic-back { width: 11px; height: 11px; border-left: 2px solid #fff; border-bottom: 2px solid #fff; border-radius: 1px; transform: rotate(45deg); }
+        .nav-title { flex: 1; text-align: center; font-size: 17px; font-weight: 600; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+        .content { flex: 1; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; }
+
+        /* 运单卡片 */
+        .wb-card { background: #fff; border-radius: 10px; margin: 12px 12px 0; padding: 0 16px 14px; }
+        .wb-no { font-size: 16px; color: #888; padding: 14px 0 12px; border-bottom: 1px solid #f0f0f0; }
+        .wb-row { display: flex; align-items: center; gap: 10px; margin-top: 13px; font-size: 15px; color: #333; }
+        .tag { width: 21px; height: 21px; border-radius: 5px; color: #fff; font-size: 12px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+        .tag.load { background: #2d7aff; }
+        .tag.unload { background: #ff8a2d; }
+        .wb-op { display: flex; justify-content: flex-end; margin-top: 14px; }
+        .wb-btn { min-width: 68px; height: 34px; padding: 0 16px; border: none; border-radius: 8px; color: #fff; font-size: 14px; font-weight: 600; letter-spacing: 1px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; transition: filter .15s ease, transform .05s ease; background: linear-gradient(135deg, #4facfe 0%, #2d7aff 100%); box-shadow: 0 3px 8px rgba(45, 122, 255, 0.35); }
+        .wb-btn:active { filter: brightness(0.94); }
+
+        /* 列表底线 */
+        .list-end { text-align: center; color: #bbb; font-size: 14px; padding: 20px 0 8px; }
+
+        /* 底部固定：暂无运单直接上报 */
+        .foot { flex-shrink: 0; padding: 12px; }
+        .foot-btn { display: block; width: 100%; height: 50px; border: none; border-radius: 8px; background: #1e7bff; color: #fff; font-size: 17px; font-weight: 600; cursor: pointer; }
+        .foot-btn:active { opacity: .9; }
+
+        /* 轻提示 */
+        .toast { position: fixed; top: 60px; left: 50%; transform: translateX(-50%); background: rgba(0, 0, 0, 0.78); color: #fff; padding: 10px 18px; border-radius: 6px; font-size: 14px; z-index: 999; opacity: 0; pointer-events: none; transition: opacity .3s; white-space: nowrap; max-width: 90%; }
+        .toast.show { opacity: 1; }
+    </style>
+</head>
+<body>
+<div class="page">
+    <!-- 顶部导航栏 -->
+    <div class="nav-bar">
+        <button class="nav-btn" id="backBtn" aria-label="返回"><i class="ic-back"></i></button>
+        <div class="nav-title">选择运单</div>
+        <span class="nav-btn" aria-hidden="true"></span>
+    </div>
+
+    <div class="content" id="wbList"></div>
+
+    <!-- 底部固定按钮 -->
+    <div class="foot">
+        <button class="foot-btn" id="noWaybillBtn" type="button">暂无运单,直接上报</button>
+    </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+    // ==================== 原型说明 ====================
+    // 本页为移动端 H5 司机端「上报」运单选择页原型（pages/driver/report/report-select.html）
+    // 入口：上报类型选择页 expense-report.html（已记下 tms_report_type）→ 再在本页选择要上报费用的运单
+    // 结构：可上报运单卡片列表（运单号 + 装/卸地点 + 「费用上报」按钮）+ 列表底线 + 底部「暂无运单,直接上报」
+    // 交互：点卡片「费用上报」→ 写运单上下文（tms_waybill_op，表单页车辆只读带出）后按上报类型打开对应表单页；
+    //       点「暂无运单,直接上报」→ 清空运单上下文后按类型打开表单页（车辆需在表单页经车辆选择页选择）；
+    //       来源标记 tms_transit_from=report：表单页完成页显示「返回」（回类型选择页）
+
+    // ==================== Mock 运单数据 ====================
+    var WAYBILLS = [
+        { no: 'TYD202610220007', vehicle: '川GS1022', load: '河南省洛阳市涧西区', unload: '河北省石家庄市正定县' },
+        { no: 'TYD202610210004', vehicle: '川GS1021', load: '河南省洛阳市嵩县', unload: '广东省佛山市三水区' },
+        { no: 'TYD202610170003', vehicle: '川GS1020', load: '河南省洛阳市嵩县', unload: '河南省洛阳市嵩县' },
+        { no: 'TYD202610160006', vehicle: '川GS1019', load: '河南省洛阳市嵩县', unload: '广东省佛山市三水区' }
+    ];
+
+    function esc(s) {
+        return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    // ==================== 渲染 ====================
+    var $wbList = document.getElementById('wbList');
+
+    function renderList() {
+        var html = '';
+        for (var i = 0; i < WAYBILLS.length; i++) {
+            var w = WAYBILLS[i];
+            html += '<div class="wb-card">'
+                + '<div class="wb-no">' + esc(w.no) + '</div>'
+                + '<div class="wb-row"><span class="tag load">装</span><span>' + esc(w.load) + '</span></div>'
+                + '<div class="wb-row"><span class="tag unload">卸</span><span>' + esc(w.unload) + '</span></div>'
+                + '<div class="wb-op"><button class="wb-btn" type="button" data-i="' + i + '">费用上报</button></div>'
+                + '</div>';
+        }
+        html += '<div class="list-end">--我是有底线的--</div>';
+        $wbList.innerHTML = html;
+    }
+
+    renderList();
+
+    // ==================== 轻提示 ====================
+    var toastTimer = null;
+    var $toast = document.getElementById('toast');
+
+    function showToast(msg) {
+        $toast.textContent = msg;
+        $toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+            $toast.classList.remove('show');
+        }, 2000);
+    }
+
+    // ==================== 交互 ====================
+    // 按上游类型选择页记下的上报类型打开对应表单页（无记录时兜底现金费用页）
+    function openFormByType() {
+        var type = '';
+        try { type = sessionStorage.getItem('tms_report_type') || ''; } catch (e) { /* ignore */ }
+        // 来源标记：上报链路进入，表单页完成页显示「返回」（回类型选择页）
+        try { sessionStorage.setItem('tms_transit_from', 'report'); } catch (e) { /* ignore */ }
+        window.location.href = type || 'transit-cash.html';
+    }
+
+    // 卡片「费用上报」：写入运单上下文（表单页车辆只读带出），按类型打开表单页
+    $wbList.addEventListener('click', function (e) {
+        var btn = e.target.closest('.wb-btn');
+        if (!btn) {
+            return;
+        }
+        var w = WAYBILLS[Number(btn.getAttribute('data-i'))];
+        try {
+            sessionStorage.setItem('tms_waybill_op', JSON.stringify({ no: w.no, vehicle: w.vehicle, load: w.load, unload: w.unload }));
+        } catch (err) { /* ignore */ }
+        openFormByType();
+    });
+
+    // 暂无运单，直接上报：清空运单上下文后按类型打开表单页（表单页车辆改为经车辆选择页选择）
+    document.getElementById('noWaybillBtn').addEventListener('click', function () {
+        try {
+            sessionStorage.setItem('tms_waybill_op', '{}');
+        } catch (e) { /* ignore */ }
+        openFormByType();
+    });
+
+    // 返回
+    document.getElementById('backBtn').addEventListener('click', function () {
+        history.back();
+    });
+</script>
+</body>
+</html>

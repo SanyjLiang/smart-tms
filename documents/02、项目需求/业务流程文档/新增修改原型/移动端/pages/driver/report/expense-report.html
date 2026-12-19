@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>零壹TMS · 费用上报</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html { width: 100%; height: 100%; overflow: hidden; }
+        body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; background: #f5f6f8; color: #333; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+
+        .page { height: 100vh; display: flex; flex-direction: column; background: #f5f6f8; position: relative; overflow: hidden; }
+
+        /* 顶部导航栏 */
+        .nav-bar { display: flex; align-items: center; height: 46px; background: linear-gradient(135deg, #2d7aff, #1e6ef0); color: #fff; flex-shrink: 0; padding: 0 6px; }
+        .nav-btn { width: 44px; height: 44px; background: none; border: none; color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; position: relative; }
+        .nav-btn:active { opacity: .75; }
+        .ic-back { width: 11px; height: 11px; border-left: 2px solid #fff; border-bottom: 2px solid #fff; border-radius: 1px; transform: rotate(45deg); }
+        .nav-title { flex: 1; text-align: center; font-size: 17px; font-weight: 600; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+        .content { flex: 1; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; padding-bottom: 24px; }
+
+        /* 区块卡片 */
+        .section-card { background: #fff; border-radius: 10px; margin: 12px 12px 0; overflow: hidden; }
+        .sec-title { padding: 16px; font-size: 17px; font-weight: 700; color: #222; border-bottom: 1px solid #f0f0f0; }
+
+        /* 图标宫格 */
+        .grid { display: grid; grid-template-columns: 1fr 1fr; }
+        .grid-item { padding: 30px 0 26px; display: flex; flex-direction: column; align-items: center; gap: 12px; cursor: pointer; font-size: 16px; color: #333; user-select: none; }
+        .grid-item:active { background: #f7f9fc; }
+        .grid-item svg { width: 44px; height: 44px; }
+        .grid-item:nth-child(odd) { border-right: 1px solid #f0f0f0; }
+        .grid.four .grid-item:nth-child(-n+2) { border-bottom: 1px solid #f0f0f0; }
+
+        /* 轻提示 */
+        .toast { position: fixed; top: 60px; left: 50%; transform: translateX(-50%); background: rgba(0, 0, 0, 0.78); color: #fff; padding: 10px 18px; border-radius: 6px; font-size: 14px; z-index: 999; opacity: 0; pointer-events: none; transition: opacity .3s; white-space: nowrap; max-width: 90%; }
+        .toast.show { opacity: 1; }
+    </style>
+</head>
+<body>
+<div class="page">
+    <!-- 顶部导航栏 -->
+    <div class="nav-bar">
+        <button class="nav-btn" id="backBtn" aria-label="返回"><i class="ic-back"></i></button>
+        <div class="nav-title">费用上报</div>
+        <span class="nav-btn" aria-hidden="true"></span>
+    </div>
+
+    <div class="content">
+        <!-- 费用上报 -->
+        <div class="section-card">
+            <div class="sec-title">费用上报</div>
+            <div class="grid four">
+                <div class="grid-item" data-page="transit-cash.html">
+                    <svg viewBox="0 0 48 48" fill="#f5b942">
+                        <ellipse cx="24" cy="14" rx="13" ry="5"/>
+                        <path d="M11 14v5c0 2.8 5.8 5 13 5s13-2.2 13-5v-5c0 2.8-5.8 5-13 5s-13-2.2-13-5z"/>
+                        <path d="M11 22v5c0 2.8 5.8 5 13 5s13-2.2 13-5v-5c0 2.8-5.8 5-13 5s-13-2.2-13-5z"/>
+                        <path d="M11 30v5c0 2.8 5.8 5 13 5s13-2.2 13-5v-5c0 2.8-5.8 5-13 5s-13-2.2-13-5z"/>
+                    </svg>
+                    <span>现金</span>
+                </div>
+                <div class="grid-item" data-page="transit-fuel.html">
+                    <svg viewBox="0 0 48 48" fill="#ef5350">
+                        <path d="M10 12a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v28h-16V12zm4 0v24h8V12h-8z"/>
+                        <path d="M13 15h6v5h-6z" fill="#ffcdd2"/>
+                        <path d="M28 16l4-4 4 4v16a3 3 0 0 1-6 0v-4h-2v-6h2V16z"/>
+                    </svg>
+                    <span>加油</span>
+                </div>
+                <div class="grid-item" data-page="transit-etc.html">
+                    <svg viewBox="0 0 48 48">
+                        <circle cx="24" cy="24" r="15" fill="none" stroke="#43a06e" stroke-width="4"/>
+                        <path d="M24 14l7 10-7 10-7-10 7-10z" fill="#43a06e"/>
+                    </svg>
+                    <span>ETC</span>
+                </div>
+                <div class="grid-item" data-page="transit-urea.html">
+                    <svg viewBox="0 0 48 48" fill="#7cb342">
+                        <path d="M18 6h8v4h-8z"/>
+                        <path d="M14 12h20a4 4 0 0 1 4 4v22a4 4 0 0 1-4 4H14a4 4 0 0 1-4-4V16a4 4 0 0 1 4-4zm4 8v16h12V20h-12z"/>
+                        <path d="M35 16c2-3 5-4 5-4s1 3-1 6-4 4-4 4-2-3 0-6z" opacity=".7"/>
+                    </svg>
+                    <span>尿素</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 费用申请 -->
+        <div class="section-card">
+            <div class="sec-title">费用申请</div>
+            <div class="grid">
+                <div class="grid-item" data-page="transit-apply.html">
+                    <svg viewBox="0 0 48 48" fill="#35c97a">
+                        <path d="M9 26l3-10a4 4 0 0 1 4-3h16a4 4 0 0 1 4 3l3 10v9a2 2 0 0 1-2 2h-3v-3H14v3h-3a2 2 0 0 1-2-2v-9z"/>
+                        <path d="M13 25h22l-2-8H15l-2 8z" fill="#c8f2dc"/>
+                        <circle cx="15" cy="30" r="2.5" fill="#c8f2dc"/>
+                        <circle cx="33" cy="30" r="2.5" fill="#c8f2dc"/>
+                    </svg>
+                    <span>出车款</span>
+                </div>
+                <div class="grid-item" data-page="transit-recharge.html">
+                    <svg viewBox="0 0 48 48">
+                        <rect x="8" y="8" width="32" height="32" rx="8" fill="#f4514d"/>
+                        <text x="24" y="31" text-anchor="middle" font-size="18" font-weight="700" fill="#fff">¥</text>
+                    </svg>
+                    <span>油卡充值</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 轻提示 -->
+    <div class="toast" id="toast"></div>
+</div>
+
+<script>
+    // ==================== 原型说明 ====================
+    // 本页为移动端 H5 司机端「上报」类型选择页原型（pages/driver/report/expense-report.html）
+    // 入口：司机端首页「上报」大卡片（第一步选类型）；各费用表单页完成页的「返回」按钮
+    // 结构：费用上报（现金/加油/ETC/尿素 2x2 宫格）+ 费用申请（出车款/油卡充值 1x2 宫格）
+    // 交互：点图标记下上报类型（sessionStorage['tms_report_type']）后跳上报运单选择页 report-select.html，
+    //       由选择页按类型进入对应表单页（transit-cash / transit-fuel / transit-etc / transit-urea / transit-apply / transit-recharge）
+
+    // ==================== 轻提示 ====================
+    var toastTimer = null;
+    var $toast = document.getElementById('toast');
+
+    function showToast(msg) {
+        $toast.textContent = msg;
+        $toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+            $toast.classList.remove('show');
+        }, 2000);
+    }
+
+    // 图标宫格跳转：记下上报类型，进入上报运单选择页
+    document.querySelector('.content').addEventListener('click', function (e) {
+        var item = e.target.closest('.grid-item');
+        if (!item) {
+            return;
+        }
+        // 上报类型：由选择页/表单页按此打开对应上报信息填写界面
+        try { sessionStorage.setItem('tms_report_type', item.getAttribute('data-page')); } catch (err) { /* ignore */ }
+        window.location.href = 'report-select.html';
+    });
+
+    // 返回
+    document.getElementById('backBtn').addEventListener('click', function () {
+        history.back();
+    });
+</script>
+</body>
+</html>

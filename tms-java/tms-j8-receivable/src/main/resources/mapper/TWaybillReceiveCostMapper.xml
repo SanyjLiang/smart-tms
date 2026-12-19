@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zeroone.star.j8.receivable.mapper.TWaybillReceiveCostMapper">
+
+    <!-- 一次汇总整批运单的应收费用，命中 idx_waybill_id -->
+    <select id="selectCostSumByWaybillIds"
+            resultType="com.zeroone.star.j8.receivable.entity.TWaybillReceiveCost">
+        SELECT
+        waybill_id AS waybillId,
+        SUM(cost_amount) AS costAmount
+        FROM t_waybill_receive_cost
+        WHERE waybill_id IN
+        <foreach collection="waybillIds" item="waybillId" open="(" separator="," close=")">
+            #{waybillId}
+        </foreach>
+        GROUP BY waybill_id
+    </select>
+</mapper>

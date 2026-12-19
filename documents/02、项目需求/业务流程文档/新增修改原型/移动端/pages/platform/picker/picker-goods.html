@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>零壹TMS · 选择货物</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background: #f7f7f7;
+            overflow-x: hidden;
+        }
+
+        /* 页面容器：始终铺满屏宽（手机/浏览器设备模拟/桌面预览） */
+        .page {
+            max-width: 100%;
+            margin: 0 auto;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background: #fff;
+            box-shadow: none;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* 顶部蓝色条：返回 + 搜索框 */
+        .nav-bar {
+            flex-shrink: 0;
+            background: #2d7aff;
+            display: flex;
+            align-items: center;
+            padding: 8px 10px 12px;
+            gap: 8px;
+        }
+
+        .nav-bar .back-btn {
+            flex-shrink: 0;
+            width: 28px;
+            height: 32px;
+            border: none;
+            background: transparent;
+            color: #fff;
+            font-size: 26px;
+            line-height: 1;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .nav-bar .search-box {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            background: #fff;
+            border-radius: 20px;
+            height: 36px;
+            padding: 0 14px;
+            min-width: 0;
+        }
+
+        .nav-bar .search-box svg {
+            width: 16px;
+            height: 16px;
+            flex-shrink: 0;
+        }
+
+        .nav-bar .search-box input {
+            flex: 1;
+            border: none;
+            outline: none;
+            background: transparent;
+            font-size: 14px;
+            color: #1f2329;
+            margin: 0 8px;
+            min-width: 0;
+        }
+
+        .nav-bar .search-box input::placeholder {
+            color: #bbb;
+        }
+
+        /* 违禁提示栏 */
+        .warn-bar {
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: #f2f3f5;
+            padding: 12px 16px;
+        }
+
+        .warn-bar .warn-text {
+            font-size: 15px;
+            color: #1f2329;
+        }
+
+        .warn-bar .warn-more {
+            flex-shrink: 0;
+            font-size: 15px;
+            color: #2d7aff;
+            cursor: pointer;
+            user-select: none;
+            background: transparent;
+            border: none;
+            padding: 0;
+            white-space: nowrap;
+        }
+
+        /* 列表 */
+        .list {
+            flex: 1;
+            overflow-y: auto;
+            overflow-x: hidden;
+            -webkit-overflow-scrolling: touch;
+            overscroll-behavior: contain;
+            background: #fff;
+        }
+
+        .list-item {
+            text-align: center;
+            padding: 20px 16px;
+            border-bottom: 1px solid #f0f0f0;
+            font-size: 17px;
+            color: #222;
+            cursor: pointer;
+        }
+
+        .list-item:active {
+            background: #f5f6f8;
+        }
+
+        .empty {
+            text-align: center;
+            color: #999;
+            font-size: 14px;
+            padding: 60px 0;
+        }
+
+        /* 轻提示 */
+        .toast {
+            position: fixed;
+            left: 50%;
+            top: 45%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.75);
+            color: #fff;
+            font-size: 13px;
+            padding: 10px 18px;
+            border-radius: 6px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s;
+            z-index: 999;
+            max-width: 80vw;
+            text-align: center;
+        }
+
+        .toast.show {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+    <div class="page">
+        <!-- 顶部：返回 + 搜索 -->
+        <div class="nav-bar">
+            <button class="back-btn" id="backBtn" type="button" title="返回">&lt;</button>
+            <div class="search-box">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#bbb" stroke-width="2">
+                    <circle cx="11" cy="11" r="6.5"/>
+                    <path d="M16 16l4.5 4.5" stroke-linecap="round"/>
+                </svg>
+                <input id="searchInput" type="text" placeholder="请输入货物名称" autocomplete="off">
+            </div>
+        </div>
+
+        <!-- 违禁提示栏 -->
+        <div class="warn-bar">
+            <span class="warn-text">请勿发布及托运危险货物、违禁货物</span>
+            <button class="warn-more" id="moreBtn" type="button">查看更多&gt;</button>
+        </div>
+
+        <!-- 货物列表 -->
+        <div class="list">
+            <div id="goodsList"></div>
+            <div class="empty" id="emptyTip" style="display: none;">未找到匹配货物</div>
+        </div>
+
+        <!-- 轻提示 -->
+        <div class="toast" id="toast"></div>
+    </div>
+
+    <script>
+        // ==================== 原型说明 ====================
+        // 本页为移动端 H5 平台端「选择货物」原型（pages/platform/picker/picker-goods.html）
+        // 由新建订单页「货物名称」行点击进入；点击整行选中，通过 sessionStorage 回传结果并 history.back()
+        // 回传结构：{ field:'goodsName', value:'木头', extra:{ goodsType:'木材' } }
+        //   —— 调用方据 extra 自动填充「货物类型」
+        // 交互：关键词模糊搜索（货物名称）、点击整行回传、「查看更多」跳禁限物品说明页
+
+        // ==================== Mock 数据（名称 + 对应货物类型） ====================
+        var goodsData = [
+            { name: '螺纹钢', type: '钢材' },
+            { name: '精密机械', type: '机械设备' },
+            { name: '石油', type: '液体货物' },
+            { name: '钢卷', type: '钢材' },
+            { name: '木头', type: '木材' },
+            { name: '石灰', type: '建材' },
+            { name: '矿石', type: '矿产' },
+            { name: '煤炭', type: '能源' },
+            { name: '器材', type: '设备' },
+            { name: '水泥', type: '建材' },
+            { name: '砂石', type: '建材' },
+            { name: '瓷砖', type: '建材' },
+            { name: '家电', type: '家电' },
+            { name: '服装', type: '纺织品' },
+            { name: '粮食', type: '农产品' },
+            { name: '化肥', type: '化工' },
+            { name: '板材', type: '木材' },
+            { name: '管材', type: '钢材' },
+            { name: '机电设备', type: '机械设备' }
+        ];
+
+        var keyword = '';
+
+        // ==================== DOM ====================
+        var $list = document.getElementById('goodsList');
+        var $empty = document.getElementById('emptyTip');
+        var $toast = document.getElementById('toast');
+
+        // ==================== 渲染 ====================
+        function esc(s) {
+            return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        }
+
+        function renderList() {
+            var html = '';
+            var count = 0;
+            for (var i = 0; i < goodsData.length; i++) {
+                var g = goodsData[i];
+                if (keyword && g.name.indexOf(keyword) === -1) {
+                    continue;
+                }
+                count++;
+                html += '<div class="list-item" data-name="' + esc(g.name) + '" data-type="' + esc(g.type) + '">'
+                    + esc(g.name)
+                    + '</div>';
+            }
+            $list.innerHTML = html;
+            $empty.style.display = count === 0 ? 'block' : 'none';
+        }
+
+        renderList();
+
+        // ==================== 轻提示 ====================
+        var toastTimer = null;
+        function showToast(msg) {
+            $toast.textContent = msg;
+            $toast.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(function () {
+                $toast.classList.remove('show');
+            }, 1500);
+        }
+
+        // ==================== 交互 ====================
+        document.getElementById('backBtn').addEventListener('click', function () {
+            history.back();
+        });
+
+        document.getElementById('moreBtn').addEventListener('click', function () {
+            window.location.href = 'goods-prohibited.html';
+        });
+
+        document.getElementById('searchInput').addEventListener('input', function () {
+            keyword = this.value.trim();
+            renderList();
+        });
+
+        // 点击整行：写入 sessionStorage 结果（含 extra 货物类型），返回上一页
+        $list.addEventListener('click', function (e) {
+            var row = e.target.closest('.list-item');
+            if (!row) {
+                return;
+            }
+            var name = row.getAttribute('data-name');
+            var type = row.getAttribute('data-type');
+            try {
+                sessionStorage.setItem('tms_picker_result', JSON.stringify({
+                    field: 'goodsName',
+                    value: name,
+                    extra: { goodsType: type }
+                }));
+            } catch (err) {
+                showToast('（原型）存储不可用，无法回传');
+                return;
+            }
+            showToast('已选择：' + name);
+            setTimeout(function () {
+                history.back();
+            }, 400);
+        });
+    </script>
+</body>
+</html>

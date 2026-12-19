@@ -1,0 +1,181 @@
+# 我的模块
+mine:
+  tag: 我的
+  query-user-agreement:
+    summary: 获取用户协议
+  query-privacy-policy:
+    summary: 获取隐私条款
+  add-feedback:
+    summary: 提交意见反馈
+  add-customer-service:
+    summary: 提交联系客服
+  field:
+    type: 协议类型
+    content: 协议内容
+    imageUrlList: 反馈图片列表
+
+# 数据选择模块
+data-selection:
+  description: 名称包含查询，空条件不限；返回分页模拟数据。
+  tag: 数据选择
+  area:
+    summary: 获取指定地区子级地区名称列表
+  shipper:
+    summary: 获取货主名称列表（条件＋分页）
+  driver:
+    summary: 获取司机名称列表（条件＋分页）
+  vehicle:
+    summary: 获取车辆名称列表（条件＋分页）
+  trailer:
+    summary: 获取挂车名称列表（条件＋分页）
+    description: 分页查询当前企业内审核通过、未删除且可绑定的挂车。排除已过期和被其他启用车辆绑定的挂车。编辑车辆时传入 vehicleId 可保留本车绑定的挂车。未登录时 HTTP 状态为 200，响应体 code 为 401。
+  fleet:
+    summary: 获取车队名称列表（条件＋分页）
+    description: 分页查询当前企业内审核通过且未删除的车队，可按车队名称或车队长姓名筛选。未登录时 HTTP 状态为 200，响应体 code 为 401。
+  car-cost-category:
+    summary: 获取在途费用类目列表（条件）
+  oil-card:
+    summary: 获取司机油卡名称列表（条件）
+  driver-bank:
+    summary: 获取司机银行卡名称列表（条件）
+  employee:
+    summary: 获取人员名称列表（条件）
+  dict-name:
+    summary: 获取字典名称列表
+    description: 按字典编码查询该字典下的名称列表，例如运单状态、订单状态；关键字按名称包含匹配，空值表示不限。文档模式返回模拟数据。
+  field:
+    parentCode: 父级地区编码，0 表示根节点
+    areaCode: 地区编码
+    areaName: 地区名称
+    subCount: 下级地区数量
+    consignor: 货主名称
+    shipperId: 货主ID
+    driverName: 司机姓名
+    vehicleId: 车辆ID
+    vehicleNumber: 车牌号
+    bracketId: 挂车ID
+    bracketNo: 挂车号
+    trailerPickerVehicleId: 编辑中的车辆ID，十进制字符串，新增车辆时省略
+    bracketType: 挂车型号，为空时返回空字符串
+    fleetId: 车队ID
+    fleetName: 车队名称
+    fleetKeyword: 车队名称或车队长姓名，支持部分匹配
+    captainName: 车队长姓名，为空时返回空字符串
+    driverId: 司机ID
+    enterpriseId: 企业ID
+    oilCardId: 油卡ID
+    oilCardNo: 油卡号
+    bankId: 银行卡ID
+    bankName: 银行名称
+    actualName: 人员姓名
+    departmentId: 部门ID
+    employeeId: 人员ID
+    categoryId: 费用类目ID
+    categoryName: 费用类目名称
+    costType: 费用类型
+    payMode: 支付方式
+    sort: 排序
+    keywords: 关键字
+    dictKeyCode: 字典编码，例如 waybill_status
+    keyword: 字典名称关键字，按包含关系匹配
+    dictValueId: 字典项ID
+    valueCode: 字典项编码
+    valueName: 字典项名称
+  mock: 接口定义阶段：内存模拟数据，未访问数据库
+  mockData:
+    bankName1: 中国银行
+    bankName2: 中国工商银行
+    actualName1: 张伟
+    actualName2: 李娜
+    dictValueName1: 待接单
+    dictValueName2: 运输中
+
+# 通知公告模块
+notice:
+  tag: 通知公告
+  query-all:
+    summary: 按条件获取通知公告列表
+    title: 公告标题（模糊搜索）
+  query-one:
+    summary: 获取通知公告详情
+  field:
+    noticeId: 公告 ID
+    title: 公告标题
+    noticeTypeId: 公告类型（1 为公告，2 为动态）
+    noticePushType: 端类型（1 为平台端，2 为司机端）
+    publishTime: 发布时间
+    author: 发布人
+    contentText: 公告正文
+    attachment: 附件引用
+
+# 文件服务模块
+file:
+  tag: 文件服务
+  upload:
+    summary: 上传文件
+  download:
+    summary: 下载文件
+  query-by-key:
+    summary: 获取文件URL
+  field:
+    file: 文件
+    fileId: 文件ID（字符串）
+    fileKey: 文件键
+    fileName: 文件名称
+    fileSize: 文件大小（字节）
+    fileType: 文件类型
+    folderType: 文件夹类型（1 为通用，2 为货主相关）
+
+# 首页模块
+home:
+  tag: 首页
+  query-all:
+    summary: 获取轮播图列表
+  field:
+    carouselType: 轮播图类型
+    picId: 图片编号
+    title: 图片标题
+    imageUrl: 图片访问地址
+    sequence: 显示顺序
+    carouselList: 轮播图列表
+
+# 运单模块
+waybill:
+  tag: 运单
+  query-one:
+    summary: 获取运单详情
+  query-load-unload-all:
+    summary: 获取装/卸货记录列表
+  query-load-unload-one:
+    summary: 获取装/卸货详情
+  add-load-unload:
+    summary: 新增装/卸货
+    description: 上传一次装货或卸货记录，包含凭证、人车合影、磅单、位置与经纬度、磅重和上传时间；凭证与上传时间必填，运单已截单时返回失败
+  modify-load-unload:
+    summary: 修改装/卸货
+    description: 修改已上传的装货或卸货记录，按装卸货凭证编号定位记录；凭证与上传时间必填，运单已截单时返回失败
+  modify-lead-seal:
+    summary: 修改铅封号
+    description: 修改运单的铅封号，写入 t_waybill.lead_seal_number；可选传修改前的铅封号做并发校验，不一致时返回失败
+  field:
+    waybillId: 运单ID
+    waybillNumber: 运单号
+    waybillStatus: 运单状态 10待接单 20运输中 30运输完成 50作废
+    driverName: 司机姓名
+    vehicleNumber: 车牌号
+    routeName: 路线名称
+    updateTime: 更新时间
+    voucherId: 装卸货凭证编号
+    loadUnloadType: 装卸货类型，1为装货，2为卸货
+    attachment: 装卸货附件引用
+    sceneAttachment: 人车合影
+    poundListAttachment: 磅单
+    poundWeight: 磅重
+    location: 装卸货地点
+    longitude: 经度
+    latitude: 纬度
+    operateTime: 装卸货操作时间
+    recordList: 装卸货记录列表
+    leadSealNumber: 铅封号
+    previousLeadSealNumber: 修改前的铅封号
+

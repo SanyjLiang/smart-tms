@@ -1,0 +1,8 @@
+server:
+  port: ${sp.j1-profile:10204}
+  servlet:
+    # 设置应用上下文路径
+    context-path: /profile
+spring:
+  application:
+    name: ${sn.j1-profile:J1-PROFILE}

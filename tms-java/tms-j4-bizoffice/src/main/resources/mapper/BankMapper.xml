@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zeroone.star.bizoffice.mapper.enterprise.bank.BankMapper">
+
+    <resultMap id="BankVOResultMap" type="com.zeroone.star.project.vo.j4.bizoffice.enterprise.bank.BankVO">
+        <id column="bank_id" jdbcType="BIGINT" property="bankId"/>
+        <result column="bank_name" jdbcType="VARCHAR" property="bankName"/>
+        <result column="account_name" jdbcType="VARCHAR" property="accountName"/>
+        <result column="account_number" jdbcType="VARCHAR" property="accountNumber"/>
+        <result column="remark" jdbcType="VARCHAR" property="remark"/>
+        <result column="business_flag" jdbcType="TINYINT" property="businessFlag"/>
+        <result column="enterprise_id" jdbcType="BIGINT" property="enterpriseId"/>
+        <result column="enterprise_name" jdbcType="VARCHAR" property="enterpriseName"/>
+        <result column="disabled_flag" jdbcType="TINYINT" property="disabledFlag"/>
+        <result column="create_user_id" jdbcType="BIGINT" property="createUserId"/>
+        <result column="create_user_name" jdbcType="VARCHAR" property="createUserName"/>
+        <result column="create_time" jdbcType="TIMESTAMP" property="createTime"/>
+    </resultMap>
+
+    <select id="selectBankList" resultMap="BankVOResultMap">
+        SELECT b.bank_id,
+               b.bank_name,
+               b.account_name,
+               b.account_number,
+               b.remark,
+               b.business_flag,
+               b.enterprise_id,
+               e.enterprise_name,
+               b.disabled_flag,
+               b.create_user_id,
+               b.create_user_name,
+               b.create_time
+        FROM t_oa_bank b
+        LEFT JOIN t_oa_enterprise e
+               ON e.enterprise_id = b.enterprise_id
+              AND e.deleted_flag = 0
+        WHERE b.deleted_flag = 0
+        <if test="query.keywords != null and query.keywords != ''">
+            AND (b.bank_name LIKE CONCAT('%', #{query.keywords}, '%')
+                 OR b.account_name LIKE CONCAT('%', #{query.keywords}, '%')
+                 OR b.account_number LIKE CONCAT('%', #{query.keywords}, '%')
+                 OR b.create_user_name LIKE CONCAT('%', #{query.keywords}, '%'))
+        </if>
+        <if test="query.startTime != null">
+            AND b.create_time &gt;= #{query.startTime}
+        </if>
+        <if test="query.endTime != null">
+            AND b.create_time &lt; DATE_ADD(#{query.endTime}, INTERVAL 1 DAY)
+        </if>
+        <if test="query.enterpriseId != null">
+            AND b.enterprise_id = #{query.enterpriseId}
+        </if>
+        ORDER BY b.create_time DESC, b.bank_id DESC
+    </select>
+
+    <resultMap id="BankOptionVOResultMap" type="com.zeroone.star.project.vo.j4.bizoffice.enterprise.bank.BankOptionVO">
+        <id column="bank_id" jdbcType="BIGINT" property="bankId"/>
+        <result column="bank_name" jdbcType="VARCHAR" property="bankName"/>
+        <result column="account_name" jdbcType="VARCHAR" property="accountName"/>
+        <result column="account_number" jdbcType="VARCHAR" property="accountNumber"/>
+    </resultMap>
+
+    <select id="selectBankOptionList" resultMap="BankOptionVOResultMap">
+        SELECT b.bank_id,
+               b.bank_name,
+               b.account_name,
+               b.account_number
+        FROM t_oa_bank b
+        WHERE b.deleted_flag = 0
+          AND b.disabled_flag = 0
+        <if test="enterpriseId != null">
+            AND b.enterprise_id = #{enterpriseId}
+        </if>
+        ORDER BY b.bank_name, b.bank_id
+    </select>
+    <!-- 根据银行信息ID执行逻辑删除 -->
+    <update id="logicDeleteBankById">
+        UPDATE t_oa_bank
+        SET deleted_flag = 1
+        WHERE bank_id = #{bankId}
+          AND deleted_flag = 0
+    </update>
+</mapper>

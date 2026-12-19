@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>零壹TMS · 隐私条款</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background: #f5f6f8;
+            overflow-x: hidden;
+        }
+
+        .page {
+            max-width: 100%;
+            margin: 0 auto;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background: #f5f6f8;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        .nav-bar {
+            flex-shrink: 0;
+            height: 46px;
+            background: #2d7aff;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            position: relative;
+        }
+
+        .nav-bar .nav-back {
+            width: 46px;
+            height: 46px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+
+        .nav-bar .nav-back svg {
+            width: 22px;
+            height: 22px;
+        }
+
+        .nav-bar .nav-title {
+            position: absolute;
+            left: 0;
+            right: 0;
+            text-align: center;
+            font-size: 17px;
+            font-weight: 600;
+            pointer-events: none;
+        }
+
+        .content {
+            flex: 1;
+            overflow-y: auto;
+            overflow-x: hidden;
+            -webkit-overflow-scrolling: touch;
+            padding: 12px;
+        }
+
+        .doc-card {
+            background: #fff;
+            border-radius: 10px;
+            padding: 20px 18px 28px;
+        }
+
+        .doc-card .doc-title {
+            font-size: 20px;
+            font-weight: 700;
+            color: #222;
+            margin-bottom: 6px;
+        }
+
+        .doc-card .doc-update {
+            font-size: 13px;
+            color: #999;
+            margin-bottom: 18px;
+        }
+
+        .doc-card h3 {
+            font-size: 16px;
+            color: #222;
+            margin: 18px 0 8px;
+        }
+
+        .doc-card p {
+            font-size: 15px;
+            color: #555;
+            line-height: 1.7;
+            margin-bottom: 8px;
+        }
+    </style>
+</head>
+<body>
+    <div class="page">
+        <div class="nav-bar">
+            <div class="nav-back" id="navBack">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M15 5l-7 7 7 7"/>
+                </svg>
+            </div>
+            <div class="nav-title">隐私条款</div>
+        </div>
+
+        <div class="content">
+            <div class="doc-card">
+                <div class="doc-title">隐私协议</div>
+                <div class="doc-update">更新日期：2026-10-01　生效日期：2026-10-01</div>
+
+                <p>零壹TMS（以下简称"本平台"）深知个人信息对您的重要性，将严格遵守法律法规，保护您的隐私权益。请您在使用本平台服务前，仔细阅读并充分理解本隐私协议。</p>
+
+                <h3>一、我们收集的信息</h3>
+                <p>1. 账号信息：您注册时提供的手机号码、企业名称、角色（管理员/调度/司机）等。</p>
+                <p>2. 业务信息：为完成运输服务而录入的订单、运单、司机、车辆、挂车、车队及费用结算等信息。</p>
+                <p>3. 位置信息：在运输在途环节，经您授权后采集的车辆定位轨迹，用于在途可视化与到发货提醒。</p>
+                <p>4. 设备信息：为保障账号安全，记录的登录设备、IP 地址及操作日志。</p>
+
+                <h3>二、信息的使用</h3>
+                <p>我们仅在提供运输调度、运单管理、费用结算、业绩统计及安全保障等目的范围内使用您的信息，不会将上述信息用于与本服务无关的用途。</p>
+
+                <h3>三、信息的共享与披露</h3>
+                <p>未经您的同意，本平台不会向第三方共享您的个人信息，但以下情况除外：为完成运输业务而向相关承运方、货主披露必要信息；法律法规要求或司法机关依法提出的要求。</p>
+
+                <h3>四、信息存储与保护</h3>
+                <p>本平台采用加密传输、访问控制、操作审计等措施保护您的数据安全，信息存储于中华人民共和国境内，并在实现服务目的所必需的最短期限内保留。</p>
+
+                <h3>五、您的权利</h3>
+                <p>您有权查询、更正、删除您的个人信息，并有权撤回授权或注销账号。您可通过"我的-联系客服"行使上述权利。</p>
+
+                <h3>六、未成年人保护</h3>
+                <p>本平台主要面向企业用户提供运输管理服务，如无父母或监护人同意，未成年人请勿注册使用。</p>
+
+                <h3>七、协议更新</h3>
+                <p>本隐私协议可能适时更新，更新后我们将在平台内公布。若您继续使用本平台服务，即表示您接受更新后的协议。</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 本页为跨角色公共页原型（pages/common/privacy.html），平台端/司机端「我的」均可进入
+        // 返回上一页（不写死入口）
+        document.getElementById('navBack').addEventListener('click', function () {
+            history.back();
+        });
+    </script>
+</body>
+</html>

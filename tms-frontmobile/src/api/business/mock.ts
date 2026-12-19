@@ -1,0 +1,131 @@
+/**
+ * 在途费用假数据（**后端尚无契约**的三处：在途费用列表 / 审核、费用上报六类提交）。
+ *
+ * 这几处的真实接口还没提供（评审 P0-2），属于「前端先做 UI、接口到位再替换」的部分，
+ * 因此这里保持视图模型形态，由 `expense.ts` / `approval.ts` 的 `pendingApi` 使用；
+ * 其余接口的假数据都在 `mock-dto.ts`，按后端 DTO 结构写。
+ */
+import type { CarCostTabulation, FileVO } from './types'
+import { COST_TYPE, FLOW_AUDIT_STATUS, MODULE_TYPE } from './types'
+
+/** 文件对象（fileKey 入库、fileUrl 展示） */
+function file(key: string, name = `${key}.jpg`): FileVO {
+  return {
+    fileId: key,
+    fileName: name,
+    fileKey: key,
+    fileType: 'jpg',
+    fileUrl: `https://picsum.photos/seed/${key}/900/1200`,
+  }
+}
+
+/** 在途费用记录（CarCostTabulationVO，仅 mock） */
+export const MOCK_TABULATIONS: CarCostTabulation[] = [
+  {
+    tabulationId: 't4',
+    waybillId: '1',
+    waybillNumber: 'TYD202610220005',
+    vehicleId: 'v1',
+    vehicleNumber: '川GS1021',
+    driverName: '张翠山',
+    moduleId: 'm1',
+    moduleType: MODULE_TYPE.CASH_RECEIVE,
+    costType: COST_TYPE.CASH,
+    amount: 2000,
+    attachment: [file('cost-4', '出车款申请.png')],
+    remark: '出车前备用金',
+    auditStatus: FLOW_AUDIT_STATUS.PASS,
+    auditRemark: '同意',
+    createTime: '2026-10-21 07:30:00',
+  },
+  {
+    tabulationId: 't5',
+    waybillId: '1',
+    waybillNumber: 'TYD202610220005',
+    vehicleId: 'v1',
+    vehicleNumber: '川GS1021',
+    driverName: '张翠山',
+    moduleId: 'm2',
+    moduleType: MODULE_TYPE.OIL_CARD_RECEIVE,
+    costType: COST_TYPE.OIL,
+    oilCardId: 'oc1',
+    amount: 5000,
+    attachment: [file('cost-5', '充值凭证.jpg')],
+    remark: '中石化专卡充值',
+    auditStatus: FLOW_AUDIT_STATUS.WAIT,
+    createTime: '2026-10-22 10:20:00',
+  },
+  {
+    tabulationId: 't1',
+    waybillId: '1',
+    waybillNumber: 'TYD202610220005',
+    vehicleId: 'v1',
+    vehicleNumber: '川GS1021',
+    driverName: '张翠山',
+    moduleId: '1',
+    moduleType: MODULE_TYPE.CASH_PAY,
+    costType: COST_TYPE.CASH,
+    categoryId: '3',
+    categoryName: '停车费',
+    amount: 320,
+    attachment: [file('cost-1', '停车小票.jpg')],
+    remark: '厂区过夜停车',
+    auditStatus: FLOW_AUDIT_STATUS.PASS,
+    auditRemark: '同意',
+    createTime: '2026-10-22 20:12:00',
+  },
+  {
+    tabulationId: 't2',
+    waybillId: '1',
+    waybillNumber: 'TYD202610220005',
+    vehicleId: 'v1',
+    vehicleNumber: '川GS1021',
+    driverName: '张翠山',
+    moduleId: '2',
+    moduleType: MODULE_TYPE.OIL_PAY,
+    costType: COST_TYPE.OIL,
+    categoryId: '21',
+    categoryName: '油卡加油',
+    oilCardId: 'oc1',
+    amount: 1880,
+    attachment: [file('cost-2', '加油小票.jpg')],
+    remark: '济南服务区 420 升',
+    auditStatus: FLOW_AUDIT_STATUS.PROCESSING,
+    createTime: '2026-10-23 08:02:00',
+  },
+  {
+    tabulationId: 't3',
+    waybillId: '1',
+    waybillNumber: 'TYD202610220005',
+    vehicleId: 'v1',
+    vehicleNumber: '川GS1021',
+    driverName: '张翠山',
+    moduleId: '3',
+    moduleType: MODULE_TYPE.ETC_PAY,
+    costType: COST_TYPE.ETC,
+    categoryId: '31',
+    categoryName: 'ETC支付',
+    amount: 265.5,
+    attachment: [file('cost-3', 'ETC小票.jpg')],
+    remark: '郑州—西安段',
+    auditStatus: FLOW_AUDIT_STATUS.WAIT,
+    createTime: '2026-10-23 09:40:00',
+  },
+  {
+    tabulationId: 't6',
+    waybillId: '1',
+    waybillNumber: 'TYD202610220005',
+    vehicleId: 'v1',
+    vehicleNumber: '川GS1021',
+    driverName: '张翠山',
+    moduleId: 'm3',
+    moduleType: MODULE_TYPE.UREA_PAY,
+    costType: COST_TYPE.UREA,
+    categoryId: '41',
+    categoryName: '现金支付',
+    amount: 180,
+    remark: '尿素 4 桶',
+    auditStatus: FLOW_AUDIT_STATUS.PASS,
+    createTime: '2026-10-23 11:05:00',
+  },
+]

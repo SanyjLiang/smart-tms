@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zeroone.star.j8.receivable.mapper.TReceiveOrderWaybillMapper">
+
+    <!-- 一批运单明细一次插入，避免在循环里逐条执行 -->
+    <insert id="insertBatch">
+        INSERT INTO t_receive_order_waybill
+        (receive_waybill_id, receive_order_id, waybill_id, receive_amount, remark, create_time)
+        VALUES
+        <foreach collection="list" item="item" separator=",">
+            (#{item.receiveWaybillId}, #{item.receiveOrderId}, #{item.waybillId},
+             #{item.receiveAmount}, #{item.remark}, NOW())
+        </foreach>
+    </insert>
+</mapper>

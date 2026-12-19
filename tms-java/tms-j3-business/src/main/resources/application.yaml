@@ -1,0 +1,14 @@
+server:
+  port: ${sp.business:11001}
+  servlet:
+    context-path: /business-material
+
+spring:
+  application:
+    name: ${sn.business:tms-j3-business}
+
+# Knife4j 文档增强（doc.html 与调试面板）
+knife4j:
+  enable: true
+  setting:
+    language: zh_cn

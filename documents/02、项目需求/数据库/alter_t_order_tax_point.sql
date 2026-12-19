@@ -1,0 +1,3 @@
+ALTER TABLE t_order
+MODIFY COLUMN tax_point DECIMAL(5,2) NOT NULL DEFAULT 0.00
+COMMENT '税点（百分比，保留两位小数）';

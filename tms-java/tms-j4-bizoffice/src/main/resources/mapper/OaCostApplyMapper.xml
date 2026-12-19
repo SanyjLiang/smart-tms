@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zeroone.star.bizoffice.mapper.costapply.OaCostApplyMapper">
+
+    <!-- 1. 分页查询费用申请列表（LEFT JOIN 部门表、用户表，查出部门名和人名） -->
+    <select id="selectCostApplyPage" resultType="com.zeroone.star.project.vo.j4.bizoffice.costapply.CostApplyVO">
+        SELECT
+        a.apply_id,
+        a.apply_no,
+        a.status,
+        a.apply_date,
+        a.total_amount,
+        a.remark,
+        a.create_time,
+        d.name AS deptName,
+        a.create_user_name AS applyUserName
+        FROM t_oa_cost_apply a
+        LEFT JOIN t_department d ON a.department_id = d.department_id
+        <where>
+            a.enterprise_id = #{enterpriseId}
+            <if test="query != null">
+                <if test="query.keywords != null and query.keywords != ''">
+                    AND a.apply_no LIKE CONCAT('%', #{query.keywords}, '%')
+                </if>
+                <if test="query.applyDateStart != null">
+                    AND a.apply_date &gt;= #{query.applyDateStart}
+                </if>
+                <if test="query.applyDateEnd != null">
+                    AND a.apply_date &lt;= #{query.applyDateEnd}
+                </if>
+                <if test="query.departmentName != null and query.departmentName != ''">
+                    AND d.name LIKE CONCAT('%', #{query.departmentName}, '%')
+                </if>
+            </if>
+        </where>
+        ORDER BY a.create_time DESC
+    </select>
+
+    <!-- 2. 新建费用主表（主键由应用侧雪花算法生成，库表 apply_id 未自增） -->
+    <insert id="insertCostApply">
+        INSERT INTO t_oa_cost_apply (
+            apply_id, apply_no, apply_date, status, enterprise_id, department_id,
+            apply_user_id, total_amount, remark, create_user_id, create_user_name, create_time
+        ) VALUES (
+                     #{applyId}, #{applyNo}, #{applyDate}, #{status}, #{enterpriseId}, #{departmentId},
+                     #{applyUserId}, #{totalAmount}, #{remark}, #{createUserId}, #{createUserName}, NOW()
+                 )
+    </insert>
+
+</mapper>

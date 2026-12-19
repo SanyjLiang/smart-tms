@@ -1,0 +1,1256 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>零壹TMS · 车辆管理</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background: #f7f7f7;
+            overflow-x: hidden;
+        }
+
+        /* 页面容器：始终铺满屏宽（手机/浏览器设备模拟/桌面预览） */
+        .page {
+            max-width: 100%;
+            margin: 0 auto;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background: #f7f7f7;
+            box-shadow: none;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* 顶部导航栏：返回 + 搜索框 + 筛选 */
+        .nav-bar {
+            flex-shrink: 0;
+            height: 46px;
+            background: #2d7aff;
+            display: flex;
+            align-items: center;
+            padding: 0 10px;
+            gap: 8px;
+        }
+
+        .nav-bar .back-btn {
+            flex-shrink: 0;
+            width: 28px;
+            height: 28px;
+            border: none;
+            background: transparent;
+            color: #fff;
+            font-size: 26px;
+            line-height: 1;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .nav-bar .search-box {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            background: #fff;
+            border-radius: 4px;
+            height: 32px;
+            padding: 0 8px;
+            min-width: 0;
+        }
+
+        .nav-bar .search-box svg {
+            width: 16px;
+            height: 16px;
+            flex-shrink: 0;
+        }
+
+        .nav-bar .search-box input {
+            flex: 1;
+            border: none;
+            outline: none;
+            background: transparent;
+            font-size: 13px;
+            color: #1f2329;
+            margin: 0 6px;
+            min-width: 0;
+        }
+
+        .nav-bar .search-box input::placeholder {
+            color: #bbb;
+        }
+
+        .nav-bar .filter-btn {
+            flex-shrink: 0;
+            width: 28px;
+            height: 28px;
+            border: none;
+            background: transparent;
+            color: #fff;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* 内容滚动区 */
+        .content {
+            flex: 1;
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding: 12px;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        /* ===== 车辆卡片 ===== */
+        .vehicle-card {
+            background: #fff;
+            border-radius: 10px;
+            padding: 16px 18px;
+            margin-bottom: 12px;
+        }
+
+        .vehicle-card .card-head {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            cursor: pointer;
+        }
+
+        .vehicle-card .card-head:active {
+            background: #f3f6fb;
+        }
+
+        .card-head .audit-badge {
+            flex-shrink: 0;
+            font-size: 12px;
+            padding: 3px 8px;
+            border-radius: 4px;
+            border: 1px solid #2faf6f;
+            color: #2faf6f;
+            background: #fff;
+        }
+
+        .audit-badge.a-pass {
+            border-color: #2faf6f;
+            color: #2faf6f;
+        }
+
+        .audit-badge.a-pending {
+            border-color: #f5a623;
+            color: #f5a623;
+        }
+
+        .audit-badge.a-reject {
+            border-color: #f56c6c;
+            color: #f56c6c;
+        }
+
+        .vehicle-card .card-body {
+            flex: 1;
+            min-width: 0;
+            padding-top: 4px;
+        }
+
+        .card-body .field-row {
+            font-size: 16px;
+            margin-bottom: 14px;
+            color: #333;
+        }
+
+        .field-row .field-label {
+            color: #808080;
+        }
+
+        .field-row .field-value {
+            font-weight: 700;
+        }
+
+        .vehicle-card .card-foot {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            padding-top: 12px;
+            border-top: 1px solid #f0f0f0;
+        }
+
+        .card-foot .op-btn {
+            min-width: 68px;
+            height: 34px;
+            padding: 0 16px;
+            border-radius: 8px;
+            border: none;
+            font-size: 14px;
+            font-weight: 600;
+            letter-spacing: 1px;
+            color: #fff;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: filter .15s ease, transform .05s ease;
+        }
+
+        .op-btn:active {
+            filter: brightness(0.94);
+        }
+
+        /* 审核：深蓝色渐变（与编辑拉开区分度） */
+        .op-btn.btn-audit {
+            background: linear-gradient(135deg, #2d7aff 0%, #1a4fd6 100%);
+            box-shadow: 0 3px 8px rgba(26, 79, 214, 0.42);
+        }
+
+        /* 编辑：蓝色渐变 */
+        .op-btn.btn-edit {
+            background: linear-gradient(135deg, #4facfe 0%, #2d7aff 100%);
+            box-shadow: 0 3px 8px rgba(45, 122, 255, 0.35);
+        }
+
+        /* 删除：珊瑚红渐变 */
+        .op-btn.btn-del {
+            background: linear-gradient(135deg, #ff8a80 0%, #f5605f 100%);
+            box-shadow: 0 3px 8px rgba(245, 108, 108, 0.35);
+        }
+
+        /* 空状态 */
+        .empty {
+            text-align: center;
+            color: #999;
+            font-size: 14px;
+            padding: 60px 0;
+        }
+
+        /* ===== 浮动「新建」原型按钮：右侧圆形 ===== */
+        .fab {
+            position: absolute;
+            right: 16px;
+            top: 58%;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            border: none;
+            background: #2d7aff;
+            color: #fff;
+            font-size: 16px;
+            font-weight: 600;
+            box-shadow: 0 6px 16px rgba(45, 122, 255, 0.45);
+            cursor: pointer;
+            z-index: 10;
+        }
+
+        .fab:active {
+            background: #1e6ef5;
+        }
+
+        /* ===== 筛选抽屉（左侧滑出） ===== */
+        .filter-mask {
+            position: absolute;
+            left: 0;
+            top: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.4);
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.25s;
+            z-index: 40;
+        }
+
+        .filter-mask.open {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .filter-drawer {
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 84%;
+            max-width: 320px;
+            background: #fff;
+            transform: translateX(-100%);
+            transition: transform 0.28s ease;
+            z-index: 50;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .filter-drawer.open {
+            transform: translateX(0);
+        }
+
+        .fd-body {
+            flex: 1;
+            overflow-y: auto;
+            overflow-x: hidden;
+            -webkit-overflow-scrolling: touch;
+            padding: 22px 16px;
+        }
+
+        .fd-group {
+            margin-bottom: 28px;
+        }
+
+        .fd-title {
+            font-size: 17px;
+            font-weight: 700;
+            color: #222;
+            margin-bottom: 14px;
+        }
+
+        .fd-input {
+            width: 100%;
+            height: 46px;
+            border: 1px solid #ebedf0;
+            border-radius: 6px;
+            padding: 0 12px;
+            font-size: 15px;
+            color: #222;
+            outline: none;
+            background: #fff;
+        }
+
+        .fd-input::placeholder {
+            color: #bbb;
+        }
+
+        .fd-date {
+            border: 1px solid #ebedf0;
+            border-radius: 6px;
+            padding: 13px 12px;
+            font-size: 15px;
+            color: #222;
+            cursor: pointer;
+        }
+
+        .fd-date .fd-date-ph {
+            color: #bbb;
+        }
+
+        .fd-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .fd-chip {
+            padding: 11px 18px;
+            background: #f2f3f5;
+            border: 1px solid transparent;
+            border-radius: 6px;
+            font-size: 15px;
+            color: #333;
+            cursor: pointer;
+        }
+
+        /* 审核状态：3 个标签排成一行均分 */
+        .fd-chips.chips-row {
+            flex-wrap: nowrap;
+        }
+
+        .fd-chips.chips-row .fd-chip {
+            flex: 1;
+            padding-left: 0;
+            padding-right: 0;
+            text-align: center;
+        }
+
+        .fd-chip.active {
+            background: #e8f1ff;
+            color: #2d7aff;
+            border-color: #2d7aff;
+        }
+
+        .fd-foot {
+            flex-shrink: 0;
+            display: flex;
+            gap: 12px;
+            padding: 14px 16px;
+            border-top: 1px solid #f0f0f0;
+        }
+
+        .fd-reset {
+            width: 96px;
+            height: 46px;
+            border: none;
+            border-radius: 23px;
+            background: #f2f3f5;
+            color: #333;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        .fd-confirm {
+            flex: 1;
+            height: 46px;
+            border: none;
+            border-radius: 23px;
+            background: #2d7aff;
+            color: #fff;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        /* ===== 确认弹窗 ===== */
+        .confirm-mask {
+            position: absolute;
+            left: 0;
+            top: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.2s;
+            z-index: 200;
+        }
+
+        .confirm-mask.open {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .confirm-dialog {
+            width: 78%;
+            max-width: 320px;
+            background: #fff;
+            border-radius: 12px;
+            overflow: hidden;
+            transform: scale(0.9);
+            transition: transform 0.2s;
+        }
+
+        .confirm-mask.open .confirm-dialog {
+            transform: scale(1);
+        }
+
+        .confirm-body {
+            padding: 26px 20px 24px;
+            text-align: center;
+        }
+
+        .confirm-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: #222;
+            margin-bottom: 14px;
+        }
+
+        .confirm-text {
+            font-size: 15px;
+            color: #999;
+        }
+
+        .confirm-foot {
+            display: flex;
+            border-top: 1px solid #f0f0f0;
+        }
+
+        .confirm-btn {
+            flex: 1;
+            height: 50px;
+            border: none;
+            background: #fff;
+            font-size: 17px;
+            color: #333;
+            cursor: pointer;
+        }
+
+        .confirm-btn + .confirm-btn {
+            border-left: 1px solid #f0f0f0;
+        }
+
+        .confirm-btn.confirm-ok {
+            color: #2d7aff;
+            font-weight: 600;
+        }
+
+        .confirm-btn:active {
+            background: #f5f6f8;
+        }
+
+        /* ===== 审核弹窗（表单行式：必填审核结果单选 + 备注 0/140） ===== */
+        .audit-mask {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.5);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 300;
+        }
+
+        .audit-mask.show {
+            display: flex;
+        }
+
+        .audit-box {
+            width: 84%;
+            max-width: 400px;
+            background: #fff;
+            border-radius: 14px;
+            padding: 24px 20px 0;
+            overflow: hidden;
+            box-shadow: 0 10px 36px rgba(0, 0, 0, 0.22);
+        }
+
+        .audit-title {
+            text-align: center;
+            font-size: 18px;
+            font-weight: 700;
+            color: #222;
+            letter-spacing: 1px;
+        }
+
+        .audit-form {
+            margin-top: 10px;
+            padding: 0 4px;
+        }
+
+        .af-row {
+            display: flex;
+            align-items: flex-start;
+            padding: 15px 0;
+        }
+
+        .af-row + .af-row {
+            border-top: 1px solid #f0f0f0;
+        }
+
+        .af-lab {
+            width: 76px;
+            flex-shrink: 0;
+            font-size: 15px;
+            color: #333;
+            line-height: 20px;
+            padding-top: 1px;
+        }
+
+        .af-lab .req {
+            color: #f56c6c;
+            font-style: normal;
+            margin-right: 2px;
+        }
+
+        .af-ctrl {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .af-radios {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+        }
+
+        .af-radios label {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            font-size: 15px;
+            color: #333;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .af-radios input[type="radio"] {
+            appearance: none;
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            flex-shrink: 0;
+            margin: 0;
+            border: 1.5px solid #c9cdd6;
+            border-radius: 50%;
+            background: #fff;
+            position: relative;
+            cursor: pointer;
+            transition: border-color .2s;
+        }
+
+        .af-radios input[type="radio"]:checked {
+            border-color: #2d7aff;
+        }
+
+        .af-radios input[type="radio"]:checked::after {
+            content: '';
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            width: 10px;
+            height: 10px;
+            transform: translate(-50%, -50%);
+            border-radius: 50%;
+            background: #2d7aff;
+        }
+
+        .af-radios input[type="radio"]:checked + span {
+            color: #2d7aff;
+        }
+
+        .af-ta {
+            position: relative;
+        }
+
+        .af-ta textarea {
+            width: 100%;
+            height: 96px;
+            border: 1px solid #e5e6eb;
+            border-radius: 8px;
+            background: #fff;
+            outline: none;
+            resize: none;
+            font-size: 15px;
+            color: #333;
+            padding: 10px 10px 28px;
+            display: block;
+            font-family: inherit;
+            transition: border-color .2s;
+        }
+
+        .af-ta textarea:focus {
+            border-color: #2d7aff;
+        }
+
+        .af-ta textarea::placeholder {
+            color: #bbb;
+        }
+
+        .af-count {
+            position: absolute;
+            right: 10px;
+            bottom: 8px;
+            font-size: 13px;
+            color: #999;
+        }
+
+        .audit-btns {
+            display: flex;
+            margin: 18px -20px 0;
+            border-top: 1px solid #e5e5e5;
+        }
+
+        .audit-btns button {
+            flex: 1;
+            height: 52px;
+            border: none;
+            background: transparent;
+            font-size: 16px;
+            color: #333;
+            cursor: pointer;
+        }
+
+        .audit-btns button + button {
+            border-left: 1px solid #e5e5e5;
+            color: #2d7aff;
+            font-weight: 600;
+        }
+
+        /* 轻提示 */
+        .toast {
+            position: fixed;
+            left: 50%;
+            top: 45%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.75);
+            color: #fff;
+            font-size: 13px;
+            padding: 10px 18px;
+            border-radius: 6px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s;
+            z-index: 999;
+            max-width: 80vw;
+            text-align: center;
+        }
+
+        .toast.show {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+    <div class="page">
+        <!-- 顶部导航栏：返回 + 搜索 + 筛选 -->
+        <div class="nav-bar">
+            <button class="back-btn" id="backBtn" type="button" title="返回">&lt;</button>
+            <div class="search-box">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#bbb" stroke-width="2">
+                    <circle cx="11" cy="11" r="6.5"/>
+                    <path d="M16 16l4.5 4.5" stroke-linecap="round"/>
+                </svg>
+                <input id="searchInput" type="text" placeholder="请输入搜索关键词" autocomplete="off">
+            </div>
+            <button class="filter-btn" id="filterBtn" type="button" title="筛选">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="1.8">
+                    <path d="M4 5h16l-6 7v6l-4 2v-8L4 5z" stroke-linejoin="round"/>
+                    <path d="M17 12v7M17 22v.5" stroke-linecap="round"/>
+                </svg>
+            </button>
+        </div>
+
+        <!-- 车辆列表 -->
+        <div class="content">
+            <div id="vehicleList"></div>
+            <div class="empty" id="emptyTip" style="display: none;">暂无车辆</div>
+        </div>
+
+        <!-- 浮动「新建」按钮 -->
+        <button class="fab" id="fabBtn" type="button">新建</button>
+
+        <!-- 筛选遮罩 + 抽屉 -->
+        <div class="filter-mask" id="filterMask"></div>
+        <div class="filter-drawer" id="filterDrawer">
+            <div class="fd-body">
+                <div class="fd-group">
+                    <div class="fd-title">车牌号</div>
+                    <input class="fd-input" id="fdPlate" type="text" placeholder="请输入车牌号" autocomplete="off">
+                </div>
+                <div class="fd-group">
+                    <div class="fd-title">经营方式</div>
+                    <div class="fd-chips">
+                        <span class="fd-chip" data-type="operateMode" data-val="内管车">内管车</span>
+                        <span class="fd-chip" data-type="operateMode" data-val="挂靠车">挂靠车</span>
+                        <span class="fd-chip" data-type="operateMode" data-val="外派车">外派车</span>
+                    </div>
+                </div>
+                <div class="fd-group">
+                    <div class="fd-title">审核状态</div>
+                    <div class="fd-chips chips-row">
+                        <span class="fd-chip" data-type="audit" data-val="待审核">待审核</span>
+                        <span class="fd-chip" data-type="audit" data-val="审核通过">审核通过</span>
+                        <span class="fd-chip" data-type="audit" data-val="审核驳回">审核驳回</span>
+                    </div>
+                </div>
+                <div class="fd-group">
+                    <div class="fd-title">创建日期</div>
+                    <div class="fd-date" id="filterDate"><span class="fd-date-ph">请选择创建日期</span></div>
+                </div>
+            </div>
+            <div class="fd-foot">
+                <button class="fd-reset" id="filterReset" type="button">重置</button>
+                <button class="fd-confirm" id="filterConfirm" type="button">确定</button>
+            </div>
+        </div>
+
+        <!-- 确认弹窗 -->
+        <div class="confirm-mask" id="confirmMask">
+            <div class="confirm-dialog">
+                <div class="confirm-body">
+                    <div class="confirm-title">提示</div>
+                    <div class="confirm-text" id="confirmText">确定删除吗？</div>
+                </div>
+                <div class="confirm-foot">
+                    <button class="confirm-btn" id="confirmCancel" type="button">取消</button>
+                    <button class="confirm-btn confirm-ok" id="confirmOk" type="button">确定</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 轻提示 -->
+        <div class="toast" id="toast"></div>
+
+        <!-- 审核弹窗 -->
+        <div class="audit-mask" id="auditMask">
+            <div class="audit-box">
+                <div class="audit-title">审核</div>
+                <div class="audit-form">
+                    <div class="af-row">
+                        <div class="af-lab"><i class="req">*</i>审核结果</div>
+                        <div class="af-ctrl af-radios">
+                            <label><input type="radio" name="auditRes" value="通过"><span>审核通过</span></label>
+                            <label><input type="radio" name="auditRes" value="驳回"><span>审核驳回</span></label>
+                        </div>
+                    </div>
+                    <div class="af-row">
+                        <div class="af-lab">备注</div>
+                        <div class="af-ctrl af-ta">
+                            <textarea id="auditRemark" maxlength="140" placeholder="请输入备注"></textarea>
+                            <span class="af-count" id="auditCount">0/140</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="audit-btns">
+                    <button id="auditCancel" type="button">取消</button>
+                    <button id="auditOk" type="button">确认</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <link rel="stylesheet" href="../../../css/datepicker.css">
+    <script src="../../../js/datepicker.js"></script>
+
+    <script>
+        // ==================== 原型说明 ====================
+        // 本页为移动端 H5 平台端车辆管理原型（pages/platform/vehicle/vehicle.html）
+        // 入口：首页「车辆」快捷图标
+        // 区块：搜索/筛选导航栏、车辆卡片列表（车牌号/挂车车牌号/车辆类型/所属人/关联司机 + 编辑/删除）、
+        //       浮动「新建」按钮、左侧筛选抽屉（车牌号/经营方式/审核状态/创建日期）
+        // 交互：关键词搜索（车牌号/所属人/关联司机）；点卡片主体（非操作栏）→ 车辆详情；
+        //       点编辑/新建 → 车辆编辑页（回写列表）；点删除 → 确认弹窗删除；
+        //       待审核状态卡片显示「审核」按钮 → 弹审核框（必填审核结果单选 + 备注 0/140），确认后更新审核状态
+
+        // ==================== Mock 数据 ====================
+        // 车辆：列表展示字段 + 详情页完整档案字段
+        // drivers：列表展示用（脱敏/折叠）；driverBinds：详情页「绑定司机」完整档案（姓名-电话）
+        var vehicleData = [
+            {
+                plateNo: '川G***22', fullPlateNo: '川GS1022', vehicleName: '解放牌重型半挂牵引车', trailerPlateNo: '川G**2挂', vehicleType: '重型半挂牵引车', owner: '零壹物流股份有限公司',
+                drivers: '张*忌,成昆', driverBinds: '张无忌-13500000001,成昆-12600000001',
+                operateMode: '内管车', audit: '审核通过', shortCode: 'G22', inspectValidTo: '2027-05-20', trailerBind: '川G**2挂',
+                manager: '王调度', brandModel: '解放J6P', engineNo: '6112088-22', registerCertNo: '510000123455',
+                creator: '智运', createTime: '2026-10-15 11:24:54', remark: '干线长途车，车况良好', createDate: '2026-10-15',
+                plateColor: '黄色', vin: 'LFWSRXZY0K1234022', useNature: '营运', issueAuthority: '成都市公安局交通管理局',
+                registerDate: '2020-06-10', issueDate: '2020-06-15', totalWeight: '40000', loadWeight: '38200',
+                outerSize: '7325×2490×3680mm', energyType: '柴油',
+                roadPermitNo: '川交运管许可成字5101000022号', roadOpLicense: 'J2021SC0022', permitValidFrom: '2024-01-01', permitValidTo: '2027-12-31',
+                attachAgreeTo: '', ownerName: '零壹物流股份有限公司', ownerBank: '中国工商银行', ownerBankAccount: '6222021234567022'
+            },
+            {
+                plateNo: '川G***21', fullPlateNo: '川GS1021', vehicleName: '解放J6P牵引车', trailerPlateNo: '川G**1挂', vehicleType: '重型半挂牵引车', owner: '零壹物流股份有限公司',
+                drivers: '张*忌,张*山等3人', driverBinds: '张无忌-13500000001,张翠山-13600000001,成昆-12600000001',
+                operateMode: '内管车', audit: '审核通过', shortCode: 'G21', inspectValidTo: '2027-06-30', trailerBind: '川G**1挂',
+                manager: '王调度', brandModel: '解放J6P', engineNo: '6112088-21', registerCertNo: '510000123456',
+                creator: 'admin', createTime: '2026-09-28 10:12:33', remark: '干线主力车', createDate: '2026-09-28',
+                plateColor: '黄色', vin: 'LFWSRXZY0K1234021', useNature: '营运', issueAuthority: '成都市公安局交通管理局',
+                registerDate: '2020-07-15', issueDate: '2020-07-20', totalWeight: '40000', loadWeight: '38200',
+                outerSize: '7325×2490×3680mm', energyType: '柴油',
+                roadPermitNo: '川交运管许可成字5101000021号', roadOpLicense: 'J2021SC0021', permitValidFrom: '2024-03-01', permitValidTo: '2028-02-29',
+                attachAgreeTo: '', ownerName: '零壹物流股份有限公司', ownerBank: '中国工商银行', ownerBankAccount: '6222021234567021'
+            },
+            {
+                plateNo: '川G***25', fullPlateNo: '川GS1025', vehicleName: '东风天龙厢式车', trailerPlateNo: '川G**5挂', vehicleType: '重型厢式货车', owner: '谢逊',
+                drivers: '谢逊', driverBinds: '谢逊-18900000001',
+                operateMode: '挂靠车', audit: '审核通过', shortCode: 'G25', inspectValidTo: '2027-04-18', trailerBind: '川G**5挂',
+                manager: '李调度', brandModel: '东风天龙', engineNo: 'DDi13025', registerCertNo: '510000123460',
+                creator: 'admin', createTime: '2026-08-11 15:40:07', remark: '挂靠运营，手续齐全', createDate: '2026-08-11',
+                plateColor: '黄色', vin: 'LGAX4B2S8K0123425', useNature: '营运', issueAuthority: '成都市公安局交通管理局',
+                registerDate: '2019-05-10', issueDate: '2019-05-16', totalWeight: '18000', loadWeight: '16200',
+                outerSize: '9600×2500×3900mm', energyType: '柴油',
+                roadPermitNo: '川交运管许可成字5101000025号', roadOpLicense: 'J2021SC0025', permitValidFrom: '2023-09-01', permitValidTo: '2027-08-31',
+                attachAgreeTo: '2027-12-31', ownerName: '谢逊', ownerBank: '中国农业银行', ownerBankAccount: '6228481234567025'
+            },
+            {
+                plateNo: '川G***23', fullPlateNo: '川GS1023', vehicleName: '福田欧曼平板车', trailerPlateNo: '川G**3挂', vehicleType: '中型平板货车', owner: '外派合作车队',
+                drivers: '张*山', driverBinds: '张翠山-13600000001',
+                operateMode: '外派车', audit: '待审核', shortCode: 'G23', inspectValidTo: '2026-12-31', trailerBind: '川G**3挂',
+                manager: '赵队长', brandModel: '福田欧曼', engineNo: 'ISF38023', registerCertNo: '510000123458',
+                creator: '1024lab', createTime: '2026-10-08 09:05:44', remark: '待补道路运输证', createDate: '2026-10-08',
+                plateColor: '蓝色', vin: 'LVBV3CBB0KX123423', useNature: '营运', issueAuthority: '绵阳市公安局交通管理局',
+                registerDate: '2021-03-02', issueDate: '2021-03-08', totalWeight: '12000', loadWeight: '9800',
+                outerSize: '8600×2400×3200mm', energyType: '柴油',
+                roadPermitNo: '川交运管许可绵字5107000023号', roadOpLicense: 'J2021SC0023', permitValidFrom: '2023-04-01', permitValidTo: '2027-03-31',
+                attachAgreeTo: '', ownerName: '外派合作车队', ownerBank: '中国建设银行', ownerBankAccount: '6217001234567023'
+            },
+            {
+                plateNo: '川G***28', fullPlateNo: '川GS1028', vehicleName: '陕汽德龙仓栅车', trailerPlateNo: '川A**8挂', vehicleType: '重型仓栅式半挂', owner: '刘正',
+                drivers: '成昆,刘正', driverBinds: '成昆-12600000001,刘正-13700000001',
+                operateMode: '挂靠车', audit: '审核驳回', shortCode: 'G28', inspectValidTo: '2026-11-15', trailerBind: '川A**8挂',
+                manager: '李调度', brandModel: '陕汽德龙', engineNo: 'WP1028028', registerCertNo: '510000123463',
+                creator: 'admin', createTime: '2026-07-19 16:52:10', remark: '行驶证照片模糊，需重新上传', createDate: '2026-07-19',
+                plateColor: '黄色', vin: 'SLZP38S28K1234028', useNature: '营运', issueAuthority: '成都市公安局交通管理局',
+                registerDate: '2018-11-23', issueDate: '2018-11-29', totalWeight: '38000', loadWeight: '34500',
+                outerSize: '13000×2500×4000mm', energyType: '柴油',
+                roadPermitNo: '川交运管许可成字5101000028号', roadOpLicense: 'J2021SC0028', permitValidFrom: '2022-06-01', permitValidTo: '2026-05-31',
+                attachAgreeTo: '2026-12-31', ownerName: '刘正', ownerBank: '平安银行', ownerBankAccount: '214525345346028'
+            },
+            {
+                plateNo: '川G***30', fullPlateNo: '川GS1030', vehicleName: '江铃顺达城配车', trailerPlateNo: '', vehicleType: '轻型厢式货车', owner: '华*物流',
+                drivers: '欧阳锋', driverBinds: '欧阳锋-17500000001',
+                operateMode: '内管车', audit: '待审核', shortCode: 'G30', inspectValidTo: '2027-09-01', trailerBind: '',
+                manager: '王调度', brandModel: '江铃顺达', engineNo: '4D2530', registerCertNo: '510000123466',
+                creator: '智运', createTime: '2026-10-21 08:30:15', remark: '城配新车，资料录入中', createDate: '2026-10-21',
+                plateColor: '蓝色', vin: 'LJXCVU230K1234030', useNature: '营运', issueAuthority: '成都市公安局交通管理局',
+                registerDate: '2026-09-30', issueDate: '2026-10-06', totalWeight: '4495', loadWeight: '2800',
+                outerSize: '5995×2100×2900mm', energyType: '柴油',
+                roadPermitNo: '川交运管许可成字5101000030号', roadOpLicense: 'J2026SC0030', permitValidFrom: '2026-10-01', permitValidTo: '2030-09-30',
+                attachAgreeTo: '', ownerName: '零壹物流股份有限公司', ownerBank: '中国农业银行', ownerBankAccount: '6228481234567030'
+            }
+        ];
+
+        var AUDIT_CLASS = { '审核通过': 'a-pass', '待审核': 'a-pending', '审核驳回': 'a-reject' };
+
+        var keyword = '';
+        // 抽屉筛选条件（文本 + 多选 + 日期）
+        var filterState = { plate: '', operateMode: [], audit: [], date: '' };
+
+        // ==================== DOM ====================
+        var $vehicleList = document.getElementById('vehicleList');
+        var $emptyTip = document.getElementById('emptyTip');
+
+        // ==================== 列表渲染 ====================
+        function esc(s) {
+            return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        }
+
+        function renderList() {
+            var html = '';
+            var count = 0;
+            // 待审核排在最前（其余保持原顺序）；data-id 仍用原始索引
+            var order = [];
+            for (var oi = 0; oi < vehicleData.length; oi++) {
+                order.push(oi);
+            }
+            order.sort(function (a, b) {
+                var pa = vehicleData[a].audit === '待审核' ? 0 : 1;
+                var pb = vehicleData[b].audit === '待审核' ? 0 : 1;
+                return pa !== pb ? pa - pb : a - b;
+            });
+            for (var os = 0; os < order.length; os++) {
+                var i = order[os];
+                var v = vehicleData[i];
+                if (keyword && v.plateNo.indexOf(keyword) === -1 && v.owner.indexOf(keyword) === -1 && v.drivers.indexOf(keyword) === -1) {
+                    continue;
+                }
+                if (filterState.plate && v.plateNo.indexOf(filterState.plate) === -1) {
+                    continue;
+                }
+                if (filterState.operateMode.length && filterState.operateMode.indexOf(v.operateMode) === -1) {
+                    continue;
+                }
+                if (filterState.audit.length && filterState.audit.indexOf(v.audit) === -1) {
+                    continue;
+                }
+                if (filterState.date && v.createDate !== filterState.date) {
+                    continue;
+                }
+                count++;
+                html += '<div class="vehicle-card" data-id="' + i + '">'
+                    + '<div class="card-head">'
+                    + '<div class="card-body">'
+                    + '<div class="field-row"><span class="field-label">车牌号：</span><span class="field-value">' + esc(v.plateNo) + '</span></div>'
+                    + '<div class="field-row"><span class="field-label">挂车车牌号：</span><span class="field-value">' + esc(v.trailerPlateNo) + '</span></div>'
+                    + '<div class="field-row"><span class="field-label">车辆类型：</span><span class="field-value">' + esc(v.vehicleType) + '</span></div>'
+                    + '<div class="field-row"><span class="field-label">所属人：</span><span class="field-value">' + esc(v.owner) + '</span></div>'
+                    + '<div class="field-row"><span class="field-label">关联司机：</span><span class="field-value">' + esc(v.drivers) + '</span></div>'
+                    + '</div>'
+                    + '<span class="audit-badge ' + (AUDIT_CLASS[v.audit] || 'a-pass') + '">' + esc(v.audit) + '</span>'
+                    + '</div>'
+                    + '<div class="card-foot">'
+                    + (v.audit === '待审核' ? '<button class="op-btn btn-audit" data-op="审核" type="button">审核</button>' : '')
+                    + '<button class="op-btn btn-edit" data-op="编辑" type="button">编辑</button>'
+                    + '<button class="op-btn btn-del" data-op="删除" type="button">删除</button>'
+                    + '</div>'
+                    + '</div>';
+            }
+            $vehicleList.innerHTML = html;
+            $emptyTip.style.display = count === 0 ? 'block' : 'none';
+        }
+
+        renderList();
+
+        // ==================== 编辑/新建回写 ====================
+        // 编辑页保存后写 'tms_vehicle_updated'，本页加载/返回时按原车牌号匹配回写
+        function applyVehicleUpdate() {
+            var raw;
+            try {
+                raw = sessionStorage.getItem('tms_vehicle_updated');
+            } catch (err) {
+                return;
+            }
+            if (!raw) {
+                return;
+            }
+            try {
+                sessionStorage.removeItem('tms_vehicle_updated');
+            } catch (err) { /* ignore */ }
+            var u;
+            try {
+                u = JSON.parse(raw);
+            } catch (err) {
+                return;
+            }
+            var target = u._targetPlate;
+            if (u._isNew) {
+                // 新建：去掉内部标记后追加到列表
+                delete u._isNew;
+                delete u._targetPlate;
+                vehicleData.push(u);
+                renderList();
+                return;
+            }
+            for (var i = 0; i < vehicleData.length; i++) {
+                if (vehicleData[i].plateNo === target) {
+                    for (var k in u) {
+                        if (Object.prototype.hasOwnProperty.call(u, k) && k !== '_targetPlate') {
+                            vehicleData[i][k] = u[k];
+                        }
+                    }
+                    renderList();
+                    break;
+                }
+            }
+        }
+
+        applyVehicleUpdate();
+        // 从编辑页返回（含 bfcache）时重新应用，确保列表刷新
+        window.addEventListener('pageshow', function (e) {
+            if (e.persisted) {
+                applyVehicleUpdate();
+            }
+        });
+
+        // ==================== 轻提示 ====================
+        var toastTimer = null;
+        var $toast = document.getElementById('toast');
+
+        function showToast(msg) {
+            $toast.textContent = msg;
+            $toast.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(function () {
+                $toast.classList.remove('show');
+            }, 2000);
+        }
+
+        // ==================== 确认弹窗 ====================
+        var $confirmMask = document.getElementById('confirmMask');
+        var $confirmText = document.getElementById('confirmText');
+        var confirmCallback = null;
+
+        function showConfirm(msg, onOk) {
+            $confirmText.textContent = msg;
+            confirmCallback = onOk;
+            $confirmMask.classList.add('open');
+        }
+
+        function closeConfirm() {
+            $confirmMask.classList.remove('open');
+        }
+
+        document.getElementById('confirmCancel').addEventListener('click', function () {
+            closeConfirm();
+            confirmCallback = null;
+        });
+
+        document.getElementById('confirmOk').addEventListener('click', function () {
+            closeConfirm();
+            if (confirmCallback) {
+                var cb = confirmCallback;
+                confirmCallback = null;
+                cb();
+            }
+        });
+
+        // 点击遮罩空白处关闭（不执行确定）
+        $confirmMask.addEventListener('click', function (e) {
+            if (e.target === $confirmMask) {
+                closeConfirm();
+                confirmCallback = null;
+            }
+        });
+
+        // ==================== 审核弹窗 ====================
+        var $auditMask = document.getElementById('auditMask');
+        var $auditRemark = document.getElementById('auditRemark');
+        var $auditCount = document.getElementById('auditCount');
+        var auditTargetIdx = -1;
+
+        function openAudit(idx) {
+            auditTargetIdx = idx;
+            // 每次打开重置表单
+            var radios = $auditMask.querySelectorAll('input[name="auditRes"]');
+            for (var i = 0; i < radios.length; i++) {
+                radios[i].checked = false;
+            }
+            $auditRemark.value = '';
+            $auditCount.textContent = '0/140';
+            $auditMask.classList.add('show');
+        }
+
+        function closeAudit() {
+            $auditMask.classList.remove('show');
+            auditTargetIdx = -1;
+        }
+
+        // 备注实时字数
+        $auditRemark.addEventListener('input', function () {
+            $auditCount.textContent = this.value.length + '/140';
+        });
+
+        document.getElementById('auditCancel').addEventListener('click', closeAudit);
+
+        // 确认：未选审核结果时提示；选后更新该条状态并刷新列表（通过→审核通过，驳回→审核驳回）
+        document.getElementById('auditOk').addEventListener('click', function () {
+            var checked = $auditMask.querySelector('input[name="auditRes"]:checked');
+            if (!checked) {
+                showToast('请选择审核结果');
+                return;
+            }
+            if (auditTargetIdx >= 0 && auditTargetIdx < vehicleData.length) {
+                vehicleData[auditTargetIdx].audit = checked.value === '通过' ? '审核通过' : '审核驳回';
+                renderList();
+                showToast('审核完成');
+            }
+            closeAudit();
+        });
+
+        // 点击遮罩空白处关闭
+        $auditMask.addEventListener('click', function (e) {
+            if (e.target === $auditMask) {
+                closeAudit();
+            }
+        });
+
+        // ==================== 交互 ====================
+        // 返回上一页
+        document.getElementById('backBtn').addEventListener('click', function () {
+            history.back();
+        });
+
+        // ==================== 筛选抽屉 ====================
+        var $filterMask = document.getElementById('filterMask');
+        var $filterDrawer = document.getElementById('filterDrawer');
+        var $fdPlate = document.getElementById('fdPlate');
+        var $filterDate = document.getElementById('filterDate');
+
+        function openFilter() {
+            $filterMask.classList.add('open');
+            $filterDrawer.classList.add('open');
+        }
+
+        function closeFilter() {
+            $filterMask.classList.remove('open');
+            $filterDrawer.classList.remove('open');
+        }
+
+        document.getElementById('filterBtn').addEventListener('click', openFilter);
+        $filterMask.addEventListener('click', closeFilter);
+
+        // 车牌号：输入即同步到筛选态草稿
+        $fdPlate.addEventListener('input', function () {
+            filterState.plate = this.value.trim();
+        });
+
+        // 创建日期：弹日期时间选择器，只取日期部分
+        function renderFilterDate() {
+            $filterDate.innerHTML = filterState.date
+                ? '<span>' + filterState.date + '</span>'
+                : '<span class="fd-date-ph">请选择创建日期</span>';
+        }
+
+        $filterDate.addEventListener('click', function () {
+            TmsDatepicker.open({
+                title: '选择创建日期',
+                mode: 'date',
+                value: filterState.date || null,
+                onConfirm: function (str) {
+                    filterState.date = str.slice(0, 10);
+                    renderFilterDate();
+                }
+            });
+        });
+
+        // 标签多选（经营方式 / 审核状态）
+        $filterDrawer.addEventListener('click', function (e) {
+            var chip = e.target.closest('.fd-chip');
+            if (!chip) {
+                return;
+            }
+            var type = chip.getAttribute('data-type');
+            var val = chip.getAttribute('data-val');
+            var arr = filterState[type];
+            var idx = arr.indexOf(val);
+            if (idx >= 0) {
+                arr.splice(idx, 1);
+                chip.classList.remove('active');
+            } else {
+                arr.push(val);
+                chip.classList.add('active');
+            }
+        });
+
+        // 重置：清空条件与选中态（不立即应用，需点确定）
+        document.getElementById('filterReset').addEventListener('click', function () {
+            filterState.plate = '';
+            filterState.operateMode = [];
+            filterState.audit = [];
+            filterState.date = '';
+            $fdPlate.value = '';
+            var actives = $filterDrawer.querySelectorAll('.fd-chip.active');
+            for (var i = 0; i < actives.length; i++) {
+                actives[i].classList.remove('active');
+            }
+            renderFilterDate();
+        });
+
+        // 确定：应用筛选并关闭
+        document.getElementById('filterConfirm').addEventListener('click', function () {
+            renderList();
+            closeFilter();
+        });
+
+        // 关键词搜索（车牌号 / 所属人 / 关联司机）
+        document.getElementById('searchInput').addEventListener('input', function () {
+            keyword = this.value.trim();
+            renderList();
+        });
+
+        // 卡片交互：操作按钮（编辑/删除）走各自逻辑；点击卡片主体（非操作栏）→ 车辆详情
+        $vehicleList.addEventListener('click', function (e) {
+            var btn = e.target.closest('.op-btn');
+            if (btn) {
+                var op = btn.getAttribute('data-op');
+                var card = btn.closest('.vehicle-card');
+                if (op === '编辑') {
+                    try {
+                        sessionStorage.removeItem('tms_vehicle_new');
+                        sessionStorage.setItem('tms_vehicle_edit', JSON.stringify(vehicleData[Number(card.getAttribute('data-id'))]));
+                    } catch (err) { /* ignore */ }
+                    window.location.href = 'vehicle-edit.html';
+                    return;
+                }
+                if (op === '审核') {
+                    openAudit(Number(card.getAttribute('data-id')));
+                    return;
+                }
+                if (op === '删除') {
+                    showConfirm('确定删除吗？', function () {
+                        vehicleData.splice(Number(card.getAttribute('data-id')), 1);
+                        renderList();
+                        showToast('已删除');
+                    });
+                    return;
+                }
+            }
+            // 非操作栏区域：点击卡片主体（排除 card-foot 操作栏）→ 详情页
+            if (e.target.closest('.card-foot')) {
+                return;
+            }
+            var vcard = e.target.closest('.vehicle-card');
+            if (!vcard) {
+                return;
+            }
+            var vvehicle = vehicleData[Number(vcard.getAttribute('data-id'))];
+            try {
+                sessionStorage.setItem('tms_vehicle_view', JSON.stringify(vvehicle));
+            } catch (err) { /* ignore */ }
+            window.location.href = 'vehicle-detail.html';
+        });
+
+        // 浮动「新建」按钮：打开新建车辆页（清空编辑快照，标记新建态）
+        document.getElementById('fabBtn').addEventListener('click', function () {
+            try {
+                sessionStorage.removeItem('tms_vehicle_edit');
+                sessionStorage.setItem('tms_vehicle_new', '1');
+            } catch (err) { /* ignore */ }
+            window.location.href = 'vehicle-edit.html';
+        });
+    </script>
+</body>
+</html>

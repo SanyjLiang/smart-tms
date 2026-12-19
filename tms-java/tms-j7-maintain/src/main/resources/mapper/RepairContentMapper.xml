@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zeroone.star.j7.maintain.mapper.RepairContentMapper">
+
+    <!-- 按维修ID批量查询维修内容，调用方保证 repairIds 非空 -->
+    <select id="selectListByRepairIds" resultType="com.zeroone.star.project.vo.j7.maintain.RepairContentVO">
+        SELECT repair_content_id,
+               repair_id,
+               repair_content,
+               repair_amount
+        FROM t_repair_content
+        WHERE repair_id IN
+        <foreach collection="repairIds" item="repairId" open="(" separator="," close=")">
+            #{repairId}
+        </foreach>
+        ORDER BY repair_id, repair_content_id
+    </select>
+
+</mapper>

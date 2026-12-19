@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--suppress XmlUnresolvedReference -->
+<mapper namespace="com.zeroone.star.j7.maintain.mapper.InsuranceMapper">
+
+    <sql id="insuranceColumns">
+        SELECT i.insurance_id,
+               i.module_type,
+               i.module_id,
+               i.insurance_company_code,
+               i.insurance_type,
+               i.policy_number,
+               i.insurance_amount,
+               i.policy_insurance_amount,
+               i.effect_date,
+               i.expire_date,
+               i.enroll_date,
+               i.attachment,
+               i.remark,
+               i.create_user_id,
+               i.create_user_name,
+               i.update_user_id,
+               i.update_user_name,
+               i.update_time,
+               i.create_time,
+               d.value_name AS insurance_company_name,
+               CASE i.insurance_type
+                   WHEN 1 THEN '商业险'
+                   WHEN 2 THEN '交强险'
+                   WHEN 3 THEN '超赔险'
+                   WHEN 4 THEN '雇主责任险'
+                   WHEN 5 THEN '车船税'
+                   WHEN 6 THEN '驾乘险'
+               END AS insurance_type_name,
+               CASE i.module_type
+                   WHEN 1 THEN '车辆'
+                   WHEN 2 THEN '挂车'
+               END AS module_type_name,
+               CASE i.module_type
+                   WHEN 1 THEN v.vehicle_number
+                   WHEN 2 THEN b.bracket_no
+               END AS module_name
+        FROM t_insurance i
+        LEFT JOIN t_dict_value d
+               ON d.dict_key_id = 100
+              AND d.value_code COLLATE utf8mb4_0900_ai_ci = i.insurance_company_code
+              AND d.deleted_flag = 0
+        LEFT JOIN t_vehicle v
+               ON i.module_type = 1
+              AND v.vehicle_id = i.module_id
+              AND v.deleted_flag = 0
+        LEFT JOIN t_bracket b
+               ON i.module_type = 2
+              AND b.bracket_id = i.module_id
+              AND b.deleted_flag = 0
+    </sql>
+
+    <sql id="insuranceWhere">
+        <where>
+            i.deleted_flag = 0
+            <if test="query.policyNumber != null and query.policyNumber != ''">
+                AND i.policy_number LIKE CONCAT('%', #{query.policyNumber}, '%')
+            </if>
+            <if test="query.insuranceType != null">
+                AND i.insurance_type = #{query.insuranceType}
+            </if>
+            <if test="query.moduleType != null">
+                AND i.module_type = #{query.moduleType}
+            </if>
+            <if test="query.insuranceCompanyCode != null and query.insuranceCompanyCode != ''">
+                AND i.insurance_company_code = #{query.insuranceCompanyCode}
+            </if>
+            <if test="query.expireDateStart != null">
+                AND i.expire_date &gt;= #{query.expireDateStart}
+            </if>
+            <if test="query.expireDateEnd != null">
+                AND i.expire_date &lt;= #{query.expireDateEnd}
+            </if>
+        </where>
+    </sql>
+
+    <select id="selectInsurancePage" resultType="com.zeroone.star.project.vo.j7.maintain.InsuranceVO">
+        <include refid="insuranceColumns"/>
+        <include refid="insuranceWhere"/>
+        ORDER BY i.create_time DESC, i.insurance_id DESC
+    </select>
+
+    <select id="selectInsuranceList" resultType="com.zeroone.star.project.vo.j7.maintain.InsuranceVO">
+        <include refid="insuranceColumns"/>
+        <include refid="insuranceWhere"/>
+        ORDER BY i.create_time DESC, i.insurance_id DESC
+    </select>
+
+    <select id="selectVehicleEnterpriseId" resultType="java.lang.Long">
+        SELECT enterprise_id
+        FROM t_vehicle
+        WHERE vehicle_id = #{vehicleId}
+          AND deleted_flag = 0
+    </select>
+
+    <select id="selectBracketEnterpriseId" resultType="java.lang.Long">
+        SELECT enterprise_id
+        FROM t_bracket
+        WHERE bracket_id = #{bracketId}
+          AND deleted_flag = 0
+    </select>
+
+    <select id="countActiveInsuranceCompany" resultType="int">
+        SELECT COUNT(*)
+        FROM t_dict_value
+        WHERE dict_key_id = 100
+          AND value_code = #{companyCode}
+          AND deleted_flag = 0
+    </select>
+
+    <select id="countActivePolicyNumber" resultType="int">
+        SELECT COUNT(*)
+        FROM t_insurance
+        WHERE policy_number = #{policyNumber}
+          AND deleted_flag = 0
+        <if test="excludeInsuranceId != null">
+            AND insurance_id != #{excludeInsuranceId}
+        </if>
+    </select>
+
+</mapper>

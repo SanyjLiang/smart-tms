@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC
+        "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.zeroone.star.project.mapper.ContractTypeMapper">
+
+    <!-- 查询合同类型名称列表 -->
+    <select id="selectContractTypeNames"
+            resultType="com.zeroone.star.project.entity.ContractTypeDO">
+
+        SELECT
+            contract_type_id AS contractTypeId,
+            name
+        FROM t_contract_type
+        WHERE deleted_flag = 0
+        ORDER BY seq ASC, contract_type_id ASC
+
+    </select>
+
+    <!-- 条件分页查询合同类型列表 -->
+    <select id="selectContractTypePage"
+            resultType="com.zeroone.star.project.entity.ContractTypeDO">
+
+        SELECT
+        contract_type_id AS contractTypeId,
+        name,
+        seq,
+        remark,
+        template_id AS templateId,
+        template_type AS templateType,
+        create_user_name AS createUserName,
+        create_time AS createTime
+        FROM t_contract_type
+
+        WHERE deleted_flag = 0
+
+        <!-- 关键词模糊查询 -->
+        <if test="query.keyword != null and query.keyword.trim() != ''">
+            AND (
+            name LIKE CONCAT('%', TRIM(#{query.keyword}), '%')
+            OR CAST(contract_type_id AS CHAR)
+            LIKE CONCAT('%', TRIM(#{query.keyword}), '%')
+            OR create_user_name
+            LIKE CONCAT('%', TRIM(#{query.keyword}), '%')
+            )
+        </if>
+
+        <!-- 创建时间起始日期 -->
+        <if test="query.createTimeBegin != null">
+            AND create_time &gt;= #{query.createTimeBegin}
+        </if>
+
+        <!-- 创建时间结束日期 -->
+        <if test="query.createTimeEnd != null">
+            AND create_time &lt; DATE_ADD(
+            #{query.createTimeEnd}, INTERVAL 1 DAY
+            )
+        </if>
+
+        <!-- 合同模板类型筛选 -->
+        <if test="query.templateType != null">
+            AND template_type = #{query.templateType}
+        </if>
+
+        ORDER BY seq ASC, contract_type_id ASC
+
+    </select>
+
+    <!-- 统计同名且未删除的合同类型数量 -->
+    <select id="countByName" resultType="long">
+        SELECT COUNT(1)
+        FROM t_contract_type
+        WHERE deleted_flag = 0
+          AND name = #{name}
+        <if test="excludeId != null">
+            AND contract_type_id != #{excludeId}
+        </if>
+    </select>
+
+</mapper>

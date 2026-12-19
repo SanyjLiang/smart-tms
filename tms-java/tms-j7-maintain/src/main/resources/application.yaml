@@ -1,0 +1,9 @@
+server:
+  port: ${sp.maintain}
+  servlet:
+    # 设置应用上下文路径
+    context-path: /maintain
+spring:
+  application:
+    name: ${sn.maintain}
+

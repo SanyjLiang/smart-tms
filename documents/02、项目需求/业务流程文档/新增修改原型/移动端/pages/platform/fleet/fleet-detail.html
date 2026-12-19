@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>零壹TMS · 车队详情</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background: #f7f7f7;
+            overflow-x: hidden;
+        }
+
+        /* 页面容器：始终铺满屏宽（手机/浏览器设备模拟/桌面预览） */
+        .page {
+            max-width: 100%;
+            margin: 0 auto;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background: #f7f7f7;
+            box-shadow: none;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* 顶部导航栏 */
+        .nav-bar {
+            flex-shrink: 0;
+            height: 46px;
+            background: #2d7aff;
+            display: flex;
+            align-items: center;
+            padding: 0 10px;
+        }
+
+        .nav-bar .back-btn {
+            flex-shrink: 0;
+            width: 28px;
+            height: 28px;
+            border: none;
+            background: transparent;
+            color: #fff;
+            font-size: 26px;
+            line-height: 1;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .nav-bar .nav-title {
+            flex: 1;
+            text-align: center;
+            color: #fff;
+            font-size: 17px;
+            font-weight: 600;
+        }
+
+        .nav-bar .nav-holder {
+            width: 28px;
+            flex-shrink: 0;
+        }
+
+        /* 内容滚动区 */
+        .content {
+            flex: 1;
+            overflow-y: auto;
+            overflow-x: hidden;
+            -webkit-overflow-scrolling: touch;
+            padding: 12px 0 20px;
+        }
+
+        .sec-head {
+            display: flex;
+            align-items: center;
+            padding: 14px;
+            background: #f6f9ff;
+        }
+
+        .sec-bar {
+            width: 4px;
+            height: 16px;
+            background: #2d7aff;
+            border-radius: 2px;
+            margin-right: 8px;
+        }
+
+        .sec-title {
+            font-size: 16px;
+            font-weight: 700;
+            color: #222;
+        }
+
+        .card {
+            background: #fff;
+            margin: 0 12px 12px;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        /* 只读信息行 */
+        .d-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px;
+            border-top: 1px solid #f2f2f2;
+            font-size: 15px;
+            min-height: 48px;
+        }
+
+        .d-label {
+            color: #333;
+            flex-shrink: 0;
+            margin-right: 16px;
+        }
+
+        .d-value {
+            color: #222;
+            font-weight: 700;
+            text-align: right;
+            word-break: break-all;
+        }
+
+        /* 图片/附件占位行（右侧灰底图标） */
+        .img-box {
+            width: 40px;
+            height: 40px;
+            border-radius: 4px;
+            background: #f2f3f5;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .img-box svg {
+            width: 20px;
+            height: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="page">
+        <!-- 顶部导航栏 -->
+        <div class="nav-bar">
+            <button class="back-btn" id="backBtn" type="button" title="返回">&lt;</button>
+            <div class="nav-title">车队详情</div>
+            <div class="nav-holder"></div>
+        </div>
+
+        <!-- 内容滚动区 -->
+        <div class="content" id="content">
+            <!-- 基础信息 -->
+            <div class="sec-head">
+                <span class="sec-bar"></span>
+                <span class="sec-title">基础信息</span>
+            </div>
+            <div class="card">
+                <div id="secBasic"></div>
+            </div>
+
+            <!-- 银行卡信息 -->
+            <div class="sec-head">
+                <span class="sec-bar"></span>
+                <span class="sec-title">银行卡信息</span>
+            </div>
+            <div id="secBanks"></div>
+        </div>
+    </div>
+
+    <script>
+        // ==================== 原型说明 ====================
+        // 本页为移动端 H5 平台端「车队详情」原型（pages/platform/fleet/fleet-detail.html）
+        // 入口：车队列表点击卡片主体（非操作栏）→ 写入 sessionStorage['tms_fleet_view'] 后跳本页
+        // 结构：只读分区（基础信息 / 银行卡信息，银行卡支持多条）
+
+        var VIEW_KEY = 'tms_fleet_view';
+
+        function esc(s) {
+            return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        }
+
+        function loadFleet() {
+            try {
+                var raw = sessionStorage.getItem(VIEW_KEY);
+                return raw ? JSON.parse(raw) : null;
+            } catch (err) {
+                return null;
+            }
+        }
+
+        // ==================== 渲染 ====================
+        function rowHtml(label, value) {
+            return '<div class="d-row"><span class="d-label">' + esc(label) + '</span>'
+                + '<span class="d-value">' + esc(value) + '</span></div>';
+        }
+
+        // 图片/附件占位行（右侧灰底图标）
+        var IMG_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="#bbb" stroke-width="1.6">'
+            + '<rect x="3" y="4" width="18" height="16" rx="2"/>'
+            + '<circle cx="8.5" cy="9.5" r="1.8"/>'
+            + '<path d="M4 18l5-5 3 3 4-4 4 4" stroke-linejoin="round"/>'
+            + '</svg>';
+
+        function imgRowHtml(label) {
+            return '<div class="d-row"><span class="d-label">' + esc(label) + '</span>'
+                + '<span class="img-box">' + IMG_SVG + '</span></div>';
+        }
+
+        function render(fleet) {
+            var d = fleet || {};
+
+            // 基础信息
+            var basic = '';
+            basic += rowHtml('车队名称', d.name || '');
+            basic += rowHtml('车队长', d.leader || '');
+            basic += rowHtml('车队长联系方式', d.leaderPhone || '');
+            basic += rowHtml('身份证号', d.idCard || '');
+            basic += rowHtml('速记码', d.shortCode || '');
+            basic += rowHtml('备注', d.remark || '');
+            basic += rowHtml('创建人', d.creator || '');
+            basic += rowHtml('创建时间', d.createTime || '');
+            basic += imgRowHtml('身份证（人面像）');
+            basic += imgRowHtml('身份证（国徽像）');
+            document.getElementById('secBasic').innerHTML = basic;
+
+            // 银行卡信息（多条，每条独立卡片）
+            var banks = d.banks || [];
+            var html = '';
+            for (var i = 0; i < banks.length; i++) {
+                var b = banks[i];
+                var rows = '';
+                rows += rowHtml('开户名', b.accountName || '');
+                rows += rowHtml('银行账号', b.accountNo || '');
+                rows += rowHtml('银行名称', b.bankName || '');
+                rows += rowHtml('支行名称', b.branchName || '');
+                rows += imgRowHtml('附件');
+                rows += rowHtml('是否默认', b.isDefault || '否');
+                html += '<div class="card">' + rows + '</div>';
+            }
+            if (!banks.length) {
+                html = '<div class="card">' + rowHtml('开户名', '') + '</div>';
+            }
+            document.getElementById('secBanks').innerHTML = html;
+        }
+
+        render(loadFleet());
+
+        // ==================== 交互 ====================
+        // 返回上一页
+        document.getElementById('backBtn').addEventListener('click', function () {
+            history.back();
+        });
+    </script>
+</body>
+</html>

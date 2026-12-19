@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>零壹TMS · 登录日志</title>
+    <link rel="stylesheet" href="css/common.css">
+    <style>
+        /* 筛选下拉框（与输入框同款风格） */
+        .filter-select {
+            padding: 7px 12px;
+            border: 1px solid #d9d9d9;
+            border-radius: 4px;
+            font-size: 13px;
+            outline: none;
+            color: #1f2329;
+            background: #fff;
+            cursor: pointer;
+            transition: border-color 0.15s;
+        }
+
+        .filter-select:focus {
+            border-color: #1a68e8;
+        }
+
+        .filter-date {
+            padding: 7px 12px;
+            border: 1px solid #d9d9d9;
+            border-radius: 4px;
+            font-size: 13px;
+            outline: none;
+            color: #1f2329;
+            background: #fff;
+            width: 150px;
+            transition: border-color 0.15s;
+        }
+
+        .filter-date:focus {
+            border-color: #1a68e8;
+        }
+
+        .date-sep {
+            font-size: 13px;
+            color: #86909c;
+        }
+
+        /* 用户类型徽标 */
+        .user-type-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            font-size: 11.5px;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-weight: 500;
+            white-space: nowrap;
+        }
+
+        .user-type-badge.employee { background: #e8f3ff; color: #1a68e8; }
+        .user-type-badge.driver { background: #e8ffea; color: #00b42a; }
+        .user-type-badge.shipper { background: #f3e8ff; color: #722ed1; }
+        .user-type-badge.system { background: #f2f3f5; color: #4e5969; }
+
+        /* 登录结果徽标 */
+        .result-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            font-size: 11.5px;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-weight: 500;
+            white-space: nowrap;
+        }
+
+        .result-badge.success { background: #e8ffea; color: #00b42a; }
+        .result-badge.fail { background: #fff1f0; color: #f53f3f; }
+        .result-badge.logout { background: #f2f3f5; color: #4e5969; }
+
+        /* 用户名单元格 */
+        .user-cell {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .user-avatar {
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            background: #e8f3ff;
+            color: #1a68e8;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: 600;
+            flex-shrink: 0;
+        }
+
+        .user-info {
+            min-width: 0;
+        }
+
+        .user-name {
+            font-size: 13px;
+            color: #1f2329;
+            white-space: nowrap;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .user-sub {
+            font-size: 11.5px;
+            color: #86909c;
+            white-space: nowrap;
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+        }
+
+        /* 登录异常警示图标 */
+        .warn-icon {
+            color: #ff7d00;
+            font-size: 13px;
+            cursor: help;
+        }
+
+        /* IP 单元格 */
+        .ip-cell {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .ip-addr {
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+            font-size: 12.5px;
+            color: #4e5969;
+            white-space: nowrap;
+        }
+
+        .ip-region {
+            font-size: 11.5px;
+            color: #86909c;
+            white-space: nowrap;
+        }
+
+        .time-cell {
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+            font-size: 12px;
+            color: #4e5969;
+            white-space: nowrap;
+        }
+
+        /* ========== 详情弹窗 ========== */
+        .detail-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px 24px;
+            margin-bottom: 20px;
+        }
+
+        .detail-item {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            min-width: 0;
+        }
+
+        .detail-item.full {
+            grid-column: 1 / -1;
+        }
+
+        .detail-item .label {
+            font-size: 12px;
+            color: #86909c;
+        }
+
+        .detail-item .value {
+            font-size: 13px;
+            color: #1f2329;
+            word-break: break-all;
+        }
+
+        .detail-item .value.mono {
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+            font-size: 12.5px;
+            color: #4e5969;
+        }
+
+        .detail-block {
+            margin-bottom: 18px;
+        }
+
+        .detail-block:last-child {
+            margin-bottom: 0;
+        }
+
+        .detail-block-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: #1f2329;
+            padding-bottom: 8px;
+            margin-bottom: 10px;
+            border-bottom: 1px solid #f0f2f5;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .detail-block-title::before {
+            content: "";
+            width: 3px;
+            height: 14px;
+            background: #1a68e8;
+            border-radius: 2px;
+        }
+
+        .code-block {
+            background: #f7f8fa;
+            border: 1px solid #e8eaec;
+            border-radius: 6px;
+            padding: 12px 14px;
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+            font-size: 12.5px;
+            line-height: 1.7;
+            white-space: pre-wrap;
+            word-break: break-all;
+            color: #1f2329;
+            max-height: 240px;
+            overflow-y: auto;
+        }
+
+        .code-block.empty {
+            color: #c9cdd4;
+        }
+    </style>
+</head>
+<body>
+    <aside class="sidebar"></aside>
+
+    <div class="main-wrapper">
+        <header class="top-header"></header>
+
+        <div class="content-area">
+            <div class="filter-card">
+                <div class="filter-left">
+                    <div class="filter-item">
+                        <span class="filter-label">关键字：</span>
+                        <input type="text" class="filter-input" id="filterKeyword" placeholder="用户名 / 登录IP / 备注" style="width: 220px;">
+                    </div>
+                    <div class="filter-item">
+                        <span class="filter-label">登录结果：</span>
+                        <select class="filter-select" id="filterResult">
+                            <option value="">全部结果</option>
+                            <option value="0">成功</option>
+                            <option value="1">失败</option>
+                            <option value="2">退出</option>
+                        </select>
+                    </div>
+                    <div class="filter-item">
+                        <span class="filter-label">登录时间：</span>
+                        <input type="date" class="filter-date" id="filterStartDate">
+                        <span class="date-sep">至</span>
+                        <input type="date" class="filter-date" id="filterEndDate">
+                    </div>
+                </div>
+                <div class="filter-right">
+                    <button class="btn-secondary" id="btnReset">重置</button>
+                    <button class="btn-primary" id="btnSearch">🔍 查询</button>
+                </div>
+            </div>
+
+            <div class="table-card">
+                <div class="table-card-body">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 200px;">用户名</th>
+                                <th style="width: 100px;">用户类型</th>
+                                <th style="width: 170px;">登录IP</th>
+                                <th style="width: 100px;">登录结果</th>
+                                <th style="width: 160px;">登录时间</th>
+                                <th style="width: 90px;">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="logTableBody"></tbody>
+                    </table>
+                </div>
+
+                <div class="pagination">
+                    <span>共 <strong id="totalCount" style="color:#1a68e8;">0</strong> 条</span>
+                    <div class="pagination-controls">
+                        <button class="page-nav-btn" id="prevBtn">‹</button>
+                        <span id="pageNumbers" style="display:flex; gap:6px;"></span>
+                        <button class="page-nav-btn" id="nextBtn">›</button>
+                        <select class="page-size-select" id="pageSizeSelect">
+                            <option value="10" selected>10 条/页</option>
+                            <option value="20">20 条/页</option>
+                            <option value="50">50 条/页</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== 登录日志详情弹窗 ========== -->
+    <div class="modal-overlay" id="detailModal">
+        <div class="modal-card" style="max-width: 760px;">
+            <div class="modal-header">
+                <div class="modal-title">登录日志详情</div>
+                <button class="modal-close" id="btnCloseDetail">✕</button>
+            </div>
+            <div class="modal-body" id="detailBody"></div>
+            <div class="modal-footer">
+                <button class="btn-outline" id="btnDetailClose">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script src="../js/common.js"></script>
+    <script>
+        // 动态渲染统一侧边栏与顶部导航（菜单数据统一维护在根目录 js/common.js）
+        renderSidebar({ active: '系统日志/登录日志.html', depth: 1 });
+        renderTopbar({ module: '系统日志', page: '登录日志' });
+    </script>
+
+    <script>
+        // ========== 登录日志数据（对应 t_login_log 表结构） ==========
+        // enterprise_id 为多租户隐藏字段，界面不展示
+        let logData = [
+            { loginLogId: 415, enterpriseId: 1, userId: 1001, userType: 1, userTypeDesc: '员工', userName: '王志强', loginIp: '192.168.1.101', loginIpRegion: '河南郑州', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36', loginResult: 0, uniqueCode: 'a3f8d2c1-7b4e-4a1f-9c2d-5e6f7a8b9c0d', loginExceptionFlag: 0, remark: null, updateTime: '2026-10-14 08:52:11', createTime: '2026-10-14 08:52:11' },
+            { loginLogId: 414, enterpriseId: 1, userId: 1008, userType: 1, userTypeDesc: '员工', userName: '刘芳', loginIp: '192.168.1.108', loginIpRegion: '河南郑州', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36', loginResult: 0, uniqueCode: 'b7e1c4a2-8d5f-4b2e-8a1c-6f7e8b9a0d1e', loginExceptionFlag: 0, remark: null, updateTime: '2026-10-14 08:58:34', createTime: '2026-10-14 08:58:34' },
+            { loginLogId: 413, enterpriseId: 1, userId: 1002, userType: 1, userTypeDesc: '员工', userName: '李敏', loginIp: '223.88.45.103', loginIpRegion: '河南郑州', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36', loginResult: 0, uniqueCode: 'c2f9a3b4-9e6a-4c3d-7b2e-8a9b0c1d2e3f', loginExceptionFlag: 0, remark: null, updateTime: '2026-10-14 09:01:22', createTime: '2026-10-14 09:01:22' },
+            { loginLogId: 412, enterpriseId: 1, userId: 1008, userType: 1, userTypeDesc: '员工', userName: '刘芳', loginIp: '192.168.1.108', loginIpRegion: '河南郑州', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36', loginResult: 1, uniqueCode: null, loginExceptionFlag: 0, remark: '验证码错误，请重新输入', updateTime: '2026-10-14 09:47:05', createTime: '2026-10-14 09:47:05' },
+            { loginLogId: 411, enterpriseId: 1, userId: 1005, userType: 1, userTypeDesc: '员工', userName: '张伟', loginIp: '192.168.1.115', loginIpRegion: '河南郑州', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36', loginResult: 0, uniqueCode: 'd3a8b2c5-0f7b-4d4e-6c3f-9b0c1d2e3f4a', loginExceptionFlag: 0, remark: null, updateTime: '2026-10-14 10:12:48', createTime: '2026-10-14 10:12:48' },
+            { loginLogId: 410, enterpriseId: 1, userId: 1009, userType: 1, userTypeDesc: '员工', userName: '王建国', loginIp: '223.88.45.109', loginIpRegion: '河南郑州', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36', loginResult: 0, uniqueCode: 'e4b9c3d6-1a8c-4e5f-5d4a-0c1d2e3f4a5b', loginExceptionFlag: 0, remark: null, updateTime: '2026-10-14 10:30:16', createTime: '2026-10-14 10:30:16' },
+            { loginLogId: 409, enterpriseId: 1, userId: 1001, userType: 1, userTypeDesc: '员工', userName: '王志强', loginIp: '192.168.1.101', loginIpRegion: '河南郑州', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36', loginResult: 2, uniqueCode: 'a3f8d2c1-7b4e-4a1f-9c2d-5e6f7a8b9c0d', loginExceptionFlag: 0, remark: '主动退出登录', updateTime: '2026-10-14 11:52:40', createTime: '2026-10-14 11:52:40' },
+            { loginLogId: 408, enterpriseId: 1, userId: 1002, userType: 1, userTypeDesc: '员工', userName: '李敏', loginIp: '36.98.77.20', loginIpRegion: '北京', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36', loginResult: 0, uniqueCode: 'c2f9a3b4-9e6a-4c3d-7b2e-8a9b0c1d2e3f', loginExceptionFlag: 1, remark: '异地登录：常用登录地为河南郑州，本次登录IP归属北京，已发送提醒', updateTime: '2026-10-14 14:26:33', createTime: '2026-10-14 14:26:33' },
+            { loginLogId: 407, enterpriseId: 1, userId: 2176, userType: 2, userTypeDesc: '司机', userName: '刘国栋', loginIp: '36.98.77.25', loginIpRegion: '河南商丘', userAgent: 'ZhYunTMS-App/3.2.1 (Android 13; HUAWEI)', loginResult: 0, uniqueCode: 'f5c0d4e7-2b9d-4f6a-4e5b-1d2e3f4a5b6c', loginExceptionFlag: 0, remark: null, updateTime: '2026-10-14 06:15:09', createTime: '2026-10-14 06:15:09' },
+            { loginLogId: 406, enterpriseId: 1, userId: 2188, userType: 2, userTypeDesc: '司机', userName: '赵磊', loginIp: '39.162.18.42', loginIpRegion: '河南洛阳', userAgent: 'ZhYunTMS-App/3.2.1 (Android 13; OPPO)', loginResult: 0, uniqueCode: 'a6d1e5f8-3c0e-4a7b-3f6c-2e3f4a5b6c7d', loginExceptionFlag: 0, remark: null, updateTime: '2026-10-14 06:32:51', createTime: '2026-10-14 06:32:51' },
+            { loginLogId: 405, enterpriseId: 1, userId: 2176, userType: 2, userTypeDesc: '司机', userName: '刘国栋', loginIp: '36.98.77.25', loginIpRegion: '河南商丘', userAgent: 'ZhYunTMS-App/3.2.1 (Android 13; HUAWEI)', loginResult: 1, uniqueCode: null, loginExceptionFlag: 1, remark: '密码错误，夜间多次登录失败，已触发异常告警', updateTime: '2026-10-13 22:05:44', createTime: '2026-10-13 22:05:44' },
+            { loginLogId: 404, enterpriseId: 1, userId: 2195, userType: 2, userTypeDesc: '司机', userName: '陈建军', loginIp: '112.224.2.17', loginIpRegion: '山东济南', userAgent: 'ZhYunTMS-App/3.2.0 (Android 12; Xiaomi)', loginResult: 0, uniqueCode: 'b7e2f6a9-4d1f-4b8c-2e7d-3f4a5b6c7d8e', loginExceptionFlag: 0, remark: null, updateTime: '2026-10-13 07:18:26', createTime: '2026-10-13 07:18:26' },
+            { loginLogId: 403, enterpriseId: 2, userId: 3102, userType: 3, userTypeDesc: '货主', userName: '河南安捷供应链-王敏', loginIp: '223.88.45.102', loginIpRegion: '河南郑州', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36', loginResult: 0, uniqueCode: 'c8f3a7b0-5e2a-4c9d-1f8e-4a5b6c7d8e9f', loginExceptionFlag: 0, remark: null, updateTime: '2026-10-14 08:42:37', createTime: '2026-10-14 08:42:37' },
+            { loginLogId: 402, enterpriseId: 2, userId: 3208, userType: 3, userTypeDesc: '货主', userName: '郑州恒通物流-刘明', loginIp: '123.52.66.31', loginIpRegion: '河南郑州', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36', loginResult: 0, uniqueCode: 'd9a4b8c1-6f3b-4d0e-0a9f-5b6c7d8e9f0a', loginExceptionFlag: 0, remark: null, updateTime: '2026-10-13 09:26:15', createTime: '2026-10-13 09:26:15' },
+            { loginLogId: 401, enterpriseId: 2, userId: 3102, userType: 3, userTypeDesc: '货主', userName: '河南安捷供应链-王敏', loginIp: '223.88.45.102', loginIpRegion: '河南郑州', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36', loginResult: 2, uniqueCode: 'c8f3a7b0-5e2a-4c9d-1f8e-4a5b6c7d8e9f', loginExceptionFlag: 0, remark: '主动退出登录', updateTime: '2026-10-13 17:48:53', createTime: '2026-10-13 17:48:53' },
+            { loginLogId: 400, enterpriseId: 2, userId: 3208, userType: 3, userTypeDesc: '货主', userName: '郑州恒通物流-刘明', loginIp: '61.158.149.20', loginIpRegion: '河南郑州', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36', loginResult: 1, uniqueCode: null, loginExceptionFlag: 1, remark: '连续 5 次密码错误，账号已锁定 30 分钟，请通过找回密码或联系管理员解锁', updateTime: '2026-10-12 21:33:08', createTime: '2026-10-12 21:33:08' },
+            { loginLogId: 399, enterpriseId: 1, userId: 0, userType: 4, userTypeDesc: '系统', userName: '系统任务', loginIp: '127.0.0.1', loginIpRegion: '本机', userAgent: 'ZhYunTMS-Task/1.0.0', loginResult: 0, uniqueCode: 'e0b5c9d2-7a4c-4e1f-1b0a-6c7d8e9f0a1b', loginExceptionFlag: 0, remark: '定时任务心跳检测', updateTime: '2026-10-14 00:00:01', createTime: '2026-10-14 00:00:01' },
+            { loginLogId: 398, enterpriseId: 1, userId: 0, userType: 4, userTypeDesc: '系统', userName: '系统任务', loginIp: '127.0.0.1', loginIpRegion: '本机', userAgent: 'ZhYunTMS-Task/1.0.0', loginResult: 0, uniqueCode: 'e0b5c9d2-7a4c-4e1f-1b0a-6c7d8e9f0a1b', loginExceptionFlag: 0, remark: '定时任务心跳检测', updateTime: '2026-10-13 00:00:01', createTime: '2026-10-13 00:00:01' },
+            { loginLogId: 397, enterpriseId: 1, userId: 1001, userType: 1, userTypeDesc: '员工', userName: '王志强', loginIp: '192.168.1.101', loginIpRegion: '河南郑州', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36', loginResult: 0, uniqueCode: 'f1c6d0e3-8b5d-4f2a-2c1b-7d8e9f0a1b2c', loginExceptionFlag: 0, remark: null, updateTime: '2026-10-12 08:55:42', createTime: '2026-10-12 08:55:42' },
+            { loginLogId: 396, enterpriseId: 1, userId: 1002, userType: 1, userTypeDesc: '员工', userName: '李敏', loginIp: '223.88.45.103', loginIpRegion: '河南郑州', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36', loginResult: 2, uniqueCode: 'c2f9a3b4-9e6a-4c3d-7b2e-8a9b0c1d2e3f', loginExceptionFlag: 0, remark: '会话超时自动退出', updateTime: '2026-10-12 18:05:17', createTime: '2026-10-12 18:05:17' },
+            { loginLogId: 395, enterpriseId: 1, userId: 1008, userType: 1, userTypeDesc: '员工', userName: '刘芳', loginIp: '192.168.1.108', loginIpRegion: '河南郑州', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36', loginResult: 0, uniqueCode: 'a2d7e1f4-9c6e-4b3b-3d2c-8e9f0a1b2c3d', loginExceptionFlag: 0, remark: null, updateTime: '2026-10-12 08:49:26', createTime: '2026-10-12 08:49:26' },
+            { loginLogId: 394, enterpriseId: 1, userId: 2188, userType: 2, userTypeDesc: '司机', userName: '赵磊', loginIp: '39.162.18.42', loginIpRegion: '河南洛阳', userAgent: 'ZhYunTMS-App/3.2.1 (Android 13; OPPO)', loginResult: 2, uniqueCode: 'a6d1e5f8-3c0e-4a7b-3f6c-2e3f4a5b6c7d', loginExceptionFlag: 0, remark: '主动退出登录', updateTime: '2026-10-12 23:10:33', createTime: '2026-10-12 23:10:33' },
+            { loginLogId: 393, enterpriseId: 2, userId: 3208, userType: 3, userTypeDesc: '货主', userName: '郑州恒通物流-刘明', loginIp: '123.52.66.31', loginIpRegion: '河南郑州', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36', loginResult: 0, uniqueCode: 'b3e8f2a5-0d7f-4c4e-4e3d-9f0a1b2c3d4e', loginExceptionFlag: 0, remark: null, updateTime: '2026-10-11 09:12:08', createTime: '2026-10-11 09:12:08' },
+            { loginLogId: 392, enterpriseId: 1, userId: 1005, userType: 1, userTypeDesc: '员工', userName: '张伟', loginIp: '192.168.1.115', loginIpRegion: '河南郑州', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36', loginResult: 1, uniqueCode: null, loginExceptionFlag: 0, remark: '用户名或密码错误', updateTime: '2026-10-11 08:47:51', createTime: '2026-10-11 08:47:51' },
+            { loginLogId: 391, enterpriseId: 1, userId: 1009, userType: 1, userTypeDesc: '员工', userName: '王建国', loginIp: '223.88.45.109', loginIpRegion: '河南郑州', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36', loginResult: 0, uniqueCode: 'c4f9a3b6-1e8a-4d5f-5f4e-0a1b2c3d4e5f', loginExceptionFlag: 0, remark: null, updateTime: '2026-10-10 10:21:39', createTime: '2026-10-10 10:21:39' },
+            { loginLogId: 390, enterpriseId: 1, userId: 2176, userType: 2, userTypeDesc: '司机', userName: '刘国栋', loginIp: '36.98.77.25', loginIpRegion: '河南商丘', userAgent: 'ZhYunTMS-App/3.2.1 (Android 13; HUAWEI)', loginResult: 0, uniqueCode: 'd5a0b4c7-2f9b-4e6a-6a5f-1b2c3d4e5f6a', loginExceptionFlag: 0, remark: null, updateTime: '2026-10-10 06:20:12', createTime: '2026-10-10 06:20:12' }
+        ];
+
+        let currentPage = 1;
+        let pageSize = 10;
+
+        // ========== DOM ==========
+        const tbody = document.getElementById('logTableBody');
+        const totalCountEl = document.getElementById('totalCount');
+        const pageNumbers = document.getElementById('pageNumbers');
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const pageSizeSelect = document.getElementById('pageSizeSelect');
+
+        const filterKeyword = document.getElementById('filterKeyword');
+        const filterResult = document.getElementById('filterResult');
+        const filterStartDate = document.getElementById('filterStartDate');
+        const filterEndDate = document.getElementById('filterEndDate');
+        const btnSearch = document.getElementById('btnSearch');
+        const btnReset = document.getElementById('btnReset');
+
+        const detailModal = document.getElementById('detailModal');
+        const detailBody = document.getElementById('detailBody');
+        const btnCloseDetail = document.getElementById('btnCloseDetail');
+        const btnDetailClose = document.getElementById('btnDetailClose');
+
+        // ========== 用户类型徽标 ==========
+        const USER_TYPE_CLASS_MAP = {
+            1: 'employee',
+            2: 'driver',
+            3: 'shipper',
+            4: 'system'
+        };
+
+        function userTypeBadgeHtml(item) {
+            const cls = USER_TYPE_CLASS_MAP[item.userType] || '';
+            return `<span class="user-type-badge ${cls}">${escapeHtml(item.userTypeDesc || '—')}</span>`;
+        }
+
+        // ========== 登录结果徽标 ==========
+        function resultBadgeHtml(item) {
+            if (item.loginResult === 0) {
+                return `<span class="result-badge success">✓ 成功</span>`;
+            }
+            if (item.loginResult === 1) {
+                return `<span class="result-badge fail">✕ 失败</span>`;
+            }
+            return `<span class="result-badge logout">← 退出</span>`;
+        }
+
+        // ========== 数据过滤 ==========
+        function getFilteredList() {
+            const keyword = filterKeyword.value.trim().toLowerCase();
+            const resultVal = filterResult.value;
+            const startDate = filterStartDate.value;
+            const endDate = filterEndDate.value;
+
+            return logData.filter(item => {
+                if (resultVal && String(item.loginResult) !== resultVal) return false;
+                if (startDate && item.createTime.slice(0, 10) < startDate) return false;
+                if (endDate && item.createTime.slice(0, 10) > endDate) return false;
+                // 关键字模糊匹配：用户名 / 登录IP / 备注
+                if (keyword) {
+                    const userName = (item.userName || '').toLowerCase();
+                    const loginIp = (item.loginIp || '').toLowerCase();
+                    const remark = (item.remark || '').toLowerCase();
+                    if (userName.indexOf(keyword) === -1 && loginIp.indexOf(keyword) === -1 && remark.indexOf(keyword) === -1) return false;
+                }
+                return true;
+            });
+        }
+
+        // ========== 渲染表格 ==========
+        function renderTable() {
+            const filtered = getFilteredList();
+            const total = filtered.length;
+            const totalPages = Math.max(1, Math.ceil(total / pageSize));
+            if (currentPage > totalPages) currentPage = totalPages;
+            if (currentPage < 1) currentPage = 1;
+            const start = (currentPage - 1) * pageSize;
+            const pageData = filtered.slice(start, start + pageSize);
+
+            tbody.innerHTML = '';
+            totalCountEl.textContent = total;
+
+            if (total === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="6">
+                            <div class="empty-state">
+                                <div class="empty-icon">🔍</div>
+                                <div class="empty-text">暂无符合条件的登录日志</div>
+                                <div class="empty-hint">请调整筛选条件后重试</div>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+                renderPagination(total, totalPages);
+                return;
+            }
+
+            pageData.forEach(item => {
+                const warnHtml = item.loginExceptionFlag === 1
+                    ? `<span class="warn-icon" title="异常登录：${escapeHtml(item.remark || '')}">⚠</span>`
+                    : '';
+
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>
+                        <div class="user-cell">
+                            <span class="user-avatar">${escapeHtml(item.userName).charAt(0)}</span>
+                            <div class="user-info">
+                                <div class="user-name">${escapeHtml(item.userName)}${warnHtml}</div>
+                                <div class="user-sub">ID: ${item.userId}</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td>${userTypeBadgeHtml(item)}</td>
+                    <td>
+                        <div class="ip-cell">
+                            <span class="ip-addr">${escapeHtml(item.loginIp || '—')}</span>
+                            <span class="ip-region">${escapeHtml(item.loginIpRegion || '—')}</span>
+                        </div>
+                    </td>
+                    <td>${resultBadgeHtml(item)}</td>
+                    <td><span class="time-cell">${item.createTime}</span></td>
+                    <td>
+                        <div class="action-buttons">
+                            <button class="action-btn" data-action="view" data-id="${item.loginLogId}">查看详情</button>
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            renderPagination(total, totalPages);
+        }
+
+        // ========== 详情弹窗 ==========
+        function openDetail(id) {
+            const item = logData.find(l => l.loginLogId === id);
+            if (!item) return;
+
+            const exceptionHtml = item.loginExceptionFlag === 1
+                ? `<span class="result-badge fail">⚠ 异常</span>`
+                : `<span class="result-badge success">✓ 正常</span>`;
+
+            detailBody.innerHTML = `
+                <div class="detail-grid">
+                    <div class="detail-item">
+                        <span class="label">日志ID</span>
+                        <span class="value mono">${item.loginLogId}</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="label">用户名</span>
+                        <span class="value">${escapeHtml(item.userName)}（ID: ${item.userId}）</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="label">用户类型</span>
+                        <span class="value">${userTypeBadgeHtml(item)}</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="label">登录结果</span>
+                        <span class="value">${resultBadgeHtml(item)}</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="label">登录IP</span>
+                        <span class="value mono">${escapeHtml(item.loginIp || '—')}</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="label">IP 地区</span>
+                        <span class="value mono">${escapeHtml(item.loginIpRegion || '—')}</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="label">异常标识</span>
+                        <span class="value">${exceptionHtml}</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="label">登录时间</span>
+                        <span class="value mono">${item.createTime}</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="label">更新时间</span>
+                        <span class="value mono">${item.updateTime}</span>
+                    </div>
+                    <div class="detail-item full">
+                        <span class="label">登录唯一码</span>
+                        <span class="value mono">${escapeHtml(item.uniqueCode || '—')}</span>
+                    </div>
+                    <div class="detail-item full">
+                        <span class="label">User-Agent</span>
+                        <span class="value mono">${escapeHtml(item.userAgent || '—')}</span>
+                    </div>
+                </div>
+
+                <div class="detail-block">
+                    <div class="detail-block-title">备注</div>
+                    <div class="code-block${item.remark ? '' : ' empty'}">${escapeHtml(item.remark || '—')}</div>
+                </div>
+            `;
+
+            detailModal.classList.add('show');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeDetail() {
+            detailModal.classList.remove('show');
+            document.body.style.overflow = '';
+        }
+
+        // ========== 事件绑定 ==========
+        tbody.addEventListener('click', function (e) {
+            const btn = e.target.closest('[data-action="view"]');
+            if (btn) openDetail(Number(btn.getAttribute('data-id')));
+        });
+
+        btnCloseDetail.addEventListener('click', closeDetail);
+        btnDetailClose.addEventListener('click', closeDetail);
+        detailModal.addEventListener('click', function (e) {
+            if (e.target === detailModal) closeDetail();
+        });
+
+        btnSearch.addEventListener('click', function () {
+            if (filterStartDate.value && filterEndDate.value && filterStartDate.value > filterEndDate.value) {
+                showToast('开始日期不能晚于结束日期', 'error');
+                return;
+            }
+            currentPage = 1;
+            renderTable();
+        });
+
+        btnReset.addEventListener('click', function () {
+            filterKeyword.value = '';
+            filterResult.value = '';
+            filterStartDate.value = '';
+            filterEndDate.value = '';
+            currentPage = 1;
+            renderTable();
+        });
+
+        // 输入框回车触发查询
+        filterKeyword.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter') btnSearch.click();
+        });
+
+        prevBtn.addEventListener('click', function () {
+            if (currentPage > 1) { currentPage--; renderTable(); }
+        });
+
+        nextBtn.addEventListener('click', function () {
+            const totalPages = Math.max(1, Math.ceil(getFilteredList().length / pageSize));
+            if (currentPage < totalPages) { currentPage++; renderTable(); }
+        });
+
+        pageNumbers.addEventListener('click', function (e) {
+            const btn = e.target.closest('.page-nav-btn[data-page]');
+            if (btn) {
+                const p = Number(btn.getAttribute('data-page'));
+                if (p !== currentPage) { currentPage = p; renderTable(); }
+            }
+        });
+
+        pageSizeSelect.addEventListener('change', function () {
+            pageSize = Number(pageSizeSelect.value);
+            currentPage = 1;
+            renderTable();
+        });
+
+        // ========== 初始化 ==========
+        renderTable();
+    </script>
+</body>
+</html>

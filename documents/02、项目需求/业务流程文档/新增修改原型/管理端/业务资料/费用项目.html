@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>零壹TMS · 费用项目</title>
+    <link rel="stylesheet" href="css/common.css">
+    <style>
+        .filter-select {
+            padding: 7px 12px;
+            border: 1px solid #d9d9d9;
+            border-radius: 4px;
+            font-size: 13px;
+            outline: none;
+            color: #1f2329;
+            background: #fff;
+            cursor: pointer;
+            min-width: 130px;
+        }
+
+        .filter-select:focus {
+            border-color: #1a68e8;
+        }
+
+        .type-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            font-size: 11.5px;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-weight: 500;
+            white-space: nowrap;
+        }
+
+        .type-badge.type-payable {
+            background: #fff1f0;
+            color: #f53f3f;
+        }
+
+        .type-badge.type-receivable {
+            background: #e8ffea;
+            color: #00b42a;
+        }
+
+        .category-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            font-size: 11.5px;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-weight: 500;
+            white-space: nowrap;
+        }
+
+        .category-1   { background: #e8f3ff; color: #1a68e8; }
+        .category-10  { background: #fff7e8; color: #ff7d00; }
+        .category-15  { background: #e8ffea; color: #00b42a; }
+        .category-100 { background: #f2f3f5; color: #4e5969; }
+
+        .detail-badges {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+    </style>
+</head>
+<body>
+    <!-- ========== 侧边栏 ========== -->
+    <aside class="sidebar"></aside>
+
+    <!-- ========== 主内容 ========== -->
+    <div class="main-wrapper">
+        <header class="top-header"></header>
+
+        <div class="content-area">
+            <div class="filter-card">
+                <div class="filter-left">
+                    <div class="filter-item">
+                        <span class="filter-label">项目名称：</span>
+                        <input type="text" class="filter-input" id="filterName" placeholder="请输入项目名称" style="width: 200px;">
+                    </div>
+                    <div class="filter-item">
+                        <span class="filter-label">类型：</span>
+                        <select class="filter-select" id="filterType">
+                            <option value="">全部</option>
+                            <option value="1">应付</option>
+                            <option value="50">应收</option>
+                        </select>
+                    </div>
+                    <div class="filter-item">
+                        <span class="filter-label">分类：</span>
+                        <select class="filter-select" id="filterCategory">
+                            <option value="">全部</option>
+                            <option value="1">运费</option>
+                            <option value="10">异常费用</option>
+                            <option value="15">油卡</option>
+                            <option value="100">其他</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="filter-right">
+                    <button class="btn-secondary" id="btnReset">重置</button>
+                    <button class="btn-primary" id="btnAdd">+ 新增费用项</button>
+                </div>
+            </div>
+
+            <div class="table-card">
+                <div class="table-card-body">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 80px;">排序</th>
+                                <th style="width: 220px;">项目名称</th>
+                                <th style="width: 100px;">类型</th>
+                                <th style="width: 130px;">分类</th>
+                                <th>备注</th>
+                                <th style="width: 160px;">创建信息</th>
+                                <th style="width: 180px;">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="costItemTableBody"></tbody>
+                    </table>
+                </div>
+
+                <div class="pagination">
+                    <div class="pagination-controls">
+                        <button class="page-nav-btn" id="prevBtn">‹</button>
+                        <span id="pageNumbers" style="display:flex; gap:6px;"></span>
+                        <button class="page-nav-btn" id="nextBtn">›</button>
+                        <select class="page-size-select" id="pageSizeSelect">
+                            <option value="10" selected>10 条/页</option>
+                            <option value="20">20 条/页</option>
+                            <option value="50">50 条/页</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== 新增/编辑费用项弹窗 ========== -->
+    <div class="modal-overlay" id="costItemModal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <div class="modal-title" id="modalTitle">新增费用项</div>
+                <button class="modal-close" id="btnCloseModal">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-grid">
+                    <div class="form-group full-width">
+                        <div class="form-label"><span class="required-star">*</span> 项目名称</div>
+                        <input class="form-input" id="fieldName" type="text" placeholder="请输入费用项目名称" maxlength="100">
+                    </div>
+                    <div class="form-group">
+                        <div class="form-label"><span class="required-star">*</span> 类型</div>
+                        <select class="form-select" id="fieldType">
+                            <option value="1">应付</option>
+                            <option value="50">应收</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <div class="form-label"><span class="required-star">*</span> 分类</div>
+                        <select class="form-select" id="fieldCategory">
+                            <option value="1">运费</option>
+                            <option value="10">异常费用</option>
+                            <option value="15">油卡</option>
+                            <option value="100">其他</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <div class="form-label"><span class="required-star">*</span> 排序</div>
+                        <input class="form-input" id="fieldSeq" type="number" value="1" placeholder="数字越小越靠前">
+                    </div>
+                    <div class="form-group full-width">
+                        <div class="form-label">备注</div>
+                        <textarea class="form-textarea" id="fieldRemark" placeholder="请输入备注信息（可选）" maxlength="1000"></textarea>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-outline" id="btnCancel">取消</button>
+                <button class="btn-solid" id="btnSave">确认保存</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== 详情抽屉 ========== -->
+    <div class="drawer-overlay" id="detailDrawer">
+        <div class="drawer">
+            <div class="drawer-header">
+                <div class="drawer-title">费用项目详情</div>
+                <button class="modal-close" id="btnCloseDrawer">✕</button>
+            </div>
+            <div class="drawer-body" id="drawerBody"></div>
+        </div>
+    </div>
+
+    <!-- ========== 删除确认弹窗 ========== -->
+    <div class="modal-overlay" id="deleteConfirmModal">
+        <div class="confirm-modal">
+            <div class="confirm-body">
+                <div class="confirm-icon">!</div>
+                <div class="confirm-content">
+                    <div class="confirm-title">确认删除</div>
+                    <div class="confirm-message" id="deleteConfirmMessage">确定要删除吗？</div>
+                </div>
+            </div>
+            <div class="confirm-actions">
+                <button class="btn-outline" id="btnDeleteCancel">取消</button>
+                <button class="btn-danger" id="btnDeleteConfirm">确认删除</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script src="../js/common.js"></script>
+    <script>
+        // 动态渲染统一侧边栏与顶部导航（菜单数据统一维护在根目录 js/common.js）
+        renderSidebar({ active: '业务资料/费用项目.html', depth: 1 });
+        renderTopbar({ module: '业务资料', page: '费用项目' });
+    </script>
+    <script>
+        // ========== 常量 ==========
+        const COST_TYPES = {
+            1:  { name: '应付', cls: 'type-payable' },
+            50: { name: '应收', cls: 'type-receivable' }
+        };
+
+        const COST_CATEGORIES = {
+            1:   { name: '运费',     cls: 'category-1',   icon: '🚚' },
+            10:  { name: '异常费用', cls: 'category-10',  icon: '⚠️' },
+            15:  { name: '油卡',     cls: 'category-15',  icon: '⛽' },
+            100: { name: '其他',     cls: 'category-100', icon: '📌' }
+        };
+
+        // ========== 数据 ==========
+        let costItemData = [
+            { costItemId: 1, name: '基础运费', seq: 1, type: 1, category: 1, remark: '正常运输的基础运费', deletedFlag: 0, createTime: '2025-03-01 10:00:00', updateTime: '2025-03-01 10:00:00', createUserId: 1001, createUserName: '张明' },
+            { costItemId: 2, name: '加急运费', seq: 2, type: 1, category: 1, remark: '加急订单额外运费', deletedFlag: 0, createTime: '2025-03-01 10:05:00', updateTime: '2025-03-01 10:05:00', createUserId: 1001, createUserName: '张明' },
+            { costItemId: 3, name: '送货上门费', seq: 3, type: 1, category: 1, remark: '送货到门额外费用', deletedFlag: 0, createTime: '2025-03-02 09:30:00', updateTime: '2025-03-02 09:30:00', createUserId: 1002, createUserName: '李芳' },
+            { costItemId: 4, name: '装卸费', seq: 4, type: 1, category: 1, remark: '装卸货物费用', deletedFlag: 0, createTime: '2025-03-03 14:20:00', updateTime: '2025-03-03 14:20:00', createUserId: 1002, createUserName: '李芳' },
+            { costItemId: 5, name: '等待费', seq: 1, type: 1, category: 10, remark: '司机等待超时费用', deletedFlag: 0, createTime: '2025-03-05 11:15:00', updateTime: '2025-03-05 11:15:00', createUserId: 1003, createUserName: '王强' },
+            { costItemId: 6, name: '空驶费', seq: 2, type: 1, category: 10, remark: '空车返回补贴', deletedFlag: 0, createTime: '2025-03-06 15:40:00', updateTime: '2025-03-06 15:40:00', createUserId: 1003, createUserName: '王强' },
+            { costItemId: 7, name: '超重费', seq: 3, type: 1, category: 10, remark: '货物超重附加费', deletedFlag: 0, createTime: '2025-03-07 10:20:00', updateTime: '2025-03-07 10:20:00', createUserId: 1004, createUserName: '赵敏' },
+            { costItemId: 8, name: '油卡充值', seq: 1, type: 1, category: 15, remark: '预付油卡充值', deletedFlag: 0, createTime: '2025-03-08 09:00:00', updateTime: '2025-03-08 09:00:00', createUserId: 1004, createUserName: '赵敏' },
+            { costItemId: 9, name: '油卡返现', seq: 2, type: 50, category: 15, remark: '油卡返现收入', deletedFlag: 0, createTime: '2025-03-08 09:10:00', updateTime: '2025-03-08 09:10:00', createUserId: 1004, createUserName: '赵敏' },
+            { costItemId: 10, name: '司机垫付报销', seq: 1, type: 1, category: 100, remark: '司机垫付费用报销', deletedFlag: 0, createTime: '2025-03-10 10:00:00', updateTime: '2025-03-10 10:00:00', createUserId: 1005, createUserName: '刘洋' },
+            { costItemId: 11, name: '客户违约金', seq: 2, type: 50, category: 100, remark: '客户违约产生的收入', deletedFlag: 0, createTime: '2025-03-11 14:00:00', updateTime: '2025-03-11 14:00:00', createUserId: 1005, createUserName: '刘洋' },
+            { costItemId: 12, name: '合同结算收入', seq: 3, type: 50, category: 100, remark: '合同约定的结算收入', deletedFlag: 0, createTime: '2025-03-12 09:30:00', updateTime: '2025-03-12 09:30:00', createUserId: 1005, createUserName: '刘洋' }
+        ];
+
+        let nextCostItemId = 13;
+        let currentPage = 1;
+        let pageSize = 10;
+        let filterName = '';
+        let filterType = '';
+        let filterCategory = '';
+        let editingCostItemId = null;
+        let deletingCostItemId = null;
+
+        const costItemTableBody = document.getElementById('costItemTableBody');
+        const pageNumbers = document.getElementById('pageNumbers');
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const pageSizeSelect = document.getElementById('pageSizeSelect');
+        const filterNameInput = document.getElementById('filterName');
+        const filterTypeSelect = document.getElementById('filterType');
+        const filterCategorySelect = document.getElementById('filterCategory');
+        const btnReset = document.getElementById('btnReset');
+        const btnAdd = document.getElementById('btnAdd');
+
+        const costItemModal = document.getElementById('costItemModal');
+        const modalTitle = document.getElementById('modalTitle');
+        const btnCloseModal = document.getElementById('btnCloseModal');
+        const btnCancel = document.getElementById('btnCancel');
+        const btnSave = document.getElementById('btnSave');
+
+        const detailDrawer = document.getElementById('detailDrawer');
+        const drawerBody = document.getElementById('drawerBody');
+        const btnCloseDrawer = document.getElementById('btnCloseDrawer');
+
+        const deleteConfirmModal = document.getElementById('deleteConfirmModal');
+        const deleteConfirmMessage = document.getElementById('deleteConfirmMessage');
+        const btnDeleteCancel = document.getElementById('btnDeleteCancel');
+        const btnDeleteConfirm = document.getElementById('btnDeleteConfirm');
+
+        function getTypeInfo(type) {
+            return COST_TYPES[type] || { name: '未知', cls: 'type-payable' };
+        }
+
+        function getCategoryInfo(category) {
+            return COST_CATEGORIES[category] || { name: '未知', cls: 'category-100', icon: '📌' };
+        }
+
+        function getCostItemById(id) {
+            return costItemData.find(c => c.costItemId === id && c.deletedFlag === 0);
+        }
+
+        function getFilteredList() {
+            return costItemData
+                .filter(c => {
+                    if (c.deletedFlag !== 0) return false;
+                    if (filterName && !c.name.toLowerCase().includes(filterName.toLowerCase())) return false;
+                    if (filterType !== '' && String(c.type) !== filterType) return false;
+                    if (filterCategory !== '' && String(c.category) !== filterCategory) return false;
+                    return true;
+                })
+                .sort((a, b) => {
+                    if (a.category !== b.category) return a.category - b.category;
+                    if (a.type !== b.type) return a.type - b.type;
+                    return (a.seq || 0) - (b.seq || 0);
+                });
+        }
+
+        function renderTable() {
+            const all = getFilteredList();
+            const total = all.length;
+            const totalPages = Math.max(1, Math.ceil(total / pageSize));
+            if (currentPage > totalPages) currentPage = totalPages;
+            if (currentPage < 1) currentPage = 1;
+            const start = (currentPage - 1) * pageSize;
+            const pageData = all.slice(start, start + pageSize);
+
+            if (total === 0) {
+                costItemTableBody.innerHTML = `
+                    <tr>
+                        <td colspan="7">
+                            <div class="empty-state">
+                                <div class="empty-icon">💰</div>
+                                <div class="empty-text">暂无费用项目</div>
+                                <div class="empty-hint">点击右上角「+ 新增费用项」按钮添加</div>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            } else {
+                costItemTableBody.innerHTML = pageData.map(c => {
+                    const typeInfo = getTypeInfo(c.type);
+                    const catInfo = getCategoryInfo(c.category);
+                    const creatorInitial = (c.createUserName || '?').charAt(0);
+
+                    return `
+                        <tr data-id="${c.costItemId}">
+                            <td><span class="cell-seq">${c.seq ?? '—'}</span></td>
+                            <td><span class="cell-name">${escapeHtml(c.name)}</span></td>
+                            <td><span class="type-badge ${typeInfo.cls}">${typeInfo.name}</span></td>
+                            <td><span class="category-badge ${catInfo.cls}">${catInfo.icon} ${catInfo.name}</span></td>
+                            <td><span class="cell-remark" title="${escapeHtml(c.remark || '')}">${escapeHtml(c.remark || '—')}</span></td>
+                            <td>
+                                <div class="creator-cell">
+                                    <div class="creator-avatar">${escapeHtml(creatorInitial)}</div>
+                                    <div class="creator-info">
+                                        <div class="creator-name">${escapeHtml(c.createUserName || '—')}</div>
+                                        <div class="creator-time">${escapeHtml((c.createTime || '').substring(0, 16))}</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                <div class="action-buttons">
+                                    <button class="action-btn" data-action="view" data-id="${c.costItemId}">详情</button>
+                                    <button class="action-btn" data-action="edit" data-id="${c.costItemId}">编辑</button>
+                                    <button class="action-btn danger" data-action="delete" data-id="${c.costItemId}">删除</button>
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            renderPagination(total, totalPages);
+        }
+
+        function openModal(mode, id) {
+            editingCostItemId = null;
+            document.getElementById('fieldName').value = '';
+            document.getElementById('fieldName').classList.remove('error');
+            document.getElementById('fieldType').value = '1';
+            document.getElementById('fieldCategory').value = '1';
+            document.getElementById('fieldSeq').value = '1';
+            document.getElementById('fieldSeq').classList.remove('error');
+            document.getElementById('fieldRemark').value = '';
+
+            if (mode === 'edit' && id) {
+                const c = getCostItemById(id);
+                if (!c) return;
+                editingCostItemId = id;
+                modalTitle.textContent = '编辑费用项';
+                document.getElementById('fieldName').value = c.name;
+                document.getElementById('fieldType').value = String(c.type);
+                document.getElementById('fieldCategory').value = String(c.category);
+                document.getElementById('fieldSeq').value = c.seq ?? 1;
+                document.getElementById('fieldRemark').value = c.remark || '';
+            } else {
+                modalTitle.textContent = '新增费用项';
+            }
+
+            costItemModal.classList.add('show');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeModal() {
+            costItemModal.classList.remove('show');
+            document.body.style.overflow = '';
+        }
+
+        function saveCostItem() {
+            const name = document.getElementById('fieldName').value.trim();
+            const type = parseInt(document.getElementById('fieldType').value, 10);
+            const category = parseInt(document.getElementById('fieldCategory').value, 10);
+            const seq = parseInt(document.getElementById('fieldSeq').value, 10);
+            const remark = document.getElementById('fieldRemark').value.trim();
+
+            let hasError = false;
+            if (!name) { document.getElementById('fieldName').classList.add('error'); hasError = true; }
+            else document.getElementById('fieldName').classList.remove('error');
+            if (isNaN(seq)) { document.getElementById('fieldSeq').classList.add('error'); hasError = true; }
+            else document.getElementById('fieldSeq').classList.remove('error');
+
+            if (hasError) { showToast('请填写所有必填项', 'error'); return; }
+
+            const exist = costItemData.some(c =>
+                c.deletedFlag === 0 &&
+                c.costItemId !== editingCostItemId &&
+                c.type === type &&
+                c.category === category &&
+                c.name === name
+            );
+            if (exist) {
+                document.getElementById('fieldName').classList.add('error');
+                showToast('同类型同分类下项目名称不能重复', 'error');
+                return;
+            }
+
+            const now = new Date().toISOString().slice(0, 19).replace('T', ' ');
+
+            if (editingCostItemId !== null) {
+                const idx = costItemData.findIndex(c => c.costItemId === editingCostItemId);
+                if (idx > -1) {
+                    costItemData[idx] = {
+                        ...costItemData[idx],
+                        name, type, category, seq,
+                        remark: remark || null,
+                        updateTime: now
+                    };
+                }
+                showToast('费用项更新成功');
+            } else {
+                costItemData.push({
+                    costItemId: nextCostItemId++,
+                    name, type, category, seq,
+                    remark: remark || null,
+                    deletedFlag: 0,
+                    createTime: now,
+                    updateTime: now,
+                    createUserId: 1001,
+                    createUserName: '张明'
+                });
+                showToast('费用项新增成功');
+            }
+
+            closeModal();
+            renderTable();
+        }
+
+        function openDrawer(id) {
+            const c = getCostItemById(id);
+            if (!c) return;
+            const typeInfo = getTypeInfo(c.type);
+            const catInfo = getCategoryInfo(c.category);
+
+            drawerBody.innerHTML = `
+                <div class="detail-header">
+                    <div class="detail-icon">${catInfo.icon}</div>
+                    <div>
+                        <div class="detail-name">${escapeHtml(c.name)}</div>
+                        <div class="detail-badges">
+                            <span class="type-badge ${typeInfo.cls}">${typeInfo.name}</span>
+                            <span class="category-badge ${catInfo.cls}">${catInfo.icon} ${catInfo.name}</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="detail-section">
+                    <div class="detail-section-title">基本信息</div>
+                    <div class="detail-rows">
+                        <div class="detail-row"><div class="detail-label">费用项ID</div><div class="detail-value mono">${c.costItemId}</div></div>
+                        <div class="detail-row"><div class="detail-label">项目名称</div><div class="detail-value">${escapeHtml(c.name)}</div></div>
+                        <div class="detail-row"><div class="detail-label">类型</div><div class="detail-value">${typeInfo.name}</div></div>
+                        <div class="detail-row"><div class="detail-label">分类</div><div class="detail-value">${catInfo.icon} ${catInfo.name}</div></div>
+                        <div class="detail-row"><div class="detail-label">排序</div><div class="detail-value mono">${c.seq ?? '—'}</div></div>
+                    </div>
+                </div>
+
+                <div class="detail-section">
+                    <div class="detail-section-title">备注</div>
+                    <div class="detail-rows">
+                        <div class="detail-row"><div class="detail-value">${escapeHtml(c.remark || '—')}</div></div>
+                    </div>
+                </div>
+
+                <div class="detail-section">
+                    <div class="detail-section-title">系统信息</div>
+                    <div class="detail-rows">
+                        <div class="detail-row"><div class="detail-label">创建人</div><div class="detail-value">${escapeHtml(c.createUserName)}</div></div>
+                        <div class="detail-row"><div class="detail-label">创建时间</div><div class="detail-value mono">${escapeHtml(c.createTime)}</div></div>
+                        <div class="detail-row"><div class="detail-label">更新时间</div><div class="detail-value mono">${escapeHtml(c.updateTime)}</div></div>
+                    </div>
+                </div>
+            `;
+
+            detailDrawer.classList.add('show');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeDrawer() {
+            detailDrawer.classList.remove('show');
+            document.body.style.overflow = '';
+        }
+
+        function openDeleteConfirm(id) {
+            const c = getCostItemById(id);
+            if (!c) return;
+            deletingCostItemId = id;
+            const typeInfo = getTypeInfo(c.type);
+            const catInfo = getCategoryInfo(c.category);
+            deleteConfirmMessage.innerHTML = `
+                确定要删除费用项 <strong>「${escapeHtml(c.name)}」</strong> 吗？<br>
+                <span style="color:#86909c;font-size:12px;">类型：${typeInfo.name} · 分类：${catInfo.name}</span><br>
+                <span style="color:#f53f3f;font-size:12px;">删除后不可恢复，请谨慎操作。</span>
+            `;
+            deleteConfirmModal.classList.add('show');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeDeleteConfirm() {
+            deleteConfirmModal.classList.remove('show');
+            document.body.style.overflow = '';
+            deletingCostItemId = null;
+        }
+
+        function executeDelete() {
+            if (deletingCostItemId === null) return;
+            const idx = costItemData.findIndex(c => c.costItemId === deletingCostItemId);
+            if (idx > -1) {
+                const name = costItemData[idx].name;
+                costItemData.splice(idx, 1);
+                showToast(`费用项「${name}」已删除`);
+            }
+            closeDeleteConfirm();
+            const total = getFilteredList().length;
+            const totalPages = Math.max(1, Math.ceil(total / pageSize));
+            if (currentPage > totalPages) currentPage = totalPages;
+            renderTable();
+        }
+
+        costItemTableBody.addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-action]');
+            if (!btn) return;
+            const action = btn.dataset.action;
+            const id = parseInt(btn.dataset.id, 10);
+            if (action === 'view') openDrawer(id);
+            else if (action === 'edit') openModal('edit', id);
+            else if (action === 'delete') openDeleteConfirm(id);
+        });
+
+        prevBtn.addEventListener('click', () => { if (currentPage > 1) { currentPage--; renderTable(); } });
+        nextBtn.addEventListener('click', () => {
+            const total = getFilteredList().length;
+            const totalPages = Math.max(1, Math.ceil(total / pageSize));
+            if (currentPage < totalPages) { currentPage++; renderTable(); }
+        });
+        pageNumbers.addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-page]');
+            if (!btn) return;
+            const p = parseInt(btn.dataset.page, 10);
+            if (!isNaN(p) && p !== currentPage) { currentPage = p; renderTable(); }
+        });
+        pageSizeSelect.addEventListener('change', () => {
+            pageSize = parseInt(pageSizeSelect.value, 10) || 10;
+            currentPage = 1;
+            renderTable();
+        });
+
+        filterNameInput.addEventListener('input', () => { filterName = filterNameInput.value.trim(); currentPage = 1; renderTable(); });
+        filterTypeSelect.addEventListener('change', () => { filterType = filterTypeSelect.value; currentPage = 1; renderTable(); });
+        filterCategorySelect.addEventListener('change', () => { filterCategory = filterCategorySelect.value; currentPage = 1; renderTable(); });
+        btnReset.addEventListener('click', () => {
+            filterNameInput.value = '';
+            filterTypeSelect.value = '';
+            filterCategorySelect.value = '';
+            filterName = ''; filterType = ''; filterCategory = '';
+            currentPage = 1;
+            renderTable();
+        });
+
+        btnAdd.addEventListener('click', () => openModal('add'));
+
+        btnCloseModal.addEventListener('click', closeModal);
+        btnCancel.addEventListener('click', closeModal);
+        costItemModal.addEventListener('click', (e) => { if (e.target === costItemModal) closeModal(); });
+        btnSave.addEventListener('click', saveCostItem);
+
+        btnCloseDrawer.addEventListener('click', closeDrawer);
+        detailDrawer.addEventListener('click', (e) => { if (e.target === detailDrawer) closeDrawer(); });
+
+        btnDeleteCancel.addEventListener('click', closeDeleteConfirm);
+        btnDeleteConfirm.addEventListener('click', executeDelete);
+        deleteConfirmModal.addEventListener('click', (e) => { if (e.target === deleteConfirmModal) closeDeleteConfirm(); });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key !== 'Escape') return;
+            if (detailDrawer.classList.contains('show')) { closeDrawer(); return; }
+            if (deleteConfirmModal.classList.contains('show')) { closeDeleteConfirm(); return; }
+            if (costItemModal.classList.contains('show')) { closeModal(); return; }
+        });
+
+        renderTable();
+    </script>
+</body>
+</html>

@@ -1,0 +1,6591 @@
+{
+  "openapi": "3.0.1",
+  "info": {
+    "title": "前后端API接口文档",
+    "description": "用于前后端交互，提供一套API说明",
+    "termsOfService": "https://space.bilibili.com/1653229811/?spm_id_from=333.999.0.0",
+    "contact": {
+      "name": "零壹星球",
+      "url": "https://space.bilibili.com/1653229811/?spm_id_from=333.999.0.0",
+      "email": "01xq@mail.com"
+    },
+    "license": {
+      "name": "Apache 2.0",
+      "url": "https://www.apache.org/licenses/LICENSE-2.0.html"
+    },
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "http://47.112.117.40:10401/business-material",
+      "description": "Generated server url"
+    }
+  ],
+  "security": [
+    {
+      "Authorization": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "业务类型",
+      "description": "业务资料 - 业务类型管理",
+      "x-order": 40
+    },
+    {
+      "name": "货物管理",
+      "description": "业务资料 - 货物管理",
+      "x-order": 83
+    },
+    {
+      "name": "柜型",
+      "description": "业务资料 - 柜型管理",
+      "x-order": 67
+    },
+    {
+      "name": "报关行",
+      "description": "业务资料 - 报关行管理",
+      "x-order": 63
+    },
+    {
+      "name": "堆场",
+      "description": "业务资料 - 堆场管理",
+      "x-order": 2
+    },
+    {
+      "name": "合同模板",
+      "description": "业务资料 - 合同模板管理",
+      "x-order": 48
+    },
+    {
+      "name": "船公司",
+      "description": "业务资料 - 船公司管理",
+      "x-order": 1
+    },
+    {
+      "name": "合同类型",
+      "description": "业务资料 - 合同类型管理",
+      "x-order": 50
+    },
+    {
+      "name": "费用项目",
+      "description": "费用项目条件分页查询及增删改操作",
+      "x-order": 51
+    }
+  ],
+  "paths": {
+    "/yard/modify-yard": {
+      "put": {
+        "tags": [
+          "堆场"
+        ],
+        "summary": "修改堆场",
+        "description": "根据yardId更新堆场信息",
+        "operationId": "modifyYard",
+        "requestBody": {
+          "description": "修改堆场请求参数",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/YardDTO"
+              },
+              "examples": {
+                "修改堆场请求": {
+                  "description": "修改堆场请求",
+                  "value": {
+                    "yardId": 1,
+                    "yardName": "上海洋山堆场",
+                    "yardCode": "YARD-SH-01",
+                    "province": "310000",
+                    "provinceName": "上海市",
+                    "city": "310100",
+                    "cityName": "上海市",
+                    "district": "310115",
+                    "districtName": "浦东新区",
+                    "address": "洋山深水港物流园区1号",
+                    "contact": "赵磊",
+                    "contactPhone": "021-58885678",
+                    "disabledFlag": 0
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "修改成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/YardIdResponse"
+                },
+                "example": {
+                  "code": 10000,
+                  "message": "操作成功",
+                  "data": 1
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          }
+        ]
+      }
+    },
+    "/goods/modify-goods": {
+      "put": {
+        "tags": [
+          "货物管理"
+        ],
+        "summary": "修改货物",
+        "description": "根据goodsId更新货物信息，货物名称与货物类型必填",
+        "operationId": "modifyGoods",
+        "requestBody": {
+          "description": "修改货物请求参数",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoodsDTO"
+              },
+              "examples": {
+                "修改货物请求": {
+                  "description": "修改货物请求",
+                  "value": {
+                    "goodsId": 1,
+                    "goodsName": "家用电器",
+                    "goodsType": "普货",
+                    "sort": 0
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "修改成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoodsIdResponse"
+                },
+                "example": {
+                  "code": 10000,
+                  "message": "操作成功",
+                  "data": 1
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          }
+        ]
+      }
+    },
+    "/customs-broker/modify-customs-broker": {
+      "put": {
+        "tags": [
+          "报关行"
+        ],
+        "summary": "修改报关行",
+        "description": "根据customsBrokerId更新报关行信息，报关行简称与编号必填，编号不可重复",
+        "operationId": "modifyCustomsBroker",
+        "requestBody": {
+          "description": "修改报关行请求参数",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomsBrokerDTO"
+              },
+              "examples": {
+                "修改报关行请求": {
+                  "description": "修改报关行请求",
+                  "value": {
+                    "customsBrokerId": 1,
+                    "customsBrokerShortName": "中外运报关",
+                    "customsBrokerCode": "SINOTRANS",
+                    "customsBrokerName": "中外运报关有限公司",
+                    "province": "310000",
+                    "provinceName": "上海市",
+                    "city": "310100",
+                    "cityName": "上海市",
+                    "district": "310115",
+                    "districtName": "浦东新区",
+                    "address": "浦东新区机场大道100号",
+                    "contact": "李伟",
+                    "contactPhone": "021-58881234",
+                    "remark": "空运报关业务",
+                    "disabledFlag": 0
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "修改成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomsBrokerIdResponse"
+                },
+                "example": {
+                  "code": 10000,
+                  "message": "操作成功",
+                  "data": 1
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          }
+        ]
+      }
+    },
+    "/cost-item/modify-cost-item": {
+      "put": {
+        "tags": [
+          "费用项目"
+        ],
+        "summary": "修改费用项目",
+        "description": "根据费用项目编号更新名称、类型、分类、排序和备注",
+        "operationId": "modifyCostItem",
+        "requestBody": {
+          "description": "修改费用项目请求参数",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CostItemDTO"
+              },
+              "examples": {
+                "修改费用项目请求": {
+                  "description": "修改费用项目请求",
+                  "value": {
+                    "costItemId": 1,
+                    "name": "基础运费",
+                    "seq": 1,
+                    "type": 1,
+                    "category": 1,
+                    "remark": "普通货物运输基础费用"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "修改成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostItemIdResponse"
+                },
+                "example": {
+                  "code": 10000,
+                  "message": "操作成功",
+                  "data": 1
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          }
+        ]
+      }
+    },
+    "/contract-type/modify-contract-type": {
+      "put": {
+        "tags": [
+          "合同类型"
+        ],
+        "summary": "修改合同类型",
+        "description": "根据contractTypeId更新合同类型信息，项目名称与排序必填，合同模板类型取 1/5/10",
+        "operationId": "modifyContractType",
+        "requestBody": {
+          "description": "修改合同类型请求参数",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContractTypeDTO"
+              },
+              "examples": {
+                "修改合同类型请求": {
+                  "description": "修改合同类型请求",
+                  "value": {
+                    "contractTypeId": 1,
+                    "name": "集装箱运输合同",
+                    "seq": 1,
+                    "remark": "集装箱进出口运输",
+                    "templateId": 1,
+                    "templateType": 10
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "修改成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractTypeIdResponse"
+                },
+                "example": {
+                  "code": 10000,
+                  "message": "操作成功",
+                  "data": 1
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          }
+        ]
+      }
+    },
+    "/contract-template/modify-contract-template": {
+      "put": {
+        "tags": [
+          "合同模板"
+        ],
+        "summary": "修改合同模板",
+        "description": "根据 templateId 更新模板名称、内容与禁用状态",
+        "operationId": "modifyContractTemplate",
+        "requestBody": {
+          "description": "修改合同模板请求参数",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContractTemplateDTO"
+              },
+              "examples": {
+                "修改合同模板请求": {
+                  "description": "修改合同模板请求",
+                  "value": {
+                    "templateId": 1,
+                    "templateName": "标准出口运输合同",
+                    "templateContent": "甲方：{{companyName}}；乙方：{{carrierName}}；运输条款……",
+                    "disableFlag": 0
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "修改成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractTemplateIdResponse"
+                },
+                "example": {
+                  "code": 10000,
+                  "message": "操作成功",
+                  "data": 1
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          }
+        ]
+      }
+    },
+    "/company/modify-company": {
+      "put": {
+        "tags": [
+          "船公司"
+        ],
+        "summary": "修改船公司",
+        "description": "根据 companyId 更新船公司信息，公司编号不能与其他记录重复",
+        "operationId": "modifyCompany",
+        "requestBody": {
+          "description": "修改船公司请求参数",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompanyDTO"
+              },
+              "examples": {
+                "修改船公司请求": {
+                  "description": "修改船公司请求",
+                  "value": {
+                    "companyId": 1001,
+                    "companyName": "中远海运集运",
+                    "companyCode": "COSCO",
+                    "contact": "王强",
+                    "contactPhone": "021-60001234",
+                    "remark": "长期合作船公司",
+                    "disabledFlag": 0
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "修改成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanyIdResponse"
+                },
+                "example": {
+                  "code": 10000,
+                  "message": "操作成功",
+                  "data": 1
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          }
+        ]
+      }
+    },
+    "/cabinet/modify-cabinet": {
+      "put": {
+        "tags": [
+          "柜型"
+        ],
+        "summary": "修改柜型",
+        "description": "根据cabinetId更新柜型信息，柜型名称与柜型皮重必填；柜型被订单引用时不允许删除",
+        "operationId": "modifyCabinet",
+        "requestBody": {
+          "description": "修改柜型请求参数",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CabinetDTO"
+              },
+              "examples": {
+                "修改柜型请求": {
+                  "description": "修改柜型请求",
+                  "value": {
+                    "cabinetId": 1,
+                    "cabinetName": "40HQ",
+                    "tare": 3800,
+                    "defaultFlag": 0,
+                    "disabledFlag": 0
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "修改成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CabinetIdResponse"
+                },
+                "example": {
+                  "code": 10000,
+                  "message": "操作成功",
+                  "data": 1
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          }
+        ]
+      }
+    },
+    "/business-type/modify-business-type": {
+      "put": {
+        "tags": [
+          "业务类型"
+        ],
+        "summary": "修改业务类型",
+        "description": "根据businessTypeId更新业务类型信息，业务类型名称与业务代码必填，业务代码不可重复",
+        "operationId": "modifyBusinessType",
+        "requestBody": {
+          "description": "修改业务类型请求参数",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BusinessTypeDTO"
+              },
+              "examples": {
+                "修改业务类型请求": {
+                  "description": "修改业务类型请求",
+                  "value": {
+                    "businessTypeId": 1,
+                    "businessTypeName": "出口海运",
+                    "businessTypeCode": "EXPORT_SEA",
+                    "tripType": 1,
+                    "defaultFlag": 0,
+                    "disabledFlag": 0
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "修改成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessTypeIdResponse"
+                },
+                "example": {
+                  "code": 10000,
+                  "message": "操作成功",
+                  "data": 1
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          }
+        ]
+      }
+    },
+    "/yard/add-yard": {
+      "post": {
+        "tags": [
+          "堆场"
+        ],
+        "summary": "新增堆场",
+        "description": "堆场名称与编号必填，省市区与联系人信息必填",
+        "operationId": "addYard",
+        "requestBody": {
+          "description": "新增堆场请求参数",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/YardAddDTO"
+              },
+              "examples": {
+                "新增堆场请求": {
+                  "description": "新增堆场请求",
+                  "value": {
+                    "yardName": "上海洋山堆场",
+                    "yardCode": "YARD-SH-01",
+                    "province": "310000",
+                    "provinceName": "上海市",
+                    "city": "310100",
+                    "cityName": "上海市",
+                    "district": "310115",
+                    "districtName": "浦东新区",
+                    "address": "洋山深水港物流园区1号",
+                    "contact": "赵磊",
+                    "contactPhone": "021-58885678",
+                    "disabledFlag": 0
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "新增成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/YardIdResponse"
+                },
+                "example": {
+                  "code": 10000,
+                  "message": "操作成功",
+                  "data": 1
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          }
+        ]
+      }
+    },
+    "/goods/add-goods": {
+      "post": {
+        "tags": [
+          "货物管理"
+        ],
+        "summary": "新增货物",
+        "description": "货物名称与货物类型必填",
+        "operationId": "addGoods",
+        "requestBody": {
+          "description": "新增货物请求参数",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoodsAddDTO"
+              },
+              "examples": {
+                "新增货物请求": {
+                  "description": "新增货物请求",
+                  "value": {
+                    "goodsName": "家用电器",
+                    "goodsType": "普货",
+                    "sort": 0
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "新增成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoodsIdResponse"
+                },
+                "example": {
+                  "code": 10000,
+                  "message": "操作成功",
+                  "data": 1
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          }
+        ]
+      }
+    },
+    "/customs-broker/add-customs-broker": {
+      "post": {
+        "tags": [
+          "报关行"
+        ],
+        "summary": "新增报关行",
+        "description": "报关行简称与编号必填，编号不可重复",
+        "operationId": "addCustomsBroker",
+        "requestBody": {
+          "description": "新增报关行请求参数",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomsBrokerAddDTO"
+              },
+              "examples": {
+                "新增报关行请求": {
+                  "description": "新增报关行请求",
+                  "value": {
+                    "customsBrokerShortName": "中外运报关",
+                    "customsBrokerCode": "SINOTRANS",
+                    "customsBrokerName": "中外运报关有限公司",
+                    "province": "310000",
+                    "provinceName": "上海市",
+                    "city": "310100",
+                    "cityName": "上海市",
+                    "district": "310115",
+                    "districtName": "浦东新区",
+                    "address": "浦东新区机场大道100号",
+                    "contact": "李伟",
+                    "contactPhone": "021-58881234",
+                    "remark": "空运报关业务",
+                    "disabledFlag": 0
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "新增成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomsBrokerIdResponse"
+                },
+                "example": {
+                  "code": 10000,
+                  "message": "操作成功",
+                  "data": 1
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          }
+        ]
+      }
+    },
+    "/cost-item/add-cost-item": {
+      "post": {
+        "tags": [
+          "费用项目"
+        ],
+        "summary": "新增费用项目",
+        "description": "同一类型和分类下项目名称不能重复",
+        "operationId": "addCostItem",
+        "requestBody": {
+          "description": "新增费用项目请求参数",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CostItemAddDTO"
+              },
+              "examples": {
+                "新增费用项目请求": {
+                  "description": "新增费用项目请求",
+                  "value": {
+                    "name": "基础运费",
+                    "seq": 1,
+                    "type": 1,
+                    "category": 1,
+                    "remark": "正常运输的基础运费"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "新增成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostItemIdResponse"
+                },
+                "example": {
+                  "code": 10000,
+                  "message": "操作成功",
+                  "data": 1
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          }
+        ]
+      }
+    },
+    "/contract-type/add-contract-type": {
+      "post": {
+        "tags": [
+          "合同类型"
+        ],
+        "summary": "新增合同类型",
+        "description": "项目名称与排序必填，合同模板类型取 1/5/10",
+        "operationId": "addContractType",
+        "requestBody": {
+          "description": "新增合同类型请求参数",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContractTypeAddDTO"
+              },
+              "examples": {
+                "新增合同类型请求": {
+                  "description": "新增合同类型请求",
+                  "value": {
+                    "name": "集装箱运输合同",
+                    "seq": 1,
+                    "remark": "集装箱进出口运输",
+                    "templateId": 1,
+                    "templateType": 10
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "新增成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractTypeIdResponse"
+                },
+                "example": {
+                  "code": 10000,
+                  "message": "操作成功",
+                  "data": 1
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          }
+        ]
+      }
+    },
+    "/contract-template/add-contract-template": {
+      "post": {
+        "tags": [
+          "合同模板"
+        ],
+        "summary": "新增合同模板",
+        "description": "模板名称与模板内容必填，模板内容支持变量占位符",
+        "operationId": "addContractTemplate",
+        "requestBody": {
+          "description": "新增合同模板请求参数",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContractTemplateAddDTO"
+              },
+              "examples": {
+                "新增合同模板请求": {
+                  "description": "新增合同模板请求",
+                  "value": {
+                    "templateName": "标准出口运输合同",
+                    "templateContent": "甲方：{{companyName}}；乙方：{{carrierName}}；运输条款……",
+                    "disableFlag": 0
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "新增成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractTemplateIdResponse"
+                },
+                "example": {
+                  "code": 10000,
+                  "message": "操作成功",
+                  "data": 1
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          }
+        ]
+      }
+    },
+    "/company/add-company": {
+      "post": {
+        "tags": [
+          "船公司"
+        ],
+        "summary": "新增船公司",
+        "description": "公司名称、公司编号必填；公司编号唯一，重复时返回业务异常",
+        "operationId": "addCompany",
+        "requestBody": {
+          "description": "新增船公司请求参数",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompanyAddDTO"
+              },
+              "examples": {
+                "新增船公司请求": {
+                  "description": "新增船公司请求",
+                  "value": {
+                    "companyName": "中远海运集运",
+                    "companyCode": "COSCO",
+                    "contact": "王强",
+                    "contactPhone": "021-60001234",
+                    "remark": "长期合作船公司",
+                    "disabledFlag": 0
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "新增成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanyIdResponse"
+                },
+                "example": {
+                  "code": 10000,
+                  "message": "操作成功",
+                  "data": 1
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          }
+        ]
+      }
+    },
+    "/cabinet/add-cabinet": {
+      "post": {
+        "tags": [
+          "柜型"
+        ],
+        "summary": "新增柜型",
+        "description": "柜型名称与柜型皮重必填；柜型被订单引用时不允许删除",
+        "operationId": "addCabinet",
+        "requestBody": {
+          "description": "新增柜型请求参数",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CabinetAddDTO"
+              },
+              "examples": {
+                "新增柜型请求": {
+                  "description": "新增柜型请求",
+                  "value": {
+                    "cabinetName": "40HQ",
+                    "tare": 3800,
+                    "defaultFlag": 0,
+                    "disabledFlag": 0
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "新增成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CabinetIdResponse"
+                },
+                "example": {
+                  "code": 10000,
+                  "message": "操作成功",
+                  "data": 1
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          }
+        ]
+      }
+    },
+    "/business-type/add-business-type": {
+      "post": {
+        "tags": [
+          "业务类型"
+        ],
+        "summary": "新增业务类型",
+        "description": "业务类型名称与业务代码必填，业务代码不可重复",
+        "operationId": "addBusinessType",
+        "requestBody": {
+          "description": "新增业务类型请求参数",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BusinessTypeAddDTO"
+              },
+              "examples": {
+                "新增业务类型请求": {
+                  "description": "新增业务类型请求",
+                  "value": {
+                    "businessTypeName": "出口海运",
+                    "businessTypeCode": "EXPORT_SEA",
+                    "tripType": 1,
+                    "defaultFlag": 0,
+                    "disabledFlag": 0
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "新增成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessTypeIdResponse"
+                },
+                "example": {
+                  "code": 10000,
+                  "message": "操作成功",
+                  "data": 1
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          }
+        ]
+      }
+    },
+    "/yard/query-names": {
+      "get": {
+        "tags": [
+          "堆场"
+        ],
+        "summary": "获取堆场名称列表",
+        "description": "供下游表单下拉选择使用，返回编号、名称和堆场编号",
+        "operationId": "queryYardNames",
+        "responses": {
+          "200": {
+            "description": "查询成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/YardNameListResponse"
+                },
+                "example": {
+                  "code": 10000,
+                  "message": "操作成功",
+                  "data": [
+                    {
+                      "yardId": 1001,
+                      "yardName": "上海洋山堆场",
+                      "yardCode": "YARD-SH-01"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          }
+        ]
+      }
+    },
+    "/yard/query-list": {
+      "get": {
+        "tags": [
+          "堆场"
+        ],
+        "summary": "获取堆场列表（条件+分页）",
+        "description": "支持关键字、创建时间范围、禁用状态筛选，分页参数 pageIndex/pageSize 默认 1/10",
+        "operationId": "queryYardList",
+        "parameters": [
+          {
+            "name": "keyword",
+            "in": "query",
+            "description": "关键字（名称/编号/创建人，模糊匹配）",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "关键字（名称/编号/创建人，模糊匹配）",
+              "example": "洋山"
+            },
+            "example": "洋山"
+          },
+          {
+            "name": "createTimeBegin",
+            "in": "query",
+            "description": "创建时间起（yyyy-MM-dd）",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "创建时间起（yyyy-MM-dd）",
+              "example": "2026-03-28"
+            },
+            "example": "2026-03-28"
+          },
+          {
+            "name": "createTimeEnd",
+            "in": "query",
+            "description": "创建时间止（yyyy-MM-dd）",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "创建时间止（yyyy-MM-dd）",
+              "example": "2026-03-30"
+            },
+            "example": "2026-03-30"
+          },
+          {
+            "name": "disabledFlag",
+            "in": "query",
+            "description": "禁用状态（0启用 1禁用，不传为全部）",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "禁用状态（0启用 1禁用，不传为全部）",
+              "example": 0,
+              "enum": [
+                "0",
+                "1"
+              ]
+            },
+            "example": 0
+          },
+          {
+            "name": "pageIndex",
+            "in": "query",
+            "description": "查询页码",
+            "required": false,
+            "schema": {
+              "minimum": 1,
+              "type": "string",
+              "description": "查询页码",
+              "example": 1,
+              "default": "1"
+            },
+            "example": 1
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "description": "查询条数",
+            "required": false,
+            "schema": {
+              "minimum": 1,
+              "type": "string",
+              "description": "查询条数",
+              "example": 10,
+              "default": "10"
+            },
+            "example": 10
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "查询成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/YardPageResponse"
+                },
+                "example": {
+                  "code": 10000,
+                  "message": "操作成功",
+                  "data": {
+                    "pageIndex": 1,
+                    "pageSize": 10,
+                    "total": 1,
+                    "pages": 1,
+                    "rows": [
+                      {
+                        "yardId": 1001,
+                        "yardName": "上海洋山堆场",
+                        "yardCode": "YARD-SH-01",
+                        "province": "310000",
+                        "provinceName": "上海市",
+                        "city": "310100",
+                        "cityName": "上海市",
+                        "district": "310115",
+                        "districtName": "浦东新区",
+                        "address": "洋山深水港物流园区1号",
+                        "contact": "赵磊",
+                        "contactPhone": "021-58885678",
+                        "disabledFlag": 0,
+                        "createUserName": "张明",
+                        "createTime": "2026-11-20 10:00:00"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          }
+        ]
+      }
+    },
+    "/goods/query-list": {
+      "get": {
+        "tags": [
+          "货物管理"
+        ],
+        "summary": "获取货物列表（条件+分页）",
+        "description": "支持关键字、创建时间范围筛选，分页参数 pageIndex/pageSize 默认 1/10",
+        "operationId": "queryGoodsList",
+        "parameters": [
+          {
+            "name": "keyword",
+            "in": "query",
+            "description": "关键字（名称/编号/创建人，模糊匹配）",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "关键字（名称/编号/创建人，模糊匹配）",
+              "example": "电器"
+            },
+            "example": "电器"
+          },
+          {
+            "name": "createTimeBegin",
+            "in": "query",
+            "description": "创建时间起（yyyy-MM-dd）",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "创建时间起（yyyy-MM-dd）",
+              "example": "2026-03-28"
+            },
+            "example": "2026-03-28"
+          },
+          {
+            "name": "createTimeEnd",
+            "in": "query",
+            "description": "创建时间止（yyyy-MM-dd）",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "创建时间止（yyyy-MM-dd）",
+              "example": "2026-03-30"
+            },
+            "example": "2026-03-30"
+          },
+          {
+            "name": "pageIndex",
+            "in": "query",
+            "description": "查询页码",
+            "required": false,
+            "schema": {
+              "minimum": 1,
+              "type": "string",
+              "description": "查询页码",
+              "example": 1,
+              "default": "1"
+            },
+            "example": 1
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "description": "查询条数",
+            "required": false,
+            "schema": {
+              "minimum": 1,
+              "type": "string",
+              "description": "查询条数",
+              "example": 10,
+              "default": "10"
+            },
+            "example": 10
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "查询成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoodsPageResponse"
+                },
+                "example": {
+                  "code": 10000,
+                  "message": "操作成功",
+                  "data": {
+                    "pageIndex": 1,
+                    "pageSize": 10,
+                    "total": 1,
+                    "pages": 1,
+                    "rows": [
+                      {
+                        "goodsId": 1,
+                        "goodsName": "家用电器",
+                        "goodsType": "普货",
+                        "sort": 0,
+                        "createUserName": "张明",
+                        "createTime": "2026-11-20 10:00:00"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          }
+        ]
+      }
+    },
+    "/customs-broker/query-list": {
+      "get": {
+        "tags": [
+          "报关行"
+        ],
+        "summary": "获取报关行列表（条件+分页）",
+        "description": "支持关键字、创建时间范围、禁用状态筛选，分页参数 pageIndex/pageSize 默认 1/10",
+        "operationId": "queryCustomsBrokerList",
+        "parameters": [
+          {
+            "name": "keyword",
+            "in": "query",
+            "description": "关键字（名称/编号/创建人，模糊匹配）",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "关键字（名称/编号/创建人，模糊匹配）",
+              "example": "中外运"
+            },
+            "example": "中外运"
+          },
+          {
+            "name": "createTimeBegin",
+            "in": "query",
+            "description": "创建时间起（yyyy-MM-dd）",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "创建时间起（yyyy-MM-dd）",
+              "example": "2026-03-28"
+            },
+            "example": "2026-03-28"
+          },
+          {
+            "name": "createTimeEnd",
+            "in": "query",
+            "description": "创建时间止（yyyy-MM-dd）",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "创建时间止（yyyy-MM-dd）",
+              "example": "2026-03-30"
+            },
+            "example": "2026-03-30"
+          },
+          {
+            "name": "disabledFlag",
+            "in": "query",
+            "description": "禁用状态（0启用 1禁用，不传为全部）",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "禁用状态（0启用 1禁用，不传为全部）",
+              "example": 0,
+              "enum": [
+                "0",
+                "1"
+              ]
+            },
+            "example": 0
+          },
+          {
+            "name": "pageIndex",
+            "in": "query",
+            "description": "查询页码",
+            "required": false,
+            "schema": {
+              "minimum": 1,
+              "type": "string",
+              "description": "查询页码",
+              "example": 1,
+              "default": "1"
+            },
+            "example": 1
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "description": "查询条数",
+            "required": false,
+            "schema": {
+              "minimum": 1,
+              "type": "string",
+              "description": "查询条数",
+              "example": 10,
+              "default": "10"
+            },
+            "example": 10
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "查询成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomsBrokerPageResponse"
+                },
+                "example": {
+                  "code": 10000,
+                  "message": "操作成功",
+                  "data": {
+                    "pageIndex": 1,
+                    "pageSize": 10,
+                    "total": 1,
+                    "pages": 1,
+                    "rows": [
+                      {
+                        "customsBrokerId": 1001,
+                        "customsBrokerShortName": "中外运报关",
+                        "customsBrokerCode": "SINOTRANS",
+                        "customsBrokerName": "中外运报关有限公司",
+                        "province": "310000",
+                        "provinceName": "上海市",
+                        "city": "310100",
+                        "cityName": "上海市",
+                        "district": "310115",
+                        "districtName": "浦东新区",
+                        "address": "浦东新区机场大道100号",
+                        "contact": "李伟",
+                        "contactPhone": "021-58881234",
+                        "remark": "空运报关业务",
+                        "disabledFlag": 0,
+                        "createUserName": "张明",
+                        "createTime": "2026-11-20 10:00:00"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          }
+        ]
+      }
+    },
+    "/cost-item/query-list": {
+      "get": {
+        "tags": [
+          "费用项目"
+        ],
+        "summary": "获取费用项目列表（条件+分页）",
+        "description": "支持按项目名称、类型和分类筛选，默认查询第 1 页、每页 10 条，每页最多 100 条",
+        "operationId": "queryCostItemList",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "query",
+            "description": "费用项目名称（模糊查询）",
+            "required": false,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 0,
+              "type": "string",
+              "description": "费用项目名称（模糊查询）",
+              "example": "运费"
+            },
+            "example": "运费"
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "description": "类型：1 应付，50 应收；不传表示全部",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "description": "类型：1 应付，50 应收；不传表示全部",
+              "example": 1
+            },
+            "example": 1
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "description": "分类：1 运费，10 异常费用，15 油卡，100 其他；不传表示全部",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "description": "分类：1 运费，10 异常费用，15 油卡，100 其他；不传表示全部",
+              "example": 1
+            },
+            "example": 1
+          },
+          {
+            "name": "pageIndex",
+            "in": "query",
+            "description": "查询页码",
+            "required": false,
+            "schema": {
+              "minimum": 1,
+              "type": "integer",
+              "format": "int64",
+              "default": 1
+            },
+            "example": 1
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "description": "每页条数",
+            "required": false,
+            "schema": {
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int64",
+              "default": 10
+            },
+            "example": 10
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "查询成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostItemPageResponse"
+                },
+                "example": {
+                  "code": 10000,
+                  "message": "操作成功",
+                  "data": {
+                    "pageIndex": 1,
+                    "pageSize": 10,
+                    "total": 1,
+                    "pages": 1,
+                    "rows": [
+                      {
+                        "costItemId": 1,
+                        "name": "基础运费",
+                        "seq": 1,
+                        "type": 1,
+                        "category": 1,
+                        "remark": "正常运输的基础运费",
+                        "createUserName": "张明",
+                        "createTime": "2026-11-20 10:00:00"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          }
+        ]
+      }
+    },
+    "/contract-type/query-names": {
+      "get": {
+        "tags": [
+          "合同类型"
+        ],
+        "summary": "获取合同类型名称列表",
+        "description": "供下游表单下拉选择使用，只返回编号和名称",
+        "operationId": "queryContractTypeNames",
+        "responses": {
+          "200": {
+            "description": "查询成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractTypeNameListResponse"
+                },
+                "example": {
+                  "code": 10000,
+                  "message": "操作成功",
+                  "data": [
+                    {
+                      "contractTypeId": 1,
+                      "name": "集装箱运输合同"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          }
+        ]
+      }
+    },
+    "/contract-type/query-list": {
+      "get": {
+        "tags": [
+          "合同类型"
+        ],
+        "summary": "获取合同类型列表（条件+分页）",
+        "description": "支持关键字、创建时间范围与合同模板类型筛选，分页参数 pageIndex/pageSize 默认 1/10",
+        "operationId": "queryContractTypeList",
+        "parameters": [
+          {
+            "name": "keyword",
+            "in": "query",
+            "description": "关键字（名称/编号/创建人，模糊匹配）",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "关键字（名称/编号/创建人，模糊匹配）",
+              "example": "运输"
+            },
+            "example": "运输"
+          },
+          {
+            "name": "createTimeBegin",
+            "in": "query",
+            "description": "创建时间起（yyyy-MM-dd）",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "创建时间起（yyyy-MM-dd）",
+              "example": "2026-03-28"
+            },
+            "example": "2026-03-28"
+          },
+          {
+            "name": "createTimeEnd",
+            "in": "query",
+            "description": "创建时间止（yyyy-MM-dd）",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "创建时间止（yyyy-MM-dd）",
+              "example": "2026-03-30"
+            },
+            "example": "2026-03-30"
+          },
+          {
+            "name": "templateType",
+            "in": "query",
+            "description": "合同模板类型筛选（1委托运输协议 5公路运输合同 10集装箱运输合同）",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "合同模板类型筛选（1委托运输协议 5公路运输合同 10集装箱运输合同）",
+              "example": 10,
+              "enum": [
+                "1",
+                "5",
+                "10"
+              ]
+            },
+            "example": 10
+          },
+          {
+            "name": "pageIndex",
+            "in": "query",
+            "description": "查询页码",
+            "required": false,
+            "schema": {
+              "minimum": 1,
+              "type": "string",
+              "description": "查询页码",
+              "example": 1,
+              "default": "1"
+            },
+            "example": 1
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "description": "查询条数",
+            "required": false,
+            "schema": {
+              "minimum": 1,
+              "type": "string",
+              "description": "查询条数",
+              "example": 10,
+              "default": "10"
+            },
+            "example": 10
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "查询成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractTypePageResponse"
+                },
+                "example": {
+                  "code": 10000,
+                  "message": "操作成功",
+                  "data": {
+                    "pageIndex": 1,
+                    "pageSize": 10,
+                    "total": 1,
+                    "pages": 1,
+                    "rows": [
+                      {
+                        "contractTypeId": 1,
+                        "name": "集装箱运输合同",
+                        "seq": 1,
+                        "remark": "集装箱进出口运输",
+                        "templateId": 1,
+                        "templateType": 10,
+                        "createUserName": "张明",
+                        "createTime": "2026-11-20 10:00:00"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          }
+        ]
+      }
+    },
+    "/contract-template/query-names": {
+      "get": {
+        "tags": [
+          "合同模板"
+        ],
+        "summary": "获取合同模板名称列表",
+        "description": "供下游表单下拉选择使用，只返回编号和名称",
+        "operationId": "queryContractTemplateNames",
+        "responses": {
+          "200": {
+            "description": "查询成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractTemplateNameListResponse"
+                },
+                "example": {
+                  "code": 10000,
+                  "message": "操作成功",
+                  "data": [
+                    {
+                      "templateId": 1,
+                      "templateName": "标准出口运输合同"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          }
+        ]
+      }
+    },
+    "/contract-template/query-list": {
+      "get": {
+        "tags": [
+          "合同模板"
+        ],
+        "summary": "获取合同模板列表（条件+分页）",
+        "description": "支持关键字、创建时间范围、禁用状态筛选，分页参数 pageIndex/pageSize 默认 1/10",
+        "operationId": "queryContractTemplateList",
+        "parameters": [
+          {
+            "name": "keyword",
+            "in": "query",
+            "description": "关键字（名称/编号/创建人，模糊匹配）",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "关键字（名称/编号/创建人，模糊匹配）",
+              "example": "出口"
+            },
+            "example": "出口"
+          },
+          {
+            "name": "createTimeBegin",
+            "in": "query",
+            "description": "创建时间起（yyyy-MM-dd）",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "创建时间起（yyyy-MM-dd）",
+              "example": "2026-03-28"
+            },
+            "example": "2026-03-28"
+          },
+          {
+            "name": "createTimeEnd",
+            "in": "query",
+            "description": "创建时间止（yyyy-MM-dd）",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "创建时间止（yyyy-MM-dd）",
+              "example": "2026-03-30"
+            },
+            "example": "2026-03-30"
+          },
+          {
+            "name": "disableFlag",
+            "in": "query",
+            "description": "禁用状态（0启用 1禁用，不传为全部）",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "禁用状态（0启用 1禁用，不传为全部）",
+              "example": 0,
+              "enum": [
+                "0",
+                "1"
+              ]
+            },
+            "example": 0
+          },
+          {
+            "name": "pageIndex",
+            "in": "query",
+            "description": "查询页码",
+            "required": false,
+            "schema": {
+              "minimum": 1,
+              "type": "string",
+              "description": "查询页码",
+              "example": 1,
+              "default": "1"
+            },
+            "example": 1
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "description": "查询条数",
+            "required": false,
+            "schema": {
+              "minimum": 1,
+              "type": "string",
+              "description": "查询条数",
+              "example": 10,
+              "default": "10"
+            },
+            "example": 10
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "查询成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractTemplatePageResponse"
+                },
+                "example": {
+                  "code": 10000,
+                  "message": "操作成功",
+                  "data": {
+                    "pageIndex": 1,
+                    "pageSize": 10,
+                    "total": 1,
+                    "pages": 1,
+                    "rows": [
+                      {
+                        "templateId": 1,
+                        "templateName": "标准出口运输合同",
+                        "templateContent": "甲方：{{companyName}}；乙方：{{carrierName}}；运输条款……",
+                        "disableFlag": 0,
+                        "createUserName": "张明",
+                        "createTime": "2026-11-20 10:00:00"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          }
+        ]
+      }
+    },
+    "/contract-template/query-detail": {
+      "get": {
+        "tags": [
+          "合同模板"
+        ],
+        "summary": "获取合同模板详情",
+        "description": "根据模板编号返回模板内容，模板不存在时返回业务失败",
+        "operationId": "queryContractTemplateDetail",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "description": "合同模板编号",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "example": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "查询成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractTemplateDetailResponse"
+                },
+                "example": {
+                  "code": 10000,
+                  "message": "操作成功",
+                  "data": {
+                    "templateId": 1,
+                    "templateName": "标准出口运输合同",
+                    "templateContent": "甲方：{{companyName}}；乙方：{{carrierName}}；运输条款……",
+                    "disableFlag": 0
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          }
+        ]
+      }
+    },
+    "/company/query-list": {
+      "get": {
+        "tags": [
+          "船公司"
+        ],
+        "summary": "获取船公司列表（条件+分页）",
+        "description": "支持公司名称/编号关键字、创建时间范围、状态筛选，分页参数 pageIndex/pageSize 默认 1/10",
+        "operationId": "queryCompanyList",
+        "parameters": [
+          {
+            "name": "keyword",
+            "in": "query",
+            "description": "关键字（名称/编号/创建人，模糊匹配）",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "关键字（名称/编号/创建人，模糊匹配）",
+              "example": "中远"
+            },
+            "example": "中远"
+          },
+          {
+            "name": "createTimeBegin",
+            "in": "query",
+            "description": "创建时间起（yyyy-MM-dd）",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "创建时间起（yyyy-MM-dd）",
+              "example": "2026-03-28"
+            },
+            "example": "2026-03-28"
+          },
+          {
+            "name": "createTimeEnd",
+            "in": "query",
+            "description": "创建时间止（yyyy-MM-dd）",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "创建时间止（yyyy-MM-dd）",
+              "example": "2026-03-30"
+            },
+            "example": "2026-03-30"
+          },
+          {
+            "name": "disabledFlag",
+            "in": "query",
+            "description": "禁用状态（0启用 1禁用，不传为全部）",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "禁用状态（0启用 1禁用，不传为全部）",
+              "example": 0,
+              "enum": [
+                "0",
+                "1"
+              ]
+            },
+            "example": 0
+          },
+          {
+            "name": "pageIndex",
+            "in": "query",
+            "description": "查询页码",
+            "required": false,
+            "schema": {
+              "minimum": 1,
+              "type": "string",
+              "description": "查询页码",
+              "example": 1,
+              "default": "1"
+            },
+            "example": 1
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "description": "查询条数",
+            "required": false,
+            "schema": {
+              "minimum": 1,
+              "type": "string",
+              "description": "查询条数",
+              "example": 10,
+              "default": "10"
+            },
+            "example": 10
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "查询成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanyPageResponse"
+                },
+                "example": {
+                  "code": 10000,
+                  "message": "操作成功",
+                  "data": {
+                    "pageIndex": 1,
+                    "pageSize": 10,
+                    "total": 1,
+                    "pages": 1,
+                    "rows": [
+                      {
+                        "companyId": 1001,
+                        "companyName": "中远海运集运",
+                        "companyCode": "COSCO",
+                        "contact": "王强",
+                        "contactPhone": "021-60001234",
+                        "remark": "长期合作船公司",
+                        "disabledFlag": 0,
+                        "createUserName": "张明",
+                        "createTime": "2026-11-20 10:00:00"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          }
+        ]
+      }
+    },
+    "/cabinet/query-names": {
+      "get": {
+        "tags": [
+          "柜型"
+        ],
+        "summary": "获取柜型名称列表",
+        "description": "供下游表单下拉选择使用，只返回编号和名称",
+        "operationId": "queryCabinetNames",
+        "responses": {
+          "200": {
+            "description": "查询成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CabinetNameListResponse"
+                },
+                "example": {
+                  "code": 10000,
+                  "message": "操作成功",
+                  "data": [
+                    {
+                      "cabinetId": 1,
+                      "cabinetName": "40HQ"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          }
+        ]
+      }
+    },
+    "/cabinet/query-list": {
+      "get": {
+        "tags": [
+          "柜型"
+        ],
+        "summary": "获取柜型列表（条件+分页）",
+        "description": "支持关键字、创建时间范围、禁用状态筛选，分页参数 pageIndex/pageSize 默认 1/10",
+        "operationId": "queryCabinetList",
+        "parameters": [
+          {
+            "name": "keyword",
+            "in": "query",
+            "description": "关键字（名称/编号/创建人，模糊匹配）",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "关键字（名称/编号/创建人，模糊匹配）",
+              "example": "40HQ"
+            },
+            "example": "40HQ"
+          },
+          {
+            "name": "createTimeBegin",
+            "in": "query",
+            "description": "创建时间起（yyyy-MM-dd）",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "创建时间起（yyyy-MM-dd）",
+              "example": "2026-03-28"
+            },
+            "example": "2026-03-28"
+          },
+          {
+            "name": "createTimeEnd",
+            "in": "query",
+            "description": "创建时间止（yyyy-MM-dd）",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "创建时间止（yyyy-MM-dd）",
+              "example": "2026-03-30"
+            },
+            "example": "2026-03-30"
+          },
+          {
+            "name": "disabledFlag",
+            "in": "query",
+            "description": "禁用状态（0启用 1禁用，不传为全部）",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "禁用状态（0启用 1禁用，不传为全部）",
+              "example": 0,
+              "enum": [
+                "0",
+                "1"
+              ]
+            },
+            "example": 0
+          },
+          {
+            "name": "pageIndex",
+            "in": "query",
+            "description": "查询页码",
+            "required": false,
+            "schema": {
+              "minimum": 1,
+              "type": "string",
+              "description": "查询页码",
+              "example": 1,
+              "default": "1"
+            },
+            "example": 1
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "description": "查询条数",
+            "required": false,
+            "schema": {
+              "minimum": 1,
+              "type": "string",
+              "description": "查询条数",
+              "example": 10,
+              "default": "10"
+            },
+            "example": 10
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "查询成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CabinetPageResponse"
+                },
+                "example": {
+                  "code": 10000,
+                  "message": "操作成功",
+                  "data": {
+                    "pageIndex": 1,
+                    "pageSize": 10,
+                    "total": 1,
+                    "pages": 1,
+                    "rows": [
+                      {
+                        "cabinetId": 1,
+                        "cabinetName": "40HQ",
+                        "tare": 3800,
+                        "defaultFlag": 0,
+                        "disabledFlag": 0,
+                        "createUserName": "张明",
+                        "createTime": "2026-11-20 10:00:00"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          }
+        ]
+      }
+    },
+    "/business-type/query-names": {
+      "get": {
+        "tags": [
+          "业务类型"
+        ],
+        "summary": "获取业务类型名称列表",
+        "description": "供下游表单下拉选择使用，返回编号、名称和业务代码",
+        "operationId": "queryBusinessTypeNames",
+        "responses": {
+          "200": {
+            "description": "查询成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessTypeNameListResponse"
+                },
+                "example": {
+                  "code": 10000,
+                  "message": "操作成功",
+                  "data": [
+                    {
+                      "businessTypeId": 1,
+                      "businessTypeName": "出口海运",
+                      "businessTypeCode": "EXPORT_SEA"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          }
+        ]
+      }
+    },
+    "/business-type/query-list": {
+      "get": {
+        "tags": [
+          "业务类型"
+        ],
+        "summary": "获取业务类型列表（条件+分页）",
+        "description": "支持关键字、创建时间范围、禁用状态与运输类型筛选，分页参数 pageIndex/pageSize 默认 1/10",
+        "operationId": "queryBusinessTypeList",
+        "parameters": [
+          {
+            "name": "keyword",
+            "in": "query",
+            "description": "关键字（名称/编号/创建人，模糊匹配）",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "关键字（名称/编号/创建人，模糊匹配）",
+              "example": "海运"
+            },
+            "example": "海运"
+          },
+          {
+            "name": "createTimeBegin",
+            "in": "query",
+            "description": "创建时间起（yyyy-MM-dd）",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "创建时间起（yyyy-MM-dd）",
+              "example": "2026-03-28"
+            },
+            "example": "2026-03-28"
+          },
+          {
+            "name": "createTimeEnd",
+            "in": "query",
+            "description": "创建时间止（yyyy-MM-dd）",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "创建时间止（yyyy-MM-dd）",
+              "example": "2026-03-30"
+            },
+            "example": "2026-03-30"
+          },
+          {
+            "name": "disabledFlag",
+            "in": "query",
+            "description": "禁用状态（0启用 1禁用，不传为全部）",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "禁用状态（0启用 1禁用，不传为全部）",
+              "example": 0,
+              "enum": [
+                "0",
+                "1"
+              ]
+            },
+            "example": 0
+          },
+          {
+            "name": "tripType",
+            "in": "query",
+            "description": "运输类型筛选（1去程 2回程 3短驳）",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "运输类型筛选（1去程 2回程 3短驳）",
+              "example": 1,
+              "enum": [
+                "1",
+                "2",
+                "3"
+              ]
+            },
+            "example": 1
+          },
+          {
+            "name": "pageIndex",
+            "in": "query",
+            "description": "查询页码",
+            "required": false,
+            "schema": {
+              "minimum": 1,
+              "type": "string",
+              "description": "查询页码",
+              "example": 1,
+              "default": "1"
+            },
+            "example": 1
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "description": "查询条数",
+            "required": false,
+            "schema": {
+              "minimum": 1,
+              "type": "string",
+              "description": "查询条数",
+              "example": 10,
+              "default": "10"
+            },
+            "example": 10
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "查询成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessTypePageResponse"
+                },
+                "example": {
+                  "code": 10000,
+                  "message": "操作成功",
+                  "data": {
+                    "pageIndex": 1,
+                    "pageSize": 10,
+                    "total": 1,
+                    "pages": 1,
+                    "rows": [
+                      {
+                        "businessTypeId": 1,
+                        "businessTypeName": "出口海运",
+                        "businessTypeCode": "EXPORT_SEA",
+                        "tripType": 1,
+                        "defaultFlag": 0,
+                        "disabledFlag": 0,
+                        "createUserName": "张明",
+                        "createTime": "2026-11-20 10:00:00"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          }
+        ]
+      }
+    },
+    "/yard/remove-yard": {
+      "delete": {
+        "tags": [
+          "堆场"
+        ],
+        "summary": "删除堆场",
+        "description": "支持批量删除",
+        "operationId": "removeYard",
+        "parameters": [
+          {
+            "name": "ids",
+            "in": "query",
+            "description": "要删除的堆场编号",
+            "required": true,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "format": "int64"
+              }
+            },
+            "example": [
+              1,
+              2
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "删除成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/YardRemoveResponse"
+                },
+                "example": {
+                  "code": 10000,
+                  "message": "操作成功",
+                  "data": [
+                    1,
+                    2
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          }
+        ]
+      }
+    },
+    "/goods/remove-goods": {
+      "delete": {
+        "tags": [
+          "货物管理"
+        ],
+        "summary": "删除货物",
+        "description": "支持批量删除",
+        "operationId": "removeGoods",
+        "parameters": [
+          {
+            "name": "ids",
+            "in": "query",
+            "description": "要删除的货物编号",
+            "required": true,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "format": "int64"
+              }
+            },
+            "example": [
+              1,
+              2
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "删除成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoodsRemoveResponse"
+                },
+                "example": {
+                  "code": 10000,
+                  "message": "操作成功",
+                  "data": [
+                    1,
+                    2
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          }
+        ]
+      }
+    },
+    "/customs-broker/remove-customs-broker": {
+      "delete": {
+        "tags": [
+          "报关行"
+        ],
+        "summary": "删除报关行",
+        "description": "支持批量删除",
+        "operationId": "removeCustomsBroker",
+        "parameters": [
+          {
+            "name": "ids",
+            "in": "query",
+            "description": "要删除的报关行编号",
+            "required": true,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "format": "int64"
+              }
+            },
+            "example": [
+              1,
+              2
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "删除成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomsBrokerRemoveResponse"
+                },
+                "example": {
+                  "code": 10000,
+                  "message": "操作成功",
+                  "data": [
+                    1,
+                    2
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          }
+        ]
+      }
+    },
+    "/cost-item/remove-cost-item": {
+      "delete": {
+        "tags": [
+          "费用项目"
+        ],
+        "summary": "删除费用项目",
+        "description": "支持批量逻辑删除，单次最多100个",
+        "operationId": "removeCostItem",
+        "parameters": [
+          {
+            "name": "ids",
+            "in": "query",
+            "description": "要删除的费用项目编号",
+            "required": true,
+            "schema": {
+              "maxItems": 100,
+              "minItems": 0,
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "format": "int64"
+              }
+            },
+            "example": [
+              1,
+              2
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "删除成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostItemRemoveResponse"
+                },
+                "example": {
+                  "code": 10000,
+                  "message": "操作成功",
+                  "data": [
+                    1,
+                    2
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          }
+        ]
+      }
+    },
+    "/contract-type/remove-contract-type": {
+      "delete": {
+        "tags": [
+          "合同类型"
+        ],
+        "summary": "删除合同类型",
+        "description": "支持批量删除",
+        "operationId": "removeContractType",
+        "parameters": [
+          {
+            "name": "ids",
+            "in": "query",
+            "description": "要删除的合同类型编号",
+            "required": true,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "format": "int64"
+              }
+            },
+            "example": [
+              1,
+              2
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "删除成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractTypeRemoveResponse"
+                },
+                "example": {
+                  "code": 10000,
+                  "message": "操作成功",
+                  "data": [
+                    1,
+                    2
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          }
+        ]
+      }
+    },
+    "/contract-template/remove-contract-template": {
+      "delete": {
+        "tags": [
+          "合同模板"
+        ],
+        "summary": "删除合同模板",
+        "description": "支持批量删除",
+        "operationId": "removeContractTemplate",
+        "parameters": [
+          {
+            "name": "ids",
+            "in": "query",
+            "description": "要删除的合同模板编号",
+            "required": true,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "format": "int64"
+              }
+            },
+            "example": [
+              1,
+              2
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "删除成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractTemplateRemoveResponse"
+                },
+                "example": {
+                  "code": 10000,
+                  "message": "操作成功",
+                  "data": [
+                    1,
+                    2
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          }
+        ]
+      }
+    },
+    "/company/remove-company": {
+      "delete": {
+        "tags": [
+          "船公司"
+        ],
+        "summary": "删除船公司",
+        "description": "支持批量删除",
+        "operationId": "removeCompany",
+        "parameters": [
+          {
+            "name": "ids",
+            "in": "query",
+            "description": "要删除的船公司编号",
+            "required": true,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "format": "int64"
+              }
+            },
+            "example": [
+              1,
+              2
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "删除成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanyRemoveResponse"
+                },
+                "example": {
+                  "code": 10000,
+                  "message": "操作成功",
+                  "data": [
+                    1,
+                    2
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          }
+        ]
+      }
+    },
+    "/cabinet/remove-cabinet": {
+      "delete": {
+        "tags": [
+          "柜型"
+        ],
+        "summary": "删除柜型",
+        "description": "支持批量删除，被订单引用的柜型不允许删除",
+        "operationId": "removeCabinet",
+        "parameters": [
+          {
+            "name": "ids",
+            "in": "query",
+            "description": "要删除的柜型编号，多个用英文逗号分隔",
+            "required": true,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "format": "int64"
+              }
+            },
+            "example": "1001,1002"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "删除成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CabinetRemoveResponse"
+                },
+                "example": {
+                  "code": 10000,
+                  "message": "操作成功",
+                  "data": [
+                    1001,
+                    1002
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          }
+        ]
+      }
+    },
+    "/business-type/remove-business-type": {
+      "delete": {
+        "tags": [
+          "业务类型"
+        ],
+        "summary": "删除业务类型",
+        "description": "支持批量删除",
+        "operationId": "removeBusinessType",
+        "parameters": [
+          {
+            "name": "ids",
+            "in": "query",
+            "description": "要删除的业务类型编号",
+            "required": true,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "format": "int64"
+              }
+            },
+            "example": [
+              1,
+              2
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "删除成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessTypeRemoveResponse"
+                },
+                "example": {
+                  "code": 10000,
+                  "message": "操作成功",
+                  "data": [
+                    1,
+                    2
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          }
+        ]
+      }
+    },
+    "x-abb": 49
+  },
+  "components": {
+    "schemas": {
+      "YardDTO": {
+        "required": [
+          "city",
+          "cityName",
+          "contact",
+          "contactPhone",
+          "district",
+          "districtName",
+          "province",
+          "provinceName",
+          "yardCode",
+          "yardId",
+          "yardName"
+        ],
+        "type": "object",
+        "properties": {
+          "yardId": {
+            "type": "integer",
+            "description": "堆场ID",
+            "format": "int64",
+            "example": 1001
+          },
+          "yardName": {
+            "maxLength": 255,
+            "minLength": 0,
+            "type": "string",
+            "description": "堆场名称",
+            "example": "上海洋山堆场"
+          },
+          "yardCode": {
+            "maxLength": 255,
+            "minLength": 0,
+            "type": "string",
+            "description": "堆场编号",
+            "example": "YARD-SH-01"
+          },
+          "province": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string",
+            "description": "省份编码",
+            "example": "310000"
+          },
+          "provinceName": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string",
+            "description": "省份名称",
+            "example": "上海市"
+          },
+          "city": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string",
+            "description": "城市编码",
+            "example": "310100"
+          },
+          "cityName": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string",
+            "description": "城市名称",
+            "example": "上海市"
+          },
+          "district": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string",
+            "description": "区县编码",
+            "example": "310115"
+          },
+          "districtName": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string",
+            "description": "区县名称",
+            "example": "浦东新区"
+          },
+          "address": {
+            "maxLength": 255,
+            "minLength": 0,
+            "type": "string",
+            "description": "详细地址",
+            "example": "洋山深水港物流园区1号"
+          },
+          "contact": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string",
+            "description": "联系人",
+            "example": "赵磊"
+          },
+          "contactPhone": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string",
+            "description": "联系人电话",
+            "example": "021-58885678"
+          },
+          "disabledFlag": {
+            "type": "integer",
+            "description": "禁用状态（0启用 1禁用）",
+            "format": "int32",
+            "example": 0,
+            "default": 0,
+            "enum": [
+              0,
+              1
+            ]
+          }
+        },
+        "description": "堆场数据对象",
+        "x-apifox-folder": "j3"
+      },
+      "YardIdResponse": {
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "状态码",
+            "format": "int32",
+            "example": 10000
+          },
+          "message": {
+            "type": "string",
+            "description": "提示消息",
+            "example": "提示消息内容"
+          },
+          "data": {
+            "type": "integer",
+            "description": "数据对象",
+            "format": "int64"
+          },
+          "status": {
+            "type": "string",
+            "writeOnly": true,
+            "enum": [
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "SERVER_ERROR",
+              "PARAMS_INVALID",
+              "CONTENT_TYPE_ERR",
+              "API_UN_IMPL",
+              "SERVER_BUSY",
+              "FAIL",
+              "SUCCESS"
+            ]
+          }
+        },
+        "x-apifox-folder": "j3"
+      },
+      "GoodsDTO": {
+        "required": [
+          "goodsId",
+          "goodsName",
+          "goodsType"
+        ],
+        "type": "object",
+        "properties": {
+          "goodsId": {
+            "type": "integer",
+            "description": "货物ID",
+            "format": "int64",
+            "example": 1
+          },
+          "goodsName": {
+            "maxLength": 255,
+            "minLength": 0,
+            "type": "string",
+            "description": "货物名称",
+            "example": "家用电器"
+          },
+          "goodsType": {
+            "maxLength": 200,
+            "minLength": 0,
+            "type": "string",
+            "description": "货物类型",
+            "example": "普货"
+          },
+          "sort": {
+            "type": "integer",
+            "description": "排序",
+            "format": "int32",
+            "example": 0,
+            "default": 0
+          }
+        },
+        "description": "货物数据对象",
+        "x-apifox-folder": "j3"
+      },
+      "GoodsIdResponse": {
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "状态码",
+            "format": "int32",
+            "example": 10000
+          },
+          "message": {
+            "type": "string",
+            "description": "提示消息",
+            "example": "提示消息内容"
+          },
+          "data": {
+            "type": "integer",
+            "description": "数据对象",
+            "format": "int64"
+          },
+          "status": {
+            "type": "string",
+            "writeOnly": true,
+            "enum": [
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "SERVER_ERROR",
+              "PARAMS_INVALID",
+              "CONTENT_TYPE_ERR",
+              "API_UN_IMPL",
+              "SERVER_BUSY",
+              "FAIL",
+              "SUCCESS"
+            ]
+          }
+        },
+        "x-apifox-folder": "j3"
+      },
+      "CustomsBrokerDTO": {
+        "required": [
+          "customsBrokerCode",
+          "customsBrokerId",
+          "customsBrokerShortName"
+        ],
+        "type": "object",
+        "properties": {
+          "customsBrokerId": {
+            "minimum": 1,
+            "type": "integer",
+            "description": "报关行ID",
+            "format": "int64",
+            "example": 1001
+          },
+          "customsBrokerShortName": {
+            "maxLength": 255,
+            "minLength": 0,
+            "type": "string",
+            "description": "报关行简称",
+            "example": "中外运报关"
+          },
+          "customsBrokerCode": {
+            "maxLength": 255,
+            "minLength": 0,
+            "type": "string",
+            "description": "报关行编号",
+            "example": "SINOTRANS"
+          },
+          "customsBrokerName": {
+            "maxLength": 255,
+            "minLength": 0,
+            "type": "string",
+            "description": "报关行名称",
+            "example": "中外运报关有限公司"
+          },
+          "province": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string",
+            "description": "省份编码",
+            "example": "310000"
+          },
+          "provinceName": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string",
+            "description": "省份名称",
+            "example": "上海市"
+          },
+          "city": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string",
+            "description": "城市编码",
+            "example": "310100"
+          },
+          "cityName": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string",
+            "description": "城市名称",
+            "example": "上海市"
+          },
+          "district": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string",
+            "description": "区县编码",
+            "example": "310115"
+          },
+          "districtName": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string",
+            "description": "区县名称",
+            "example": "浦东新区"
+          },
+          "address": {
+            "maxLength": 255,
+            "minLength": 0,
+            "type": "string",
+            "description": "详细地址",
+            "example": "浦东新区机场大道100号"
+          },
+          "contact": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string",
+            "description": "联系人",
+            "example": "李伟"
+          },
+          "contactPhone": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string",
+            "description": "联系人电话",
+            "example": "021-58881234"
+          },
+          "remark": {
+            "maxLength": 500,
+            "minLength": 0,
+            "type": "string",
+            "description": "备注",
+            "example": "空运报关业务"
+          },
+          "disabledFlag": {
+            "type": "integer",
+            "description": "禁用状态（0启用 1禁用）",
+            "format": "int32",
+            "example": 0,
+            "default": 0,
+            "enum": [
+              0,
+              1
+            ]
+          }
+        },
+        "description": "报关行数据对象",
+        "x-apifox-folder": "j3"
+      },
+      "CustomsBrokerIdResponse": {
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "状态码",
+            "format": "int32",
+            "example": 10000
+          },
+          "message": {
+            "type": "string",
+            "description": "提示消息",
+            "example": "提示消息内容"
+          },
+          "data": {
+            "type": "integer",
+            "description": "数据对象",
+            "format": "int64"
+          },
+          "status": {
+            "type": "string",
+            "writeOnly": true,
+            "enum": [
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "SERVER_ERROR",
+              "PARAMS_INVALID",
+              "CONTENT_TYPE_ERR",
+              "API_UN_IMPL",
+              "SERVER_BUSY",
+              "FAIL",
+              "SUCCESS"
+            ]
+          }
+        },
+        "x-apifox-folder": "j3"
+      },
+      "CostItemDTO": {
+        "required": [
+          "category",
+          "costItemId",
+          "name",
+          "seq",
+          "type"
+        ],
+        "type": "object",
+        "properties": {
+          "costItemId": {
+            "type": "integer",
+            "description": "费用项目编号",
+            "format": "int64",
+            "default": 1
+          },
+          "name": {
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string",
+            "description": "项目名称",
+            "default": "基础运费"
+          },
+          "seq": {
+            "minimum": 0,
+            "type": "integer",
+            "description": "排序",
+            "format": "int32",
+            "default": 1
+          },
+          "type": {
+            "type": "integer",
+            "description": "类型：1 应付，50 应收",
+            "format": "int32",
+            "default": 1,
+            "enum": [
+              1,
+              50
+            ]
+          },
+          "category": {
+            "type": "integer",
+            "description": "分类：1 运费，10 异常费用，15 油卡，100 其他",
+            "format": "int32",
+            "default": 1,
+            "enum": [
+              1,
+              10,
+              15,
+              100
+            ]
+          },
+          "remark": {
+            "maxLength": 1000,
+            "minLength": 0,
+            "type": "string",
+            "description": "备注",
+            "default": "正常运输的基础运费"
+          }
+        },
+        "description": "修改费用项目请求参数",
+        "x-apifox-folder": "j3"
+      },
+      "CostItemIdResponse": {
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "状态码",
+            "format": "int32",
+            "example": 10000
+          },
+          "message": {
+            "type": "string",
+            "description": "提示消息",
+            "example": "提示消息内容"
+          },
+          "data": {
+            "type": "integer",
+            "description": "数据对象",
+            "format": "int64"
+          },
+          "status": {
+            "type": "string",
+            "writeOnly": true,
+            "enum": [
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "SERVER_ERROR",
+              "PARAMS_INVALID",
+              "CONTENT_TYPE_ERR",
+              "API_UN_IMPL",
+              "SERVER_BUSY",
+              "FAIL",
+              "SUCCESS"
+            ]
+          }
+        },
+        "x-apifox-folder": "j3"
+      },
+      "ContractTypeDTO": {
+        "required": [
+          "contractTypeId",
+          "name",
+          "seq",
+          "templateId"
+        ],
+        "type": "object",
+        "properties": {
+          "contractTypeId": {
+            "type": "integer",
+            "description": "合同类型ID",
+            "format": "int64",
+            "example": 1
+          },
+          "name": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string",
+            "description": "项目名称",
+            "example": "集装箱运输合同"
+          },
+          "seq": {
+            "type": "integer",
+            "description": "排序",
+            "format": "int32",
+            "example": 1
+          },
+          "remark": {
+            "maxLength": 1000,
+            "minLength": 0,
+            "type": "string",
+            "description": "备注",
+            "example": "集装箱进出口运输"
+          },
+          "templateId": {
+            "type": "integer",
+            "description": "合同模板id",
+            "format": "int64",
+            "example": 1
+          },
+          "templateType": {
+            "type": "integer",
+            "description": "合同模板类型 1、委托运输协议 5、公路运输合同 10、集装箱运输合同",
+            "format": "int32",
+            "example": 10,
+            "enum": [
+              1,
+              5,
+              10
+            ]
+          }
+        },
+        "description": "合同类型数据对象",
+        "x-apifox-folder": "j3"
+      },
+      "ContractTypeIdResponse": {
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "状态码",
+            "format": "int32",
+            "example": 10000
+          },
+          "message": {
+            "type": "string",
+            "description": "提示消息",
+            "example": "提示消息内容"
+          },
+          "data": {
+            "type": "integer",
+            "description": "数据对象",
+            "format": "int64"
+          },
+          "status": {
+            "type": "string",
+            "writeOnly": true,
+            "enum": [
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "SERVER_ERROR",
+              "PARAMS_INVALID",
+              "CONTENT_TYPE_ERR",
+              "API_UN_IMPL",
+              "SERVER_BUSY",
+              "FAIL",
+              "SUCCESS"
+            ]
+          }
+        },
+        "x-apifox-folder": "j3"
+      },
+      "ContractTemplateDTO": {
+        "required": [
+          "templateContent",
+          "templateId",
+          "templateName"
+        ],
+        "type": "object",
+        "properties": {
+          "templateId": {
+            "type": "integer",
+            "description": "模板ID",
+            "format": "int64",
+            "example": 1
+          },
+          "templateName": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string",
+            "description": "模板名称",
+            "example": "标准出口运输合同"
+          },
+          "templateContent": {
+            "type": "string",
+            "description": "模板内容",
+            "example": "甲方：{{companyName}}；乙方：{{carrierName}}；运输条款……"
+          },
+          "disableFlag": {
+            "type": "integer",
+            "description": "是否禁用（0启用 1禁用）",
+            "format": "int32",
+            "example": 0,
+            "default": 0,
+            "enum": [
+              0,
+              1
+            ]
+          }
+        },
+        "description": "合同模板数据对象",
+        "x-apifox-folder": "j3"
+      },
+      "ContractTemplateIdResponse": {
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "状态码",
+            "format": "int32",
+            "example": 10000
+          },
+          "message": {
+            "type": "string",
+            "description": "提示消息",
+            "example": "提示消息内容"
+          },
+          "data": {
+            "type": "integer",
+            "description": "数据对象",
+            "format": "int64"
+          },
+          "status": {
+            "type": "string",
+            "writeOnly": true,
+            "enum": [
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "SERVER_ERROR",
+              "PARAMS_INVALID",
+              "CONTENT_TYPE_ERR",
+              "API_UN_IMPL",
+              "SERVER_BUSY",
+              "FAIL",
+              "SUCCESS"
+            ]
+          }
+        },
+        "x-apifox-folder": "j3"
+      },
+      "CompanyDTO": {
+        "required": [
+          "companyCode",
+          "companyId",
+          "companyName"
+        ],
+        "type": "object",
+        "properties": {
+          "companyId": {
+            "type": "integer",
+            "description": "公司ID",
+            "format": "int64",
+            "example": 1001
+          },
+          "companyName": {
+            "maxLength": 255,
+            "minLength": 0,
+            "type": "string",
+            "description": "公司名称",
+            "example": "中远海运集运"
+          },
+          "companyCode": {
+            "maxLength": 255,
+            "minLength": 0,
+            "type": "string",
+            "description": "公司编号",
+            "example": "COSCO"
+          },
+          "contact": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string",
+            "description": "联系人",
+            "example": "王强"
+          },
+          "contactPhone": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string",
+            "description": "联系人电话",
+            "example": "021-60001234"
+          },
+          "remark": {
+            "maxLength": 500,
+            "minLength": 0,
+            "type": "string",
+            "description": "备注",
+            "example": "长期合作船公司"
+          },
+          "disabledFlag": {
+            "type": "integer",
+            "description": "禁用状态（0启用 1禁用）",
+            "format": "int32",
+            "example": 0,
+            "default": 0,
+            "enum": [
+              0,
+              1
+            ]
+          }
+        },
+        "description": "船公司数据对象",
+        "x-apifox-folder": "j3"
+      },
+      "CompanyIdResponse": {
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "状态码",
+            "format": "int32",
+            "example": 10000
+          },
+          "message": {
+            "type": "string",
+            "description": "提示消息",
+            "example": "提示消息内容"
+          },
+          "data": {
+            "type": "integer",
+            "description": "数据对象",
+            "format": "int64"
+          },
+          "status": {
+            "type": "string",
+            "writeOnly": true,
+            "enum": [
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "SERVER_ERROR",
+              "PARAMS_INVALID",
+              "CONTENT_TYPE_ERR",
+              "API_UN_IMPL",
+              "SERVER_BUSY",
+              "FAIL",
+              "SUCCESS"
+            ]
+          }
+        },
+        "x-apifox-folder": "j3"
+      },
+      "CabinetDTO": {
+        "required": [
+          "cabinetId",
+          "cabinetName",
+          "defaultFlag",
+          "tare"
+        ],
+        "type": "object",
+        "properties": {
+          "cabinetId": {
+            "type": "integer",
+            "description": "柜型ID",
+            "format": "int64",
+            "example": 1
+          },
+          "cabinetName": {
+            "maxLength": 255,
+            "minLength": 0,
+            "type": "string",
+            "description": "柜型名称",
+            "example": "40HQ"
+          },
+          "tare": {
+            "type": "number",
+            "description": "柜型皮重（kg）",
+            "example": 3800.0
+          },
+          "defaultFlag": {
+            "type": "integer",
+            "description": "默认状态（0否 1是）",
+            "format": "int32",
+            "example": 0,
+            "enum": [
+              0,
+              1
+            ]
+          },
+          "disabledFlag": {
+            "type": "integer",
+            "description": "禁用状态（0启用 1禁用）",
+            "format": "int32",
+            "example": 0,
+            "default": 0,
+            "enum": [
+              0,
+              1
+            ]
+          }
+        },
+        "description": "柜型数据对象",
+        "x-apifox-folder": "j3"
+      },
+      "CabinetIdResponse": {
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "状态码",
+            "format": "int32",
+            "example": 10000
+          },
+          "message": {
+            "type": "string",
+            "description": "提示消息",
+            "example": "提示消息内容"
+          },
+          "data": {
+            "type": "integer",
+            "description": "数据对象",
+            "format": "int64"
+          },
+          "status": {
+            "type": "string",
+            "writeOnly": true,
+            "enum": [
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "SERVER_ERROR",
+              "PARAMS_INVALID",
+              "CONTENT_TYPE_ERR",
+              "API_UN_IMPL",
+              "SERVER_BUSY",
+              "FAIL",
+              "SUCCESS"
+            ]
+          }
+        },
+        "x-apifox-folder": "j3"
+      },
+      "BusinessTypeDTO": {
+        "required": [
+          "businessTypeCode",
+          "businessTypeId",
+          "businessTypeName",
+          "defaultFlag",
+          "tripType"
+        ],
+        "type": "object",
+        "properties": {
+          "businessTypeId": {
+            "type": "integer",
+            "description": "业务类型ID",
+            "format": "int64",
+            "example": 1
+          },
+          "businessTypeName": {
+            "maxLength": 255,
+            "minLength": 0,
+            "type": "string",
+            "description": "业务类型名称",
+            "example": "出口海运"
+          },
+          "businessTypeCode": {
+            "maxLength": 255,
+            "minLength": 0,
+            "type": "string",
+            "description": "业务代码",
+            "example": "EXPORT_SEA"
+          },
+          "tripType": {
+            "type": "integer",
+            "description": "运输类型（1去程 2回程 3短驳）",
+            "format": "int32",
+            "example": 1,
+            "enum": [
+              1,
+              2,
+              3
+            ]
+          },
+          "defaultFlag": {
+            "type": "integer",
+            "description": "默认状态（0否 1是）",
+            "format": "int32",
+            "example": 0,
+            "enum": [
+              0,
+              1
+            ]
+          },
+          "disabledFlag": {
+            "type": "integer",
+            "description": "禁用状态（0启用 1禁用）",
+            "format": "int32",
+            "example": 0,
+            "default": 0,
+            "enum": [
+              0,
+              1
+            ]
+          }
+        },
+        "description": "业务类型数据对象",
+        "x-apifox-folder": "j3"
+      },
+      "BusinessTypeIdResponse": {
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "状态码",
+            "format": "int32",
+            "example": 10000
+          },
+          "message": {
+            "type": "string",
+            "description": "提示消息",
+            "example": "提示消息内容"
+          },
+          "data": {
+            "type": "integer",
+            "description": "数据对象",
+            "format": "int64"
+          },
+          "status": {
+            "type": "string",
+            "writeOnly": true,
+            "enum": [
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "SERVER_ERROR",
+              "PARAMS_INVALID",
+              "CONTENT_TYPE_ERR",
+              "API_UN_IMPL",
+              "SERVER_BUSY",
+              "FAIL",
+              "SUCCESS"
+            ]
+          }
+        },
+        "x-apifox-folder": "j3"
+      },
+      "YardAddDTO": {
+        "required": [
+          "city",
+          "cityName",
+          "contact",
+          "contactPhone",
+          "district",
+          "districtName",
+          "province",
+          "provinceName",
+          "yardCode",
+          "yardName"
+        ],
+        "type": "object",
+        "properties": {
+          "yardName": {
+            "maxLength": 255,
+            "minLength": 0,
+            "type": "string",
+            "description": "堆场名称",
+            "example": "上海洋山堆场"
+          },
+          "yardCode": {
+            "maxLength": 255,
+            "minLength": 0,
+            "type": "string",
+            "description": "堆场编号",
+            "example": "YARD-SH-01"
+          },
+          "province": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string",
+            "description": "省份编码",
+            "example": "310000"
+          },
+          "provinceName": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string",
+            "description": "省份名称",
+            "example": "上海市"
+          },
+          "city": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string",
+            "description": "城市编码",
+            "example": "310100"
+          },
+          "cityName": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string",
+            "description": "城市名称",
+            "example": "上海市"
+          },
+          "district": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string",
+            "description": "区县编码",
+            "example": "310115"
+          },
+          "districtName": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string",
+            "description": "区县名称",
+            "example": "浦东新区"
+          },
+          "address": {
+            "maxLength": 255,
+            "minLength": 0,
+            "type": "string",
+            "description": "详细地址",
+            "example": "洋山深水港物流园区1号"
+          },
+          "contact": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string",
+            "description": "联系人",
+            "example": "赵磊"
+          },
+          "contactPhone": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string",
+            "description": "联系人电话",
+            "example": "021-58885678"
+          },
+          "disabledFlag": {
+            "type": "integer",
+            "description": "禁用状态（0启用 1禁用）",
+            "format": "int32",
+            "example": 0,
+            "default": 0,
+            "enum": [
+              0,
+              1
+            ]
+          }
+        },
+        "description": "新增堆场数据对象",
+        "x-apifox-folder": "j3"
+      },
+      "GoodsAddDTO": {
+        "required": [
+          "goodsName",
+          "goodsType"
+        ],
+        "type": "object",
+        "properties": {
+          "goodsName": {
+            "maxLength": 255,
+            "minLength": 0,
+            "type": "string",
+            "description": "货物名称",
+            "example": "家用电器"
+          },
+          "goodsType": {
+            "maxLength": 200,
+            "minLength": 0,
+            "type": "string",
+            "description": "货物类型",
+            "example": "普货"
+          },
+          "sort": {
+            "type": "integer",
+            "description": "排序",
+            "format": "int32",
+            "example": 0,
+            "default": 0
+          }
+        },
+        "description": "新增货物数据对象",
+        "x-apifox-folder": "j3"
+      },
+      "CustomsBrokerAddDTO": {
+        "required": [
+          "customsBrokerCode",
+          "customsBrokerShortName"
+        ],
+        "type": "object",
+        "properties": {
+          "customsBrokerShortName": {
+            "maxLength": 255,
+            "minLength": 0,
+            "type": "string",
+            "description": "报关行简称",
+            "example": "中外运报关"
+          },
+          "customsBrokerCode": {
+            "maxLength": 255,
+            "minLength": 0,
+            "type": "string",
+            "description": "报关行编号",
+            "example": "SINOTRANS"
+          },
+          "customsBrokerName": {
+            "maxLength": 255,
+            "minLength": 0,
+            "type": "string",
+            "description": "报关行名称",
+            "example": "中外运报关有限公司"
+          },
+          "province": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string",
+            "description": "省份编码",
+            "example": "310000"
+          },
+          "provinceName": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string",
+            "description": "省份名称",
+            "example": "上海市"
+          },
+          "city": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string",
+            "description": "城市编码",
+            "example": "310100"
+          },
+          "cityName": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string",
+            "description": "城市名称",
+            "example": "上海市"
+          },
+          "district": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string",
+            "description": "区县编码",
+            "example": "310115"
+          },
+          "districtName": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string",
+            "description": "区县名称",
+            "example": "浦东新区"
+          },
+          "address": {
+            "maxLength": 255,
+            "minLength": 0,
+            "type": "string",
+            "description": "详细地址",
+            "example": "浦东新区机场大道100号"
+          },
+          "contact": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string",
+            "description": "联系人",
+            "example": "李伟"
+          },
+          "contactPhone": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string",
+            "description": "联系人电话",
+            "example": "021-58881234"
+          },
+          "remark": {
+            "maxLength": 500,
+            "minLength": 0,
+            "type": "string",
+            "description": "备注",
+            "example": "空运报关业务"
+          },
+          "disabledFlag": {
+            "type": "integer",
+            "description": "禁用状态（0启用 1禁用）",
+            "format": "int32",
+            "example": 0,
+            "default": 0,
+            "enum": [
+              0,
+              1
+            ]
+          }
+        },
+        "description": "新增报关行数据对象",
+        "x-apifox-folder": "j3"
+      },
+      "CostItemAddDTO": {
+        "required": [
+          "category",
+          "name",
+          "seq",
+          "type"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string",
+            "description": "项目名称",
+            "default": "基础运费"
+          },
+          "seq": {
+            "minimum": 0,
+            "type": "integer",
+            "description": "排序",
+            "format": "int32",
+            "default": 1
+          },
+          "type": {
+            "type": "integer",
+            "description": "类型：1 应付，50 应收",
+            "format": "int32",
+            "default": 1,
+            "enum": [
+              1,
+              50
+            ]
+          },
+          "category": {
+            "type": "integer",
+            "description": "分类：1 运费，10 异常费用，15 油卡，100 其他",
+            "format": "int32",
+            "default": 1,
+            "enum": [
+              1,
+              10,
+              15,
+              100
+            ]
+          },
+          "remark": {
+            "maxLength": 1000,
+            "minLength": 0,
+            "type": "string",
+            "description": "备注",
+            "default": "正常运输的基础运费"
+          }
+        },
+        "description": "新增费用项目请求参数",
+        "x-apifox-folder": "j3"
+      },
+      "ContractTypeAddDTO": {
+        "required": [
+          "name",
+          "seq",
+          "templateId"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string",
+            "description": "项目名称",
+            "example": "集装箱运输合同"
+          },
+          "seq": {
+            "type": "integer",
+            "description": "排序",
+            "format": "int32",
+            "example": 1
+          },
+          "remark": {
+            "maxLength": 1000,
+            "minLength": 0,
+            "type": "string",
+            "description": "备注",
+            "example": "集装箱进出口运输"
+          },
+          "templateId": {
+            "type": "integer",
+            "description": "合同模板id",
+            "format": "int64",
+            "example": 1
+          },
+          "templateType": {
+            "type": "integer",
+            "description": "合同模板类型 1、委托运输协议 5、公路运输合同 10、集装箱运输合同",
+            "format": "int32",
+            "example": 10,
+            "enum": [
+              1,
+              5,
+              10
+            ]
+          }
+        },
+        "description": "新增合同类型数据对象",
+        "x-apifox-folder": "j3"
+      },
+      "ContractTemplateAddDTO": {
+        "required": [
+          "templateContent",
+          "templateName"
+        ],
+        "type": "object",
+        "properties": {
+          "templateName": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string",
+            "description": "模板名称",
+            "example": "标准出口运输合同"
+          },
+          "templateContent": {
+            "type": "string",
+            "description": "模板内容",
+            "example": "甲方：{{companyName}}；乙方：{{carrierName}}；运输条款……"
+          },
+          "disableFlag": {
+            "type": "integer",
+            "description": "是否禁用（0启用 1禁用）",
+            "format": "int32",
+            "example": 0,
+            "default": 0,
+            "enum": [
+              0,
+              1
+            ]
+          }
+        },
+        "description": "新增合同模板数据对象",
+        "x-apifox-folder": "j3"
+      },
+      "CompanyAddDTO": {
+        "required": [
+          "companyCode",
+          "companyName"
+        ],
+        "type": "object",
+        "properties": {
+          "companyName": {
+            "maxLength": 255,
+            "minLength": 0,
+            "type": "string",
+            "description": "公司名称",
+            "example": "中远海运集运"
+          },
+          "companyCode": {
+            "maxLength": 255,
+            "minLength": 0,
+            "type": "string",
+            "description": "公司编号",
+            "example": "COSCO"
+          },
+          "contact": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string",
+            "description": "联系人",
+            "example": "王强"
+          },
+          "contactPhone": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string",
+            "description": "联系人电话",
+            "example": "021-60001234"
+          },
+          "remark": {
+            "maxLength": 500,
+            "minLength": 0,
+            "type": "string",
+            "description": "备注",
+            "example": "长期合作船公司"
+          },
+          "disabledFlag": {
+            "type": "integer",
+            "description": "禁用状态（0启用 1禁用）",
+            "format": "int32",
+            "example": 0,
+            "default": 0,
+            "enum": [
+              0,
+              1
+            ]
+          }
+        },
+        "description": "新增船公司数据对象",
+        "x-apifox-folder": "j3"
+      },
+      "CabinetAddDTO": {
+        "required": [
+          "cabinetName",
+          "defaultFlag",
+          "tare"
+        ],
+        "type": "object",
+        "properties": {
+          "cabinetName": {
+            "maxLength": 255,
+            "minLength": 0,
+            "type": "string",
+            "description": "柜型名称",
+            "example": "40HQ"
+          },
+          "tare": {
+            "type": "number",
+            "description": "柜型皮重（kg）",
+            "example": 3800.0
+          },
+          "defaultFlag": {
+            "type": "integer",
+            "description": "默认状态（0否 1是）",
+            "format": "int32",
+            "example": 0,
+            "enum": [
+              0,
+              1
+            ]
+          },
+          "disabledFlag": {
+            "type": "integer",
+            "description": "禁用状态（0启用 1禁用）",
+            "format": "int32",
+            "example": 0,
+            "default": 0,
+            "enum": [
+              0,
+              1
+            ]
+          }
+        },
+        "description": "新增柜型数据对象",
+        "x-apifox-folder": "j3"
+      },
+      "BusinessTypeAddDTO": {
+        "required": [
+          "businessTypeCode",
+          "businessTypeName",
+          "defaultFlag",
+          "tripType"
+        ],
+        "type": "object",
+        "properties": {
+          "businessTypeName": {
+            "maxLength": 255,
+            "minLength": 0,
+            "type": "string",
+            "description": "业务类型名称",
+            "example": "出口海运"
+          },
+          "businessTypeCode": {
+            "maxLength": 255,
+            "minLength": 0,
+            "type": "string",
+            "description": "业务代码",
+            "example": "EXPORT_SEA"
+          },
+          "tripType": {
+            "type": "integer",
+            "description": "运输类型（1去程 2回程 3短驳）",
+            "format": "int32",
+            "example": 1,
+            "enum": [
+              1,
+              2,
+              3
+            ]
+          },
+          "defaultFlag": {
+            "type": "integer",
+            "description": "默认状态（0否 1是）",
+            "format": "int32",
+            "example": 0,
+            "enum": [
+              0,
+              1
+            ]
+          },
+          "disabledFlag": {
+            "type": "integer",
+            "description": "禁用状态（0启用 1禁用）",
+            "format": "int32",
+            "example": 0,
+            "default": 0,
+            "enum": [
+              0,
+              1
+            ]
+          }
+        },
+        "description": "新增业务类型数据对象",
+        "x-apifox-folder": "j3"
+      },
+      "YardNameListResponse": {
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "状态码",
+            "format": "int32",
+            "example": 10000
+          },
+          "message": {
+            "type": "string",
+            "description": "提示消息",
+            "example": "提示消息内容"
+          },
+          "data": {
+            "type": "array",
+            "description": "数据对象",
+            "items": {
+              "$ref": "#/components/schemas/YardNameVO"
+            }
+          },
+          "status": {
+            "type": "string",
+            "writeOnly": true,
+            "enum": [
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "SERVER_ERROR",
+              "PARAMS_INVALID",
+              "CONTENT_TYPE_ERR",
+              "API_UN_IMPL",
+              "SERVER_BUSY",
+              "FAIL",
+              "SUCCESS"
+            ]
+          }
+        },
+        "x-apifox-folder": "j3"
+      },
+      "YardNameVO": {
+        "type": "object",
+        "properties": {
+          "yardId": {
+            "type": "integer",
+            "description": "堆场ID",
+            "format": "int64",
+            "example": 1001
+          },
+          "yardName": {
+            "type": "string",
+            "description": "堆场名称",
+            "example": "上海洋山堆场"
+          },
+          "yardCode": {
+            "type": "string",
+            "description": "堆场编号",
+            "example": "YARD-SH-01"
+          }
+        },
+        "description": "堆场名称显示对象",
+        "x-apifox-folder": "j3"
+      },
+      "PageDTOYardVO": {
+        "required": [
+          "pageIndex",
+          "pageSize",
+          "pages",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "pageIndex": {
+            "type": "integer",
+            "description": "当前页码",
+            "format": "int64",
+            "example": 1
+          },
+          "pageSize": {
+            "type": "integer",
+            "description": "每页显示最大数据条数",
+            "format": "int64",
+            "example": 10
+          },
+          "total": {
+            "type": "integer",
+            "description": "总条数",
+            "format": "int64",
+            "example": 100000
+          },
+          "pages": {
+            "type": "integer",
+            "description": "总页数",
+            "format": "int64",
+            "example": 100
+          },
+          "rows": {
+            "type": "array",
+            "description": "当前页数据列表",
+            "items": {
+              "$ref": "#/components/schemas/YardVO"
+            }
+          }
+        },
+        "description": "数据对象",
+        "x-apifox-folder": "j3"
+      },
+      "YardPageResponse": {
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "状态码",
+            "format": "int32",
+            "example": 10000
+          },
+          "message": {
+            "type": "string",
+            "description": "提示消息",
+            "example": "提示消息内容"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PageDTOYardVO"
+          },
+          "status": {
+            "type": "string",
+            "writeOnly": true,
+            "enum": [
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "SERVER_ERROR",
+              "PARAMS_INVALID",
+              "CONTENT_TYPE_ERR",
+              "API_UN_IMPL",
+              "SERVER_BUSY",
+              "FAIL",
+              "SUCCESS"
+            ]
+          }
+        },
+        "x-apifox-folder": "j3"
+      },
+      "YardVO": {
+        "type": "object",
+        "properties": {
+          "yardId": {
+            "type": "integer",
+            "description": "堆场ID",
+            "format": "int64",
+            "example": 1001
+          },
+          "yardName": {
+            "type": "string",
+            "description": "堆场名称",
+            "example": "上海洋山堆场"
+          },
+          "yardCode": {
+            "type": "string",
+            "description": "堆场编号",
+            "example": "YARD-SH-01"
+          },
+          "province": {
+            "type": "string",
+            "description": "省份编码",
+            "example": "310000"
+          },
+          "provinceName": {
+            "type": "string",
+            "description": "省份名称",
+            "example": "上海市"
+          },
+          "city": {
+            "type": "string",
+            "description": "城市编码",
+            "example": "310100"
+          },
+          "cityName": {
+            "type": "string",
+            "description": "城市名称",
+            "example": "上海市"
+          },
+          "district": {
+            "type": "string",
+            "description": "区县编码",
+            "example": "310115"
+          },
+          "districtName": {
+            "type": "string",
+            "description": "区县名称",
+            "example": "浦东新区"
+          },
+          "address": {
+            "type": "string",
+            "description": "详细地址",
+            "example": "洋山深水港物流园区1号"
+          },
+          "contact": {
+            "type": "string",
+            "description": "联系人",
+            "example": "赵磊"
+          },
+          "contactPhone": {
+            "type": "string",
+            "description": "联系人电话",
+            "example": "021-58885678"
+          },
+          "disabledFlag": {
+            "type": "integer",
+            "description": "禁用状态（0启用 1禁用）",
+            "format": "int32",
+            "example": 0
+          },
+          "createUserName": {
+            "type": "string",
+            "description": "创建人名称",
+            "example": "张明"
+          },
+          "createTime": {
+            "type": "string",
+            "description": "创建时间",
+            "format": "date-time"
+          }
+        },
+        "description": "Yard列表显示对象",
+        "x-apifox-folder": "j3"
+      },
+      "GoodsPageResponse": {
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "状态码",
+            "format": "int32",
+            "example": 10000
+          },
+          "message": {
+            "type": "string",
+            "description": "提示消息",
+            "example": "提示消息内容"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PageDTOGoodsVO"
+          },
+          "status": {
+            "type": "string",
+            "writeOnly": true,
+            "enum": [
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "SERVER_ERROR",
+              "PARAMS_INVALID",
+              "CONTENT_TYPE_ERR",
+              "API_UN_IMPL",
+              "SERVER_BUSY",
+              "FAIL",
+              "SUCCESS"
+            ]
+          }
+        },
+        "x-apifox-folder": "j3"
+      },
+      "GoodsVO": {
+        "type": "object",
+        "properties": {
+          "goodsId": {
+            "type": "integer",
+            "description": "货物ID",
+            "format": "int64",
+            "example": 1
+          },
+          "goodsName": {
+            "type": "string",
+            "description": "货物名称",
+            "example": "家用电器"
+          },
+          "goodsType": {
+            "type": "string",
+            "description": "货物类型",
+            "example": "普货"
+          },
+          "sort": {
+            "type": "integer",
+            "description": "排序",
+            "format": "int32",
+            "example": 0
+          },
+          "createUserName": {
+            "type": "string",
+            "description": "创建人名称",
+            "example": "张明"
+          },
+          "createTime": {
+            "type": "string",
+            "description": "创建时间",
+            "format": "date-time"
+          }
+        },
+        "description": "Goods列表显示对象",
+        "x-apifox-folder": "j3"
+      },
+      "PageDTOGoodsVO": {
+        "required": [
+          "pageIndex",
+          "pageSize",
+          "pages",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "pageIndex": {
+            "type": "integer",
+            "description": "当前页码",
+            "format": "int64",
+            "example": 1
+          },
+          "pageSize": {
+            "type": "integer",
+            "description": "每页显示最大数据条数",
+            "format": "int64",
+            "example": 10
+          },
+          "total": {
+            "type": "integer",
+            "description": "总条数",
+            "format": "int64",
+            "example": 100000
+          },
+          "pages": {
+            "type": "integer",
+            "description": "总页数",
+            "format": "int64",
+            "example": 100
+          },
+          "rows": {
+            "type": "array",
+            "description": "当前页数据列表",
+            "items": {
+              "$ref": "#/components/schemas/GoodsVO"
+            }
+          }
+        },
+        "description": "数据对象",
+        "x-apifox-folder": "j3"
+      },
+      "CustomsBrokerPageResponse": {
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "状态码",
+            "format": "int32",
+            "example": 10000
+          },
+          "message": {
+            "type": "string",
+            "description": "提示消息",
+            "example": "提示消息内容"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PageDTOCustomsBrokerVO"
+          },
+          "status": {
+            "type": "string",
+            "writeOnly": true,
+            "enum": [
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "SERVER_ERROR",
+              "PARAMS_INVALID",
+              "CONTENT_TYPE_ERR",
+              "API_UN_IMPL",
+              "SERVER_BUSY",
+              "FAIL",
+              "SUCCESS"
+            ]
+          }
+        },
+        "x-apifox-folder": "j3"
+      },
+      "CustomsBrokerVO": {
+        "type": "object",
+        "properties": {
+          "customsBrokerId": {
+            "type": "integer",
+            "description": "报关行ID",
+            "format": "int64",
+            "example": 1001
+          },
+          "customsBrokerShortName": {
+            "type": "string",
+            "description": "报关行简称",
+            "example": "中外运报关"
+          },
+          "customsBrokerCode": {
+            "type": "string",
+            "description": "报关行编号",
+            "example": "SINOTRANS"
+          },
+          "customsBrokerName": {
+            "type": "string",
+            "description": "报关行名称",
+            "example": "中外运报关有限公司"
+          },
+          "province": {
+            "type": "string",
+            "description": "省份编码",
+            "example": "310000"
+          },
+          "provinceName": {
+            "type": "string",
+            "description": "省份名称",
+            "example": "上海市"
+          },
+          "city": {
+            "type": "string",
+            "description": "城市编码",
+            "example": "310100"
+          },
+          "cityName": {
+            "type": "string",
+            "description": "城市名称",
+            "example": "上海市"
+          },
+          "district": {
+            "type": "string",
+            "description": "区县编码",
+            "example": "310115"
+          },
+          "districtName": {
+            "type": "string",
+            "description": "区县名称",
+            "example": "浦东新区"
+          },
+          "address": {
+            "type": "string",
+            "description": "详细地址",
+            "example": "浦东新区机场大道100号"
+          },
+          "contact": {
+            "type": "string",
+            "description": "联系人",
+            "example": "李伟"
+          },
+          "contactPhone": {
+            "type": "string",
+            "description": "联系人电话",
+            "example": "021-58881234"
+          },
+          "remark": {
+            "type": "string",
+            "description": "备注",
+            "example": "空运报关业务"
+          },
+          "disabledFlag": {
+            "type": "integer",
+            "description": "禁用状态（0启用 1禁用）",
+            "format": "int32",
+            "example": 0
+          },
+          "createUserName": {
+            "type": "string",
+            "description": "创建人名称",
+            "example": "张明"
+          },
+          "createTime": {
+            "type": "string",
+            "description": "创建时间",
+            "format": "date-time"
+          }
+        },
+        "description": "CustomsBroker列表显示对象",
+        "x-apifox-folder": "j3"
+      },
+      "PageDTOCustomsBrokerVO": {
+        "required": [
+          "pageIndex",
+          "pageSize",
+          "pages",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "pageIndex": {
+            "type": "integer",
+            "description": "当前页码",
+            "format": "int64",
+            "example": 1
+          },
+          "pageSize": {
+            "type": "integer",
+            "description": "每页显示最大数据条数",
+            "format": "int64",
+            "example": 10
+          },
+          "total": {
+            "type": "integer",
+            "description": "总条数",
+            "format": "int64",
+            "example": 100000
+          },
+          "pages": {
+            "type": "integer",
+            "description": "总页数",
+            "format": "int64",
+            "example": 100
+          },
+          "rows": {
+            "type": "array",
+            "description": "当前页数据列表",
+            "items": {
+              "$ref": "#/components/schemas/CustomsBrokerVO"
+            }
+          }
+        },
+        "description": "数据对象",
+        "x-apifox-folder": "j3"
+      },
+      "CostItemPageResponse": {
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "状态码",
+            "format": "int32",
+            "example": 10000
+          },
+          "message": {
+            "type": "string",
+            "description": "提示消息",
+            "example": "提示消息内容"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PageDTOCostItemVO"
+          },
+          "status": {
+            "type": "string",
+            "writeOnly": true,
+            "enum": [
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "SERVER_ERROR",
+              "PARAMS_INVALID",
+              "CONTENT_TYPE_ERR",
+              "API_UN_IMPL",
+              "SERVER_BUSY",
+              "FAIL",
+              "SUCCESS"
+            ]
+          }
+        },
+        "x-apifox-folder": "j3"
+      },
+      "CostItemVO": {
+        "type": "object",
+        "properties": {
+          "costItemId": {
+            "type": "integer",
+            "description": "费用项目ID",
+            "format": "int64",
+            "example": 1
+          },
+          "name": {
+            "type": "string",
+            "description": "项目名称",
+            "example": "基础运费"
+          },
+          "seq": {
+            "type": "integer",
+            "description": "排序",
+            "format": "int32",
+            "example": 1
+          },
+          "type": {
+            "type": "integer",
+            "description": "类型 1、应付 50、应收",
+            "format": "int32",
+            "example": 1
+          },
+          "category": {
+            "type": "integer",
+            "description": "分类 1、运费 10、异常费用 15、油卡 100、其他",
+            "format": "int32",
+            "example": 1
+          },
+          "remark": {
+            "type": "string",
+            "description": "备注",
+            "example": "正常运输的基础运费"
+          },
+          "createUserName": {
+            "type": "string",
+            "description": "创建人名称",
+            "example": "张明"
+          },
+          "createTime": {
+            "type": "string",
+            "description": "创建时间",
+            "format": "date-time"
+          }
+        },
+        "description": "CostItem列表显示对象",
+        "x-apifox-folder": "j3"
+      },
+      "PageDTOCostItemVO": {
+        "required": [
+          "pageIndex",
+          "pageSize",
+          "pages",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "pageIndex": {
+            "type": "integer",
+            "description": "当前页码",
+            "format": "int64",
+            "example": 1
+          },
+          "pageSize": {
+            "type": "integer",
+            "description": "每页显示最大数据条数",
+            "format": "int64",
+            "example": 10
+          },
+          "total": {
+            "type": "integer",
+            "description": "总条数",
+            "format": "int64",
+            "example": 100000
+          },
+          "pages": {
+            "type": "integer",
+            "description": "总页数",
+            "format": "int64",
+            "example": 100
+          },
+          "rows": {
+            "type": "array",
+            "description": "当前页数据列表",
+            "items": {
+              "$ref": "#/components/schemas/CostItemVO"
+            }
+          }
+        },
+        "description": "数据对象",
+        "x-apifox-folder": "j3"
+      },
+      "ContractTypeNameListResponse": {
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "状态码",
+            "format": "int32",
+            "example": 10000
+          },
+          "message": {
+            "type": "string",
+            "description": "提示消息",
+            "example": "提示消息内容"
+          },
+          "data": {
+            "type": "array",
+            "description": "数据对象",
+            "items": {
+              "$ref": "#/components/schemas/ContractTypeNameVO"
+            }
+          },
+          "status": {
+            "type": "string",
+            "writeOnly": true,
+            "enum": [
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "SERVER_ERROR",
+              "PARAMS_INVALID",
+              "CONTENT_TYPE_ERR",
+              "API_UN_IMPL",
+              "SERVER_BUSY",
+              "FAIL",
+              "SUCCESS"
+            ]
+          }
+        },
+        "x-apifox-folder": "j3"
+      },
+      "ContractTypeNameVO": {
+        "type": "object",
+        "properties": {
+          "contractTypeId": {
+            "type": "integer",
+            "description": "合同类型ID",
+            "format": "int64",
+            "example": 1
+          },
+          "name": {
+            "type": "string",
+            "description": "项目名称",
+            "example": "集装箱运输合同"
+          }
+        },
+        "description": "合同类型名称显示对象",
+        "x-apifox-folder": "j3"
+      },
+      "ContractTypePageResponse": {
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "状态码",
+            "format": "int32",
+            "example": 10000
+          },
+          "message": {
+            "type": "string",
+            "description": "提示消息",
+            "example": "提示消息内容"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PageDTOContractTypeVO"
+          },
+          "status": {
+            "type": "string",
+            "writeOnly": true,
+            "enum": [
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "SERVER_ERROR",
+              "PARAMS_INVALID",
+              "CONTENT_TYPE_ERR",
+              "API_UN_IMPL",
+              "SERVER_BUSY",
+              "FAIL",
+              "SUCCESS"
+            ]
+          }
+        },
+        "x-apifox-folder": "j3"
+      },
+      "ContractTypeVO": {
+        "type": "object",
+        "properties": {
+          "contractTypeId": {
+            "type": "integer",
+            "description": "合同类型ID",
+            "format": "int64",
+            "example": 1
+          },
+          "name": {
+            "type": "string",
+            "description": "项目名称",
+            "example": "集装箱运输合同"
+          },
+          "seq": {
+            "type": "integer",
+            "description": "排序",
+            "format": "int32",
+            "example": 1
+          },
+          "remark": {
+            "type": "string",
+            "description": "备注",
+            "example": "集装箱进出口运输"
+          },
+          "templateId": {
+            "type": "integer",
+            "description": "合同模板id",
+            "format": "int64",
+            "example": 1
+          },
+          "templateType": {
+            "type": "integer",
+            "description": "合同模板类型 1、委托运输协议 5、公路运输合同 10、集装箱运输合同",
+            "format": "int32",
+            "example": 10
+          },
+          "createUserName": {
+            "type": "string",
+            "description": "创建人名称",
+            "example": "张明"
+          },
+          "createTime": {
+            "type": "string",
+            "description": "创建时间",
+            "format": "date-time"
+          }
+        },
+        "description": "ContractType列表显示对象",
+        "x-apifox-folder": "j3"
+      },
+      "PageDTOContractTypeVO": {
+        "required": [
+          "pageIndex",
+          "pageSize",
+          "pages",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "pageIndex": {
+            "type": "integer",
+            "description": "当前页码",
+            "format": "int64",
+            "example": 1
+          },
+          "pageSize": {
+            "type": "integer",
+            "description": "每页显示最大数据条数",
+            "format": "int64",
+            "example": 10
+          },
+          "total": {
+            "type": "integer",
+            "description": "总条数",
+            "format": "int64",
+            "example": 100000
+          },
+          "pages": {
+            "type": "integer",
+            "description": "总页数",
+            "format": "int64",
+            "example": 100
+          },
+          "rows": {
+            "type": "array",
+            "description": "当前页数据列表",
+            "items": {
+              "$ref": "#/components/schemas/ContractTypeVO"
+            }
+          }
+        },
+        "description": "数据对象",
+        "x-apifox-folder": "j3"
+      },
+      "ContractTemplateNameListResponse": {
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "状态码",
+            "format": "int32",
+            "example": 10000
+          },
+          "message": {
+            "type": "string",
+            "description": "提示消息",
+            "example": "提示消息内容"
+          },
+          "data": {
+            "type": "array",
+            "description": "数据对象",
+            "items": {
+              "$ref": "#/components/schemas/ContractTemplateNameVO"
+            }
+          },
+          "status": {
+            "type": "string",
+            "writeOnly": true,
+            "enum": [
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "SERVER_ERROR",
+              "PARAMS_INVALID",
+              "CONTENT_TYPE_ERR",
+              "API_UN_IMPL",
+              "SERVER_BUSY",
+              "FAIL",
+              "SUCCESS"
+            ]
+          }
+        },
+        "x-apifox-folder": "j3"
+      },
+      "ContractTemplateNameVO": {
+        "type": "object",
+        "properties": {
+          "templateId": {
+            "type": "integer",
+            "description": "模板ID",
+            "format": "int64",
+            "example": 1
+          },
+          "templateName": {
+            "type": "string",
+            "description": "模板名称",
+            "example": "标准出口运输合同"
+          }
+        },
+        "description": "合同模板名称显示对象",
+        "x-apifox-folder": "j3"
+      },
+      "ContractTemplatePageResponse": {
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "状态码",
+            "format": "int32",
+            "example": 10000
+          },
+          "message": {
+            "type": "string",
+            "description": "提示消息",
+            "example": "提示消息内容"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PageDTOContractTemplateVO"
+          },
+          "status": {
+            "type": "string",
+            "writeOnly": true,
+            "enum": [
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "SERVER_ERROR",
+              "PARAMS_INVALID",
+              "CONTENT_TYPE_ERR",
+              "API_UN_IMPL",
+              "SERVER_BUSY",
+              "FAIL",
+              "SUCCESS"
+            ]
+          }
+        },
+        "x-apifox-folder": "j3"
+      },
+      "ContractTemplateVO": {
+        "type": "object",
+        "properties": {
+          "templateId": {
+            "type": "integer",
+            "description": "模板ID",
+            "format": "int64",
+            "example": 1
+          },
+          "templateName": {
+            "type": "string",
+            "description": "模板名称",
+            "example": "标准出口运输合同"
+          },
+          "templateContent": {
+            "type": "string",
+            "description": "模板内容",
+            "example": "甲方：{{companyName}}；乙方：{{carrierName}}；运输条款……"
+          },
+          "disableFlag": {
+            "type": "integer",
+            "description": "是否禁用（0启用 1禁用）",
+            "format": "int32",
+            "example": 0
+          },
+          "createUserName": {
+            "type": "string",
+            "description": "创建人名称",
+            "example": "张明"
+          },
+          "createTime": {
+            "type": "string",
+            "description": "创建时间",
+            "format": "date-time"
+          }
+        },
+        "description": "ContractTemplate列表显示对象",
+        "x-apifox-folder": "j3"
+      },
+      "PageDTOContractTemplateVO": {
+        "required": [
+          "pageIndex",
+          "pageSize",
+          "pages",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "pageIndex": {
+            "type": "integer",
+            "description": "当前页码",
+            "format": "int64",
+            "example": 1
+          },
+          "pageSize": {
+            "type": "integer",
+            "description": "每页显示最大数据条数",
+            "format": "int64",
+            "example": 10
+          },
+          "total": {
+            "type": "integer",
+            "description": "总条数",
+            "format": "int64",
+            "example": 100000
+          },
+          "pages": {
+            "type": "integer",
+            "description": "总页数",
+            "format": "int64",
+            "example": 100
+          },
+          "rows": {
+            "type": "array",
+            "description": "当前页数据列表",
+            "items": {
+              "$ref": "#/components/schemas/ContractTemplateVO"
+            }
+          }
+        },
+        "description": "数据对象",
+        "x-apifox-folder": "j3"
+      },
+      "ContractTemplateDetailResponse": {
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "状态码",
+            "format": "int32",
+            "example": 10000
+          },
+          "message": {
+            "type": "string",
+            "description": "提示消息",
+            "example": "提示消息内容"
+          },
+          "data": {
+            "$ref": "#/components/schemas/ContractTemplateDTO"
+          },
+          "status": {
+            "type": "string",
+            "writeOnly": true,
+            "enum": [
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "SERVER_ERROR",
+              "PARAMS_INVALID",
+              "CONTENT_TYPE_ERR",
+              "API_UN_IMPL",
+              "SERVER_BUSY",
+              "FAIL",
+              "SUCCESS"
+            ]
+          }
+        },
+        "x-apifox-folder": "j3"
+      },
+      "CompanyPageResponse": {
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "状态码",
+            "format": "int32",
+            "example": 10000
+          },
+          "message": {
+            "type": "string",
+            "description": "提示消息",
+            "example": "提示消息内容"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PageDTOCompanyVO"
+          },
+          "status": {
+            "type": "string",
+            "writeOnly": true,
+            "enum": [
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "SERVER_ERROR",
+              "PARAMS_INVALID",
+              "CONTENT_TYPE_ERR",
+              "API_UN_IMPL",
+              "SERVER_BUSY",
+              "FAIL",
+              "SUCCESS"
+            ]
+          }
+        },
+        "x-apifox-folder": "j3"
+      },
+      "CompanyVO": {
+        "type": "object",
+        "properties": {
+          "companyId": {
+            "type": "integer",
+            "description": "公司ID",
+            "format": "int64",
+            "example": 1001
+          },
+          "companyName": {
+            "type": "string",
+            "description": "公司名称",
+            "example": "中远海运集运"
+          },
+          "companyCode": {
+            "type": "string",
+            "description": "公司编号",
+            "example": "COSCO"
+          },
+          "contact": {
+            "type": "string",
+            "description": "联系人",
+            "example": "王强"
+          },
+          "contactPhone": {
+            "type": "string",
+            "description": "联系人电话",
+            "example": "021-60001234"
+          },
+          "remark": {
+            "type": "string",
+            "description": "备注",
+            "example": "长期合作船公司"
+          },
+          "disabledFlag": {
+            "type": "integer",
+            "description": "禁用状态（0启用 1禁用）",
+            "format": "int32",
+            "example": 0
+          },
+          "createUserName": {
+            "type": "string",
+            "description": "创建人名称",
+            "example": "张明"
+          },
+          "createTime": {
+            "type": "string",
+            "description": "创建时间",
+            "format": "date-time"
+          }
+        },
+        "description": "Company列表显示对象",
+        "x-apifox-folder": "j3"
+      },
+      "PageDTOCompanyVO": {
+        "required": [
+          "pageIndex",
+          "pageSize",
+          "pages",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "pageIndex": {
+            "type": "integer",
+            "description": "当前页码",
+            "format": "int64",
+            "example": 1
+          },
+          "pageSize": {
+            "type": "integer",
+            "description": "每页显示最大数据条数",
+            "format": "int64",
+            "example": 10
+          },
+          "total": {
+            "type": "integer",
+            "description": "总条数",
+            "format": "int64",
+            "example": 100000
+          },
+          "pages": {
+            "type": "integer",
+            "description": "总页数",
+            "format": "int64",
+            "example": 100
+          },
+          "rows": {
+            "type": "array",
+            "description": "当前页数据列表",
+            "items": {
+              "$ref": "#/components/schemas/CompanyVO"
+            }
+          }
+        },
+        "description": "数据对象",
+        "x-apifox-folder": "j3"
+      },
+      "CabinetNameListResponse": {
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "状态码",
+            "format": "int32",
+            "example": 10000
+          },
+          "message": {
+            "type": "string",
+            "description": "提示消息",
+            "example": "提示消息内容"
+          },
+          "data": {
+            "type": "array",
+            "description": "数据对象",
+            "items": {
+              "$ref": "#/components/schemas/CabinetNameVO"
+            }
+          },
+          "status": {
+            "type": "string",
+            "writeOnly": true,
+            "enum": [
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "SERVER_ERROR",
+              "PARAMS_INVALID",
+              "CONTENT_TYPE_ERR",
+              "API_UN_IMPL",
+              "SERVER_BUSY",
+              "FAIL",
+              "SUCCESS"
+            ]
+          }
+        },
+        "x-apifox-folder": "j3"
+      },
+      "CabinetNameVO": {
+        "type": "object",
+        "properties": {
+          "cabinetId": {
+            "type": "integer",
+            "description": "柜型ID",
+            "format": "int64",
+            "example": 1
+          },
+          "cabinetName": {
+            "type": "string",
+            "description": "柜型名称",
+            "example": "40HQ"
+          }
+        },
+        "description": "柜型名称显示对象",
+        "x-apifox-folder": "j3"
+      },
+      "CabinetPageResponse": {
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "状态码",
+            "format": "int32",
+            "example": 10000
+          },
+          "message": {
+            "type": "string",
+            "description": "提示消息",
+            "example": "提示消息内容"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PageDTOCabinetVO"
+          },
+          "status": {
+            "type": "string",
+            "writeOnly": true,
+            "enum": [
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "SERVER_ERROR",
+              "PARAMS_INVALID",
+              "CONTENT_TYPE_ERR",
+              "API_UN_IMPL",
+              "SERVER_BUSY",
+              "FAIL",
+              "SUCCESS"
+            ]
+          }
+        },
+        "x-apifox-folder": "j3"
+      },
+      "CabinetVO": {
+        "type": "object",
+        "properties": {
+          "cabinetId": {
+            "type": "integer",
+            "description": "柜型ID",
+            "format": "int64",
+            "example": 1
+          },
+          "cabinetName": {
+            "type": "string",
+            "description": "柜型名称",
+            "example": "40HQ"
+          },
+          "tare": {
+            "type": "number",
+            "description": "柜型皮重（kg）",
+            "example": 3800.0
+          },
+          "defaultFlag": {
+            "type": "integer",
+            "description": "默认状态（0否 1是）",
+            "format": "int32",
+            "example": 0
+          },
+          "disabledFlag": {
+            "type": "integer",
+            "description": "禁用状态（0启用 1禁用）",
+            "format": "int32",
+            "example": 0
+          },
+          "createUserName": {
+            "type": "string",
+            "description": "创建人名称",
+            "example": "张明"
+          },
+          "createTime": {
+            "type": "string",
+            "description": "创建时间",
+            "format": "date-time"
+          }
+        },
+        "description": "Cabinet列表显示对象",
+        "x-apifox-folder": "j3"
+      },
+      "PageDTOCabinetVO": {
+        "required": [
+          "pageIndex",
+          "pageSize",
+          "pages",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "pageIndex": {
+            "type": "integer",
+            "description": "当前页码",
+            "format": "int64",
+            "example": 1
+          },
+          "pageSize": {
+            "type": "integer",
+            "description": "每页显示最大数据条数",
+            "format": "int64",
+            "example": 10
+          },
+          "total": {
+            "type": "integer",
+            "description": "总条数",
+            "format": "int64",
+            "example": 100000
+          },
+          "pages": {
+            "type": "integer",
+            "description": "总页数",
+            "format": "int64",
+            "example": 100
+          },
+          "rows": {
+            "type": "array",
+            "description": "当前页数据列表",
+            "items": {
+              "$ref": "#/components/schemas/CabinetVO"
+            }
+          }
+        },
+        "description": "数据对象",
+        "x-apifox-folder": "j3"
+      },
+      "BusinessTypeNameListResponse": {
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "状态码",
+            "format": "int32",
+            "example": 10000
+          },
+          "message": {
+            "type": "string",
+            "description": "提示消息",
+            "example": "提示消息内容"
+          },
+          "data": {
+            "type": "array",
+            "description": "数据对象",
+            "items": {
+              "$ref": "#/components/schemas/BusinessTypeNameVO"
+            }
+          },
+          "status": {
+            "type": "string",
+            "writeOnly": true,
+            "enum": [
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "SERVER_ERROR",
+              "PARAMS_INVALID",
+              "CONTENT_TYPE_ERR",
+              "API_UN_IMPL",
+              "SERVER_BUSY",
+              "FAIL",
+              "SUCCESS"
+            ]
+          }
+        },
+        "x-apifox-folder": "j3"
+      },
+      "BusinessTypeNameVO": {
+        "type": "object",
+        "properties": {
+          "businessTypeId": {
+            "type": "integer",
+            "description": "业务类型ID",
+            "format": "int64",
+            "example": 1
+          },
+          "businessTypeName": {
+            "type": "string",
+            "description": "业务类型名称",
+            "example": "出口海运"
+          },
+          "businessTypeCode": {
+            "type": "string",
+            "description": "业务代码",
+            "example": "EXPORT_SEA"
+          }
+        },
+        "description": "业务类型名称显示对象",
+        "x-apifox-folder": "j3"
+      },
+      "BusinessTypePageResponse": {
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "状态码",
+            "format": "int32",
+            "example": 10000
+          },
+          "message": {
+            "type": "string",
+            "description": "提示消息",
+            "example": "提示消息内容"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PageDTOBusinessTypeVO"
+          },
+          "status": {
+            "type": "string",
+            "writeOnly": true,
+            "enum": [
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "SERVER_ERROR",
+              "PARAMS_INVALID",
+              "CONTENT_TYPE_ERR",
+              "API_UN_IMPL",
+              "SERVER_BUSY",
+              "FAIL",
+              "SUCCESS"
+            ]
+          }
+        },
+        "x-apifox-folder": "j3"
+      },
+      "BusinessTypeVO": {
+        "type": "object",
+        "properties": {
+          "businessTypeId": {
+            "type": "integer",
+            "description": "业务类型ID",
+            "format": "int64",
+            "example": 1
+          },
+          "businessTypeName": {
+            "type": "string",
+            "description": "业务类型名称",
+            "example": "出口海运"
+          },
+          "businessTypeCode": {
+            "type": "string",
+            "description": "业务代码",
+            "example": "EXPORT_SEA"
+          },
+          "tripType": {
+            "type": "integer",
+            "description": "运输类型（1去程 2回程 3短驳）",
+            "format": "int32",
+            "example": 1
+          },
+          "defaultFlag": {
+            "type": "integer",
+            "description": "默认状态（0否 1是）",
+            "format": "int32",
+            "example": 0
+          },
+          "disabledFlag": {
+            "type": "integer",
+            "description": "禁用状态（0启用 1禁用）",
+            "format": "int32",
+            "example": 0
+          },
+          "createUserName": {
+            "type": "string",
+            "description": "创建人名称",
+            "example": "张明"
+          },
+          "createTime": {
+            "type": "string",
+            "description": "创建时间",
+            "format": "date-time"
+          }
+        },
+        "description": "BusinessType列表显示对象",
+        "x-apifox-folder": "j3"
+      },
+      "PageDTOBusinessTypeVO": {
+        "required": [
+          "pageIndex",
+          "pageSize",
+          "pages",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "pageIndex": {
+            "type": "integer",
+            "description": "当前页码",
+            "format": "int64",
+            "example": 1
+          },
+          "pageSize": {
+            "type": "integer",
+            "description": "每页显示最大数据条数",
+            "format": "int64",
+            "example": 10
+          },
+          "total": {
+            "type": "integer",
+            "description": "总条数",
+            "format": "int64",
+            "example": 100000
+          },
+          "pages": {
+            "type": "integer",
+            "description": "总页数",
+            "format": "int64",
+            "example": 100
+          },
+          "rows": {
+            "type": "array",
+            "description": "当前页数据列表",
+            "items": {
+              "$ref": "#/components/schemas/BusinessTypeVO"
+            }
+          }
+        },
+        "description": "数据对象",
+        "x-apifox-folder": "j3"
+      },
+      "YardRemoveResponse": {
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "状态码",
+            "format": "int32",
+            "example": 10000
+          },
+          "message": {
+            "type": "string",
+            "description": "提示消息",
+            "example": "提示消息内容"
+          },
+          "data": {
+            "type": "array",
+            "description": "数据对象",
+            "items": {
+              "type": "integer",
+              "description": "数据对象",
+              "format": "int64"
+            }
+          },
+          "status": {
+            "type": "string",
+            "writeOnly": true,
+            "enum": [
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "SERVER_ERROR",
+              "PARAMS_INVALID",
+              "CONTENT_TYPE_ERR",
+              "API_UN_IMPL",
+              "SERVER_BUSY",
+              "FAIL",
+              "SUCCESS"
+            ]
+          }
+        },
+        "x-apifox-folder": "j3"
+      },
+      "GoodsRemoveResponse": {
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "状态码",
+            "format": "int32",
+            "example": 10000
+          },
+          "message": {
+            "type": "string",
+            "description": "提示消息",
+            "example": "提示消息内容"
+          },
+          "data": {
+            "type": "array",
+            "description": "数据对象",
+            "items": {
+              "type": "integer",
+              "description": "数据对象",
+              "format": "int64"
+            }
+          },
+          "status": {
+            "type": "string",
+            "writeOnly": true,
+            "enum": [
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "SERVER_ERROR",
+              "PARAMS_INVALID",
+              "CONTENT_TYPE_ERR",
+              "API_UN_IMPL",
+              "SERVER_BUSY",
+              "FAIL",
+              "SUCCESS"
+            ]
+          }
+        },
+        "x-apifox-folder": "j3"
+      },
+      "CustomsBrokerRemoveResponse": {
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "状态码",
+            "format": "int32",
+            "example": 10000
+          },
+          "message": {
+            "type": "string",
+            "description": "提示消息",
+            "example": "提示消息内容"
+          },
+          "data": {
+            "type": "array",
+            "description": "数据对象",
+            "items": {
+              "type": "integer",
+              "description": "数据对象",
+              "format": "int64"
+            }
+          },
+          "status": {
+            "type": "string",
+            "writeOnly": true,
+            "enum": [
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "SERVER_ERROR",
+              "PARAMS_INVALID",
+              "CONTENT_TYPE_ERR",
+              "API_UN_IMPL",
+              "SERVER_BUSY",
+              "FAIL",
+              "SUCCESS"
+            ]
+          }
+        },
+        "x-apifox-folder": "j3"
+      },
+      "CostItemRemoveResponse": {
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "状态码",
+            "format": "int32",
+            "example": 10000
+          },
+          "message": {
+            "type": "string",
+            "description": "提示消息",
+            "example": "提示消息内容"
+          },
+          "data": {
+            "type": "array",
+            "description": "数据对象",
+            "items": {
+              "type": "integer",
+              "description": "数据对象",
+              "format": "int64"
+            }
+          },
+          "status": {
+            "type": "string",
+            "writeOnly": true,
+            "enum": [
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "SERVER_ERROR",
+              "PARAMS_INVALID",
+              "CONTENT_TYPE_ERR",
+              "API_UN_IMPL",
+              "SERVER_BUSY",
+              "FAIL",
+              "SUCCESS"
+            ]
+          }
+        },
+        "x-apifox-folder": "j3"
+      },
+      "ContractTypeRemoveResponse": {
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "状态码",
+            "format": "int32",
+            "example": 10000
+          },
+          "message": {
+            "type": "string",
+            "description": "提示消息",
+            "example": "提示消息内容"
+          },
+          "data": {
+            "type": "array",
+            "description": "数据对象",
+            "items": {
+              "type": "integer",
+              "description": "数据对象",
+              "format": "int64"
+            }
+          },
+          "status": {
+            "type": "string",
+            "writeOnly": true,
+            "enum": [
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "SERVER_ERROR",
+              "PARAMS_INVALID",
+              "CONTENT_TYPE_ERR",
+              "API_UN_IMPL",
+              "SERVER_BUSY",
+              "FAIL",
+              "SUCCESS"
+            ]
+          }
+        },
+        "x-apifox-folder": "j3"
+      },
+      "ContractTemplateRemoveResponse": {
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "状态码",
+            "format": "int32",
+            "example": 10000
+          },
+          "message": {
+            "type": "string",
+            "description": "提示消息",
+            "example": "提示消息内容"
+          },
+          "data": {
+            "type": "array",
+            "description": "数据对象",
+            "items": {
+              "type": "integer",
+              "description": "数据对象",
+              "format": "int64"
+            }
+          },
+          "status": {
+            "type": "string",
+            "writeOnly": true,
+            "enum": [
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "SERVER_ERROR",
+              "PARAMS_INVALID",
+              "CONTENT_TYPE_ERR",
+              "API_UN_IMPL",
+              "SERVER_BUSY",
+              "FAIL",
+              "SUCCESS"
+            ]
+          }
+        },
+        "x-apifox-folder": "j3"
+      },
+      "CompanyRemoveResponse": {
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "状态码",
+            "format": "int32",
+            "example": 10000
+          },
+          "message": {
+            "type": "string",
+            "description": "提示消息",
+            "example": "提示消息内容"
+          },
+          "data": {
+            "type": "array",
+            "description": "数据对象",
+            "items": {
+              "type": "integer",
+              "description": "数据对象",
+              "format": "int64"
+            }
+          },
+          "status": {
+            "type": "string",
+            "writeOnly": true,
+            "enum": [
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "SERVER_ERROR",
+              "PARAMS_INVALID",
+              "CONTENT_TYPE_ERR",
+              "API_UN_IMPL",
+              "SERVER_BUSY",
+              "FAIL",
+              "SUCCESS"
+            ]
+          }
+        },
+        "x-apifox-folder": "j3"
+      },
+      "CabinetRemoveResponse": {
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "状态码",
+            "format": "int32",
+            "example": 10000
+          },
+          "message": {
+            "type": "string",
+            "description": "提示消息",
+            "example": "提示消息内容"
+          },
+          "data": {
+            "type": "array",
+            "description": "数据对象",
+            "items": {
+              "type": "integer",
+              "description": "数据对象",
+              "format": "int64"
+            }
+          },
+          "status": {
+            "type": "string",
+            "writeOnly": true,
+            "enum": [
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "SERVER_ERROR",
+              "PARAMS_INVALID",
+              "CONTENT_TYPE_ERR",
+              "API_UN_IMPL",
+              "SERVER_BUSY",
+              "FAIL",
+              "SUCCESS"
+            ]
+          }
+        },
+        "x-apifox-folder": "j3"
+      },
+      "BusinessTypeRemoveResponse": {
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "状态码",
+            "format": "int32",
+            "example": 10000
+          },
+          "message": {
+            "type": "string",
+            "description": "提示消息",
+            "example": "提示消息内容"
+          },
+          "data": {
+            "type": "array",
+            "description": "数据对象",
+            "items": {
+              "type": "integer",
+              "description": "数据对象",
+              "format": "int64"
+            }
+          },
+          "status": {
+            "type": "string",
+            "writeOnly": true,
+            "enum": [
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "SERVER_ERROR",
+              "PARAMS_INVALID",
+              "CONTENT_TYPE_ERR",
+              "API_UN_IMPL",
+              "SERVER_BUSY",
+              "FAIL",
+              "SUCCESS"
+            ]
+          }
+        },
+        "x-apifox-folder": "j3"
+      }
+    },
+    "securitySchemes": {
+      "Authorization": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    }
+  },
+  "x-test123": "333",
+  "x-openapi": {
+    "x-setting": {
+      "customCode": 200,
+      "language": "zh-CN",
+      "enableSwaggerModels": true,
+      "swaggerModelName": "Swagger Models",
+      "enableReloadCacheParameter": false,
+      "enableAfterScript": true,
+      "enableDocumentManage": true,
+      "enableVersion": false,
+      "enableRequestCache": true,
+      "enableFilterMultipartApis": false,
+      "enableFilterMultipartApiMethodType": "POST",
+      "enableHost": false,
+      "enableHostText": "",
+      "enableDynamicParameter": false,
+      "enableDebug": true,
+      "enableFooter": true,
+      "enableFooterCustom": false,
+      "enableSearch": true,
+      "enableOpenApi": true,
+      "enableHomeCustom": false,
+      "enableGroup": true,
+      "enableResponseCode": true
+    },
+    "x-markdownFiles": []
+  }
+}

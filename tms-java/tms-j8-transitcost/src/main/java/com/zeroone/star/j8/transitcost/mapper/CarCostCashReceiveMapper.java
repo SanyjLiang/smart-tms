@@ -1,0 +1,16 @@
+package com.zeroone.star.j8.transitcost.mapper;
+
+import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import com.zeroone.star.j8.transitcost.entity.CarCostCashReceive;
+
+/**
+ * <p>
+ * 自有车-现金收入 Mapper 接口
+ * </p>
+ *
+ * @author changmeng
+ * @since 2026-11-24
+ */
+public interface CarCostCashReceiveMapper extends BaseMapper<CarCostCashReceive> {
+
+}

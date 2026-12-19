@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>零壹TMS移动端 - 提交应付结算</title>
+<link rel="stylesheet" href="../../../css/drawer.css">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { width: 100%; height: 100%; overflow: hidden; }
+body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; background: #f5f6f8; color: #333; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+input, textarea { font-family: inherit; }
+
+.page { max-width: 100%; margin: 0 auto; height: 100vh; display: flex; flex-direction: column; background: #f5f6f8; box-shadow: none; overflow: hidden; }
+
+/* 顶部导航栏 */
+.nav-bar { display: flex; align-items: center; height: 46px; background: linear-gradient(135deg, #2d7aff, #1e6ef0); color: #fff; flex-shrink: 0; padding: 0 6px; }
+.nav-btn { position: relative; width: 44px; height: 44px; background: none; border: none; color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.nav-btn:active { opacity: .75; }
+.nav-btn .ic { position: relative; display: block; }
+.ic-back { width: 11px; height: 11px; border-left: 2px solid #fff; border-bottom: 2px solid #fff; border-radius: 1px; transform: rotate(45deg); }
+.ic-menu { width: 18px; height: 2px; background: #fff; border-radius: 1px; }
+.ic-menu::before, .ic-menu::after { content: ''; position: absolute; left: 0; width: 18px; height: 2px; background: #fff; border-radius: 1px; }
+.ic-menu::before { top: -6px; } .ic-menu::after { top: 6px; }
+.nav-title { flex: 1; text-align: center; font-size: 17px; font-weight: 600; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+/* 内容 */
+.content { flex: 1; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; padding-bottom: 84px; }
+
+.card { background: #fff; border-radius: 10px; margin: 10px 12px; padding: 2px 16px 14px; }
+.sec-title { display: flex; align-items: center; height: 52px; font-size: 17px; font-weight: 600; color: #222; }
+.sec-title::before { content: ''; width: 4px; height: 16px; background: #2d7aff; border-radius: 2px; margin-right: 10px; }
+
+/* 表单行 */
+.f-row { display: flex; align-items: center; min-height: 52px; border-bottom: 1px solid #f0f0f0; }
+.f-row:last-child { border-bottom: none; }
+.f-row .lab { width: 92px; flex-shrink: 0; font-size: 15px; font-weight: 600; color: #333; position: relative; }
+.f-row .lab .req { color: #f56c6c; position: absolute; left: -10px; top: 0; }
+.f-row .val { flex: 1; font-size: 15px; color: #333; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.f-row .val.ph { color: #bbb; }
+.f-row.select { cursor: pointer; }
+.f-row.select:active { background: #f7f9fc; }
+.f-row .arrow { width: 8px; height: 8px; border-top: 1.6px solid #ccc; border-right: 1.6px solid #ccc; transform: rotate(45deg); flex-shrink: 0; margin-left: 8px; }
+.f-row .f-input { flex: 1; min-width: 0; border: none; outline: none; font-size: 15px; color: #333; background: transparent; height: 52px; }
+
+/* 备注 */
+.f-row.area { align-items: flex-start; padding: 12px 0; }
+.f-row.area .lab { padding-top: 8px; }
+.ta-wrap { flex: 1; position: relative; border: 1px solid #eee; border-radius: 6px; }
+.ta-wrap textarea { width: 100%; min-height: 66px; border: none; outline: none; resize: none; padding: 10px 10px 22px; font-size: 14px; color: #333; line-height: 1.5; background: transparent; border-radius: 6px; }
+.ta-wrap textarea::placeholder { color: #bbb; }
+.ta-wrap .counter { position: absolute; right: 10px; bottom: 6px; font-size: 12px; color: #bbb; }
+
+/* 应付明细卡片 */
+.pay-row .val { font-weight: 600; }
+
+/* 底部操作栏 */
+.foot { flex-shrink: 0; display: flex; gap: 12px; padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid #eee; }
+.btn { flex: 1; height: 46px; border-radius: 6px; font-size: 16px; cursor: pointer; border: 1px solid transparent; }
+.btn-primary { background: #2d7aff; color: #fff; }
+.btn-primary:active { background: #1e6ef0; }
+
+/* Toast */
+.toast { position: fixed; top: 60px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.78); color: #fff; padding: 10px 18px; border-radius: 6px; font-size: 14px; z-index: 999; opacity: 0; pointer-events: none; transition: opacity .3s; white-space: nowrap; max-width: 90%; }
+.toast.show { opacity: 1; }
+
+/* iOS 确认框 */
+.confirm-mask { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: none; align-items: center; justify-content: center; z-index: 998; }
+.confirm-mask.show { display: flex; }
+.confirm-box { width: 76%; max-width: 320px; background: #fff; border-radius: 12px; overflow: hidden; }
+.confirm-msg { padding: 22px 18px; font-size: 15px; color: #333; line-height: 1.5; }
+.confirm-btns { display: flex; border-top: 1px solid #e5e5e5; }
+.confirm-btns button { flex: 1; height: 46px; border: none; background: transparent; font-size: 16px; color: #333; cursor: pointer; }
+.confirm-btns button + button { border-left: 1px solid #e5e5e5; color: #2d7aff; }
+</style>
+</head>
+<body>
+<div class="page">
+    <div class="nav-bar">
+        <button class="nav-btn" id="btnBack" aria-label="返回"><i class="ic ic-back"></i></button>
+        <div class="nav-title">提交应付结算</div>
+        <span class="nav-btn" aria-hidden="true"></span>
+    </div>
+
+    <div class="content">
+        <!-- 基本信息 -->
+        <div class="card">
+            <div class="sec-title">基本信息</div>
+            <div class="f-row"><span class="lab">结算类型</span><span class="val" id="settleType">司机</span></div>
+            <div class="f-row"><span class="lab">结算对象</span><span class="val" id="settleTarget">--</span></div>
+            <div class="f-row"><span class="lab">联系电话</span><span class="val" id="settlePhone">--</span></div>
+            <div class="f-row select" id="bankRow"><span class="lab"><span class="req">*</span>收款银行</span><span class="val ph" id="bankVal">请选择收款银行</span><i class="arrow"></i></div>
+            <div class="f-row"><span class="lab"><span class="req">*</span>开户名</span><input class="f-input" id="acctName" type="text" placeholder=""></div>
+            <div class="f-row"><span class="lab"><span class="req">*</span>银行账号</span><input class="f-input" id="acctNo" type="text" placeholder=""></div>
+            <div class="f-row area"><span class="lab">备注</span>
+                <div class="ta-wrap">
+                    <textarea id="remark" maxlength="140" placeholder="请输入备注"></textarea>
+                    <span class="counter" id="remarkCount">0/140</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 应付明细（按运单费用项逐条展示） -->
+        <div id="payCards"></div>
+    </div>
+
+    <div class="foot">
+        <button class="btn btn-primary" id="submitBtn">提交</button>
+    </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="confirm-mask" id="confirmMask">
+    <div class="confirm-box">
+        <div class="confirm-msg" id="confirmMsg">确认提交应付结算吗？</div>
+        <div class="confirm-btns">
+            <button id="confirmCancel">取消</button>
+            <button id="confirmOk">确认</button>
+        </div>
+    </div>
+</div>
+
+<script src="../../../js/drawer.js"></script>
+<script>
+(function () {
+    var $toast = document.getElementById('toast');
+    var toastTimer = null;
+    function showToast(msg) {
+        $toast.textContent = msg;
+        $toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { $toast.classList.remove('show'); }, 1800);
+    }
+
+    function esc(s) {
+        return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    // ===== 运单数据（列表页操作时写入 sessionStorage）=====
+    var waybill = {};
+    try { waybill = JSON.parse(sessionStorage.getItem('tms_waybill_op') || '{}') || {}; } catch (e) { waybill = {}; }
+    var waybillNo = waybill.no || 'TYD202610210008';
+
+    // 应付明细：油卡已剥离至「油卡充值」独立流程，此处仅结算非油卡应付费用项；无数据时退化为仅现金
+    var payList = (waybill.payItems || []).filter(function (it) { return it.name !== '油卡'; });
+    if (!payList.length) { payList = [{ name: '现金', amount: 600 }]; }
+
+    // 收款银行：结算对象已绑定的银行卡，含银行类型；抽屉选项显示「开户人/卡号」，选中后收款银行显示银行类型
+    var driverName = waybill.driver || '成昆';
+    var BANK_CARDS = [
+        { bank: '中国光大银行', name: driverName, no: '215242412' },
+        { bank: '中国工商银行', name: driverName, no: '6222021234567890123' },
+        { bank: '中国建设银行', name: driverName, no: '6217003456789012345' },
+        { bank: '招商银行', name: driverName, no: '6225884567890123' },
+        { bank: '中国农业银行', name: driverName, no: '6228485678901234567' }
+    ];
+    var selectedBank = '';
+
+    // ===== 渲染 =====
+    document.getElementById('settleType').textContent = '司机';
+    document.getElementById('settleTarget').textContent = waybill.driver || '成昆';
+    document.getElementById('settlePhone').textContent = waybill.phone || '';
+
+    function renderPayCards() {
+        var html = payList.map(function (it) {
+            return '<div class="card">' +
+                '<div class="sec-title">' + esc(waybillNo) + '</div>' +
+                '<div class="f-row pay-row"><span class="lab">费用名称</span><span class="val">' + esc(it.name) + '</span></div>' +
+                '<div class="f-row pay-row"><span class="lab">应付金额</span><span class="val">' + (Number(it.amount) || 0) + '</span></div>' +
+                '<div class="f-row pay-row"><span class="lab">费用类型</span><span class="val">应付</span></div>' +
+                '</div>';
+        }).join('');
+        document.getElementById('payCards').innerHTML = html;
+    }
+    renderPayCards();
+
+    // ===== 收款银行选择（底部抽屉）=====
+    var cardOptions = BANK_CARDS.map(function (c) { return c.name + '/' + c.no; });
+    TmsDrawer.register('bank', { title: '请选择', options: cardOptions });
+    document.getElementById('bankRow').addEventListener('click', function () {
+        TmsDrawer.open('bank', function (value) {
+            selectedBank = value;
+            var card = null;
+            for (var i = 0; i < BANK_CARDS.length; i++) {
+                if (BANK_CARDS[i].name + '/' + BANK_CARDS[i].no === value) { card = BANK_CARDS[i]; break; }
+            }
+            if (!card) { return; }
+            // 收款银行显示银行类型，并自动带出开户名与银行账号
+            var $v = document.getElementById('bankVal');
+            $v.textContent = card.bank;
+            $v.classList.remove('ph');
+            document.getElementById('acctName').value = card.name;
+            document.getElementById('acctNo').value = card.no;
+        });
+    });
+
+    // ===== 备注字数 =====
+    var $remark = document.getElementById('remark');
+    var $remarkCount = document.getElementById('remarkCount');
+    $remark.addEventListener('input', function () { $remarkCount.textContent = this.value.length + '/140'; });
+
+    // ===== iOS 风格确认框 =====
+    var $confirmMask = document.getElementById('confirmMask');
+    var $confirmMsg = document.getElementById('confirmMsg');
+    var confirmCallback = null;
+    function showConfirm(msg, onOk) { $confirmMsg.textContent = msg; confirmCallback = onOk; $confirmMask.classList.add('show'); }
+    function closeConfirm() { $confirmMask.classList.remove('show'); confirmCallback = null; }
+    document.getElementById('confirmCancel').addEventListener('click', closeConfirm);
+    document.getElementById('confirmOk').addEventListener('click', function () { var fn = confirmCallback; closeConfirm(); if (fn) { fn(); } });
+
+    // ===== 提交 =====
+    document.getElementById('submitBtn').addEventListener('click', function () {
+        var name = document.getElementById('acctName').value.trim();
+        var no = document.getElementById('acctNo').value.trim();
+        if (!selectedBank) { showToast('请选择收款银行'); return; }
+        if (!name) { showToast('请输入开户名'); return; }
+        if (!no) { showToast('请输入银行账号'); return; }
+
+        showConfirm('确认提交应付结算吗？', function () {
+            // 记录已提交结算的运单，返回列表页后转为「已支付」
+            try {
+                var settled = JSON.parse(sessionStorage.getItem('tms_waybill_settled') || '[]');
+                if (settled.indexOf(waybillNo) < 0) { settled.push(waybillNo); }
+                sessionStorage.setItem('tms_waybill_settled', JSON.stringify(settled));
+            } catch (e) {}
+            showToast('已提交应付结算');
+            setTimeout(function () { window.location.href = 'waybill.html'; }, 900);
+        });
+    });
+
+    // ===== 导航 =====
+    document.getElementById('btnBack').addEventListener('click', function () { window.location.href = 'waybill.html'; });
+})();
+</script>
+</body>
+</html>

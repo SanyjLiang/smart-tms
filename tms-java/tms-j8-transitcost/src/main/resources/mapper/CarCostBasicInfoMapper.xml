@@ -1,0 +1,435 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zeroone.star.j8.transitcost.mapper.CarCostBasicInfoMapper">
+
+    <!-- 自有车车辆ID列表（business_mode = 0 内部管理/自营） -->
+    <select id="selectSelfVehicleIds" resultType="java.lang.Long">
+        SELECT vehicle_id
+        FROM t_vehicle
+        WHERE business_mode = 0
+    </select>
+
+    <!-- 周期内运单行（明细主行） -->
+    <select id="selectWaybillRows" resultType="com.zeroone.star.project.vo.j8.transitcost.WeeklyCostDetailVO">
+        SELECT
+            w.waybill_id                                 AS waybillId,
+            w.waybill_number                             AS waybillNumber,
+            w.vehicle_id                                 AS vehicleId,
+            w.receive_amount                             AS receiveAmount,
+            DATE_FORMAT(w.business_date, '%Y-%m-%d')     AS costDate
+        FROM t_waybill w
+        WHERE w.vehicle_id IN
+        <foreach collection="vehicleIds" item="item" open="(" close=")" separator=",">
+            #{item}
+        </foreach>
+          AND DATE_FORMAT(w.business_date, '%Y-%m-%d') &gt;= #{startDate}
+          AND DATE_FORMAT(w.business_date, '%Y-%m-%d') &lt;= #{endDate}
+        ORDER BY w.business_date
+    </select>
+
+    <!-- 里程/油耗/工资（按运单） -->
+    <select id="selectBasicInfoRows" resultType="com.zeroone.star.project.vo.j8.transitcost.WeeklyCostDetailVO">
+        SELECT
+            b.waybill_id            AS waybillId,
+            b.high_speed_mileage    AS highSpeedMileage,
+            b.low_speed_mileage     AS lowSpeedMileage,
+            b.gps_mileage           AS totalMileage,
+            b.oil_consumption       AS oilConsumption,
+            b.salary_total          AS salaryAmount
+        FROM t_car_cost_basic_info b
+        WHERE b.waybill_id IN
+        <foreach collection="waybillIds" item="item" open="(" close=")" separator=",">
+            #{item}
+        </foreach>
+    </select>
+
+    <!-- 现金支出汇总（按运单，仅审核通过） -->
+    <select id="sumCashPayByWaybillIds" resultType="com.zeroone.star.project.vo.j8.transitcost.WeeklyCostDetailVO">
+        SELECT
+            waybill_id        AS waybillId,
+            SUM(amount)       AS cashAmount
+        FROM t_car_cost_cash_pay
+        WHERE waybill_id IN
+        <foreach collection="waybillIds" item="item" open="(" close=")" separator=",">
+            #{item}
+        </foreach>
+          AND audit_status = 2
+        GROUP BY waybill_id
+    </select>
+
+    <!-- 专卡油费汇总（按运单，fuel_type = 1，仅审核通过） -->
+    <select id="sumSpecialOilByWaybillIds" resultType="com.zeroone.star.project.vo.j8.transitcost.WeeklyCostDetailVO">
+        SELECT
+            waybill_id        AS waybillId,
+            SUM(amount)       AS specialCardOilAmount
+        FROM t_car_cost_oil_pay
+        WHERE waybill_id IN
+        <foreach collection="waybillIds" item="item" open="(" close=")" separator=",">
+            #{item}
+        </foreach>
+          AND fuel_type = 1
+          AND audit_status = 2
+        GROUP BY waybill_id
+    </select>
+
+    <!-- 普卡油费汇总（按运单，fuel_type = 2，仅审核通过） -->
+    <select id="sumOrdinaryOilByWaybillIds" resultType="com.zeroone.star.project.vo.j8.transitcost.WeeklyCostDetailVO">
+        SELECT
+            waybill_id        AS waybillId,
+            SUM(amount)       AS ordinaryCardOilAmount
+        FROM t_car_cost_oil_pay
+        WHERE waybill_id IN
+        <foreach collection="waybillIds" item="item" open="(" close=")" separator=",">
+            #{item}
+        </foreach>
+          AND fuel_type = 2
+          AND audit_status = 2
+        GROUP BY waybill_id
+    </select>
+
+    <!-- ETC 支出汇总（按运单，仅审核通过） -->
+    <select id="sumEtcByWaybillIds" resultType="com.zeroone.star.project.vo.j8.transitcost.WeeklyCostDetailVO">
+        SELECT
+            waybill_id        AS waybillId,
+            SUM(amount)       AS etcAmount
+        FROM t_car_cost_etc_pay
+        WHERE waybill_id IN
+        <foreach collection="waybillIds" item="item" open="(" close=")" separator=",">
+            #{item}
+        </foreach>
+          AND audit_status = 2
+        GROUP BY waybill_id
+    </select>
+
+    <!-- 尿素支出汇总（按运单，仅审核通过） -->
+    <select id="sumUreaByWaybillIds" resultType="com.zeroone.star.project.vo.j8.transitcost.WeeklyCostDetailVO">
+        SELECT
+            waybill_id        AS waybillId,
+            SUM(amount)       AS ureaAmount
+        FROM t_car_cost_urea_pay
+        WHERE waybill_id IN
+        <foreach collection="waybillIds" item="item" open="(" close=")" separator=",">
+            #{item}
+        </foreach>
+          AND audit_status = 2
+        GROUP BY waybill_id
+    </select>
+
+    <!-- 维修记录行（金额 = 内容明细合计，按维修单分组） -->
+    <select id="selectRepairRows" resultType="com.zeroone.star.project.vo.j8.transitcost.WeeklyCostDetailVO">
+        SELECT
+            r.module_id                                AS vehicleId,
+            DATE_FORMAT(r.repair_date, '%Y-%m-%d')     AS costDate,
+            SUM(rc.repair_amount)                      AS repairAmount
+        FROM t_repair r
+        LEFT JOIN t_repair_content rc ON rc.repair_id = r.repair_id
+        WHERE r.module_id IN
+        <foreach collection="vehicleIds" item="item" open="(" close=")" separator=",">
+            #{item}
+        </foreach>
+          AND r.deleted_flag = 0
+          AND r.repair_date &gt;= #{startDate}
+          AND r.repair_date &lt;= #{endDate}
+        GROUP BY r.repair_id, r.module_id, r.repair_date
+    </select>
+
+    <!-- 保养记录行（金额 = 内容明细合计，按保养单分组） -->
+    <select id="selectMaintenanceRows" resultType="com.zeroone.star.project.vo.j8.transitcost.WeeklyCostDetailVO">
+        SELECT
+            m.vehicle_id                                  AS vehicleId,
+            DATE_FORMAT(m.maintenance_date, '%Y-%m-%d')   AS costDate,
+            SUM(mc.maintenance_amount)                    AS maintenanceAmount
+        FROM t_maintenance m
+        LEFT JOIN t_maintenance_content mc ON mc.maintenance_id = m.maintenance_id
+        WHERE m.vehicle_id IN
+        <foreach collection="vehicleIds" item="item" open="(" close=")" separator=",">
+            #{item}
+        </foreach>
+          AND m.maintenance_date &gt;= #{startDate}
+          AND m.maintenance_date &lt;= #{endDate}
+        GROUP BY m.maintenance_id, m.vehicle_id, m.maintenance_date
+    </select>
+
+    <!-- 保险记录行（金额 = 保单费用） -->
+    <select id="selectInsuranceRows" resultType="com.zeroone.star.project.vo.j8.transitcost.WeeklyCostDetailVO">
+        SELECT
+            i.module_id                                 AS vehicleId,
+            DATE_FORMAT(i.create_time, '%Y-%m-%d')      AS costDate,
+            i.policy_insurance_amount                   AS insuranceAmount
+        FROM t_insurance i
+        WHERE i.module_id IN
+        <foreach collection="vehicleIds" item="item" open="(" close=")" separator=",">
+            #{item}
+        </foreach>
+          AND i.create_time &gt;= #{startDate}
+          AND i.create_time &lt;= CONCAT(#{endDate}, ' 23:59:59')
+    </select>
+
+    <!-- 审车记录行 -->
+    <select id="selectReviewRows" resultType="com.zeroone.star.project.vo.j8.transitcost.WeeklyCostDetailVO">
+        SELECT
+            rv.vehicle_id                               AS vehicleId,
+            DATE_FORMAT(rv.review_date, '%Y-%m-%d')     AS costDate,
+            rv.review_amount                            AS reviewAmount
+        FROM t_review rv
+        WHERE rv.vehicle_id IN
+        <foreach collection="vehicleIds" item="item" open="(" close=")" separator=",">
+            #{item}
+        </foreach>
+          AND rv.deleted_flag = 0
+          AND rv.review_date &gt;= #{startDate}
+          AND rv.review_date &lt;= #{endDate}
+    </select>
+
+    <!-- ==================== 接口 A：周报按车辆聚合（中间载体 WeeklyCostDetailVO） ==================== -->
+
+    <!-- 自有车列表（vehicleId + 车牌号） -->
+    <select id="selectSelfVehicleList" resultType="com.zeroone.star.project.vo.j8.transitcost.WeeklyCostDetailVO">
+        SELECT
+            vehicle_id       AS vehicleId,
+            vehicle_number   AS vehicleNumber
+        FROM t_vehicle
+        WHERE business_mode = 0
+    </select>
+
+    <!-- 按车辆汇总里程/油耗/工资（basic_info 无 vehicle_id 列，车辆取自运单 w.vehicle_id） -->
+    <select id="sumBasicInfoByVehicle" resultType="com.zeroone.star.project.vo.j8.transitcost.WeeklyCostDetailVO">
+        SELECT
+            w.vehicle_id                                       AS vehicleId,
+            SUM(ccbi.high_speed_mileage)                       AS highSpeedMileage,
+            SUM(ccbi.low_speed_mileage)                        AS lowSpeedMileage,
+            SUM(ccbi.gps_mileage)                              AS totalMileage,
+            SUM(ccbi.oil_consumption)                          AS oilConsumption,
+            SUM(ccbi.salary_total)                             AS salaryAmount
+        FROM t_car_cost_basic_info ccbi
+        JOIN t_waybill w ON w.waybill_id = ccbi.waybill_id
+        WHERE w.vehicle_id IN
+        <foreach collection="vehicleIds" item="item" open="(" close=")" separator=",">
+            #{item}
+        </foreach>
+          AND DATE_FORMAT(w.business_date, '%Y-%m-%d') &gt;= #{startDate}
+          AND DATE_FORMAT(w.business_date, '%Y-%m-%d') &lt;= #{endDate}
+        GROUP BY w.vehicle_id
+    </select>
+
+    <!-- 按车辆汇总应收运费 -->
+    <select id="sumWaybillByVehicle" resultType="com.zeroone.star.project.vo.j8.transitcost.WeeklyCostDetailVO">
+        SELECT
+            w.vehicle_id                                       AS vehicleId,
+            SUM(w.receive_amount)                              AS receiveAmount
+        FROM t_waybill w
+        WHERE w.vehicle_id IN
+        <foreach collection="vehicleIds" item="item" open="(" close=")" separator=",">
+            #{item}
+        </foreach>
+          AND DATE_FORMAT(w.business_date, '%Y-%m-%d') &gt;= #{startDate}
+          AND DATE_FORMAT(w.business_date, '%Y-%m-%d') &lt;= #{endDate}
+        GROUP BY w.vehicle_id
+    </select>
+
+    <!-- 按车辆汇总现金支出（仅审核通过） -->
+    <select id="sumCashPayByVehicle" resultType="com.zeroone.star.project.vo.j8.transitcost.WeeklyCostDetailVO">
+        SELECT
+            cccp.vehicle_id                                    AS vehicleId,
+            SUM(cccp.amount)                                   AS cashAmount
+        FROM t_car_cost_cash_pay cccp
+        LEFT JOIN t_waybill w ON w.waybill_id = cccp.waybill_id
+        WHERE cccp.vehicle_id IN
+        <foreach collection="vehicleIds" item="item" open="(" close=")" separator=",">
+            #{item}
+        </foreach>
+          AND DATE_FORMAT(w.business_date, '%Y-%m-%d') &gt;= #{startDate}
+          AND DATE_FORMAT(w.business_date, '%Y-%m-%d') &lt;= #{endDate}
+          AND cccp.audit_status = 2
+        GROUP BY cccp.vehicle_id
+    </select>
+
+    <!-- 按车辆汇总专卡油费（fuel_type = 1，仅审核通过） -->
+    <select id="sumSpecialOilByVehicle" resultType="com.zeroone.star.project.vo.j8.transitcost.WeeklyCostDetailVO">
+        SELECT
+            ccop.vehicle_id                                    AS vehicleId,
+            SUM(ccop.amount)                                   AS specialCardOilAmount
+        FROM t_car_cost_oil_pay ccop
+        LEFT JOIN t_waybill w ON w.waybill_id = ccop.waybill_id
+        WHERE ccop.vehicle_id IN
+        <foreach collection="vehicleIds" item="item" open="(" close=")" separator=",">
+            #{item}
+        </foreach>
+          AND DATE_FORMAT(w.business_date, '%Y-%m-%d') &gt;= #{startDate}
+          AND DATE_FORMAT(w.business_date, '%Y-%m-%d') &lt;= #{endDate}
+          AND ccop.fuel_type = 1
+          AND ccop.audit_status = 2
+        GROUP BY ccop.vehicle_id
+    </select>
+
+    <!-- 按车辆汇总普卡油费（fuel_type = 2，仅审核通过） -->
+    <select id="sumOrdinaryOilByVehicle" resultType="com.zeroone.star.project.vo.j8.transitcost.WeeklyCostDetailVO">
+        SELECT
+            ccop.vehicle_id                                    AS vehicleId,
+            SUM(ccop.amount)                                   AS ordinaryCardOilAmount
+        FROM t_car_cost_oil_pay ccop
+        LEFT JOIN t_waybill w ON w.waybill_id = ccop.waybill_id
+        WHERE ccop.vehicle_id IN
+        <foreach collection="vehicleIds" item="item" open="(" close=")" separator=",">
+            #{item}
+        </foreach>
+          AND DATE_FORMAT(w.business_date, '%Y-%m-%d') &gt;= #{startDate}
+          AND DATE_FORMAT(w.business_date, '%Y-%m-%d') &lt;= #{endDate}
+          AND ccop.fuel_type = 2
+          AND ccop.audit_status = 2
+        GROUP BY ccop.vehicle_id
+    </select>
+
+    <!-- 按车辆汇总ETC支出（仅审核通过） -->
+    <select id="sumEtcByVehicle" resultType="com.zeroone.star.project.vo.j8.transitcost.WeeklyCostDetailVO">
+        SELECT
+            ccep.vehicle_id                                    AS vehicleId,
+            SUM(ccep.amount)                                   AS etcAmount
+        FROM t_car_cost_etc_pay ccep
+        LEFT JOIN t_waybill w ON w.waybill_id = ccep.waybill_id
+        WHERE ccep.vehicle_id IN
+        <foreach collection="vehicleIds" item="item" open="(" close=")" separator=",">
+            #{item}
+        </foreach>
+          AND DATE_FORMAT(w.business_date, '%Y-%m-%d') &gt;= #{startDate}
+          AND DATE_FORMAT(w.business_date, '%Y-%m-%d') &lt;= #{endDate}
+          AND ccep.audit_status = 2
+        GROUP BY ccep.vehicle_id
+    </select>
+
+    <!-- 按车辆汇总尿素支出（仅审核通过） -->
+    <select id="sumUreaByVehicle" resultType="com.zeroone.star.project.vo.j8.transitcost.WeeklyCostDetailVO">
+        SELECT
+            ccup.vehicle_id                                    AS vehicleId,
+            SUM(ccup.amount)                                   AS ureaAmount
+        FROM t_car_cost_urea_pay ccup
+        LEFT JOIN t_waybill w ON w.waybill_id = ccup.waybill_id
+        WHERE ccup.vehicle_id IN
+        <foreach collection="vehicleIds" item="item" open="(" close=")" separator=",">
+            #{item}
+        </foreach>
+          AND DATE_FORMAT(w.business_date, '%Y-%m-%d') &gt;= #{startDate}
+          AND DATE_FORMAT(w.business_date, '%Y-%m-%d') &lt;= #{endDate}
+          AND ccup.audit_status = 2
+        GROUP BY ccup.vehicle_id
+    </select>
+
+    <!-- 按车辆汇总维修费用（内容明细合计） -->
+    <select id="sumRepairByVehicle" resultType="com.zeroone.star.project.vo.j8.transitcost.WeeklyCostDetailVO">
+        SELECT
+            r.module_id                                        AS vehicleId,
+            SUM(rc.repair_amount)                              AS repairAmount
+        FROM t_repair r
+        LEFT JOIN t_repair_content rc ON rc.repair_id = r.repair_id
+        WHERE r.module_id IN
+        <foreach collection="vehicleIds" item="item" open="(" close=")" separator=",">
+            #{item}
+        </foreach>
+          AND r.deleted_flag = 0
+          AND r.repair_date &gt;= #{startDate}
+          AND r.repair_date &lt;= #{endDate}
+        GROUP BY r.module_id
+    </select>
+
+    <!-- 按车辆汇总保养费用（内容明细合计） -->
+    <select id="sumMaintenanceByVehicle" resultType="com.zeroone.star.project.vo.j8.transitcost.WeeklyCostDetailVO">
+        SELECT
+            m.vehicle_id                                       AS vehicleId,
+            SUM(mc.maintenance_amount)                         AS maintenanceAmount
+        FROM t_maintenance m
+        LEFT JOIN t_maintenance_content mc ON mc.maintenance_id = m.maintenance_id
+        WHERE m.vehicle_id IN
+        <foreach collection="vehicleIds" item="item" open="(" close=")" separator=",">
+            #{item}
+        </foreach>
+          AND m.maintenance_date &gt;= #{startDate}
+          AND m.maintenance_date &lt;= #{endDate}
+        GROUP BY m.vehicle_id
+    </select>
+
+    <!-- 按车辆汇总保险费用 -->
+    <select id="sumInsuranceByVehicle" resultType="com.zeroone.star.project.vo.j8.transitcost.WeeklyCostDetailVO">
+        SELECT
+            i.module_id                                        AS vehicleId,
+            SUM(i.policy_insurance_amount)                     AS insuranceAmount
+        FROM t_insurance i
+        WHERE i.module_id IN
+        <foreach collection="vehicleIds" item="item" open="(" close=")" separator=",">
+            #{item}
+        </foreach>
+          AND i.create_time &gt;= #{startDate}
+          AND i.create_time &lt;= CONCAT(#{endDate}, ' 23:59:59')
+        GROUP BY i.module_id
+    </select>
+
+    <!-- 按车辆汇总审车费用 -->
+    <select id="sumReviewByVehicle" resultType="com.zeroone.star.project.vo.j8.transitcost.WeeklyCostDetailVO">
+        SELECT
+            rv.vehicle_id                                      AS vehicleId,
+            SUM(rv.review_amount)                              AS reviewAmount
+        FROM t_review rv
+        WHERE rv.vehicle_id IN
+        <foreach collection="vehicleIds" item="item" open="(" close=")" separator=",">
+            #{item}
+        </foreach>
+          AND rv.deleted_flag = 0
+          AND rv.review_date &gt;= #{startDate}
+          AND rv.review_date &lt;= #{endDate}
+        GROUP BY rv.vehicle_id
+    </select>
+
+
+    <!-- ==================== 工资填报（七洛1037）==================== -->
+
+    <select id="selectSalaryPage" resultType="com.zeroone.star.j8.transitcost.bo.SalaryBO">
+        SELECT ccbi.basic_info_id,
+               ccbi.enterprise_id,
+               ccbi.waybill_id,
+               ccbi.high_speed_mileage,
+               ccbi.low_speed_mileage,
+               ccbi.gps_mileage,
+               ccbi.oil_consumption,
+               ccbi.commission_salary,
+               ccbi.basic_salary,
+               ccbi.allowance,
+               ccbi.attendance_days,
+               ccbi.salary_total,
+               ccbi.confirm_flag,
+               ccbi.create_time,
+               ccbi.update_time,
+               w.waybill_number,
+               w.container_number AS boxNum,
+               v.vehicle_number AS vehicle,
+               d.driver_name AS driver
+        FROM t_car_cost_basic_info ccbi
+                 LEFT JOIN t_waybill w ON w.waybill_id = ccbi.waybill_id
+                 LEFT JOIN t_vehicle v ON v.vehicle_id = w.vehicle_id
+                 LEFT JOIN t_driver d ON d.driver_id = w.driver_id
+        <where>
+            <!-- 企业隔离：登录企业恒定过滤，防止跨企业数据泄露（流程图缺陷①） -->
+            ccbi.enterprise_id = #{enterpriseId}
+            <if test="query.waybillNumber != null and query.waybillNumber != ''">
+                AND INSTR(w.waybill_number, #{query.waybillNumber})
+            </if>
+            <if test="query.boxNum != null and query.boxNum != ''">
+                AND INSTR(w.container_number, #{query.boxNum})
+            </if>
+            <if test="query.driver != null and query.driver != ''">
+                AND d.driver_name = #{query.driver}
+            </if>
+            <if test="query.vehicle != null and query.vehicle != ''">
+                AND v.vehicle_number = #{query.vehicle}
+            </if>
+        </where>
+        ORDER BY ccbi.create_time DESC
+    </select>
+
+    <select id="selectWaybillForCheck" resultType="com.zeroone.star.j8.transitcost.bo.WaybillCheckBO">
+        SELECT w.waybill_id,
+               w.waybill_number,
+               w.enterprise_id,
+               w.waybill_status
+        FROM t_waybill w
+        WHERE w.waybill_number = #{waybillNumber}
+    </select>
+</mapper>

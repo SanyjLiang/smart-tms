@@ -1,0 +1,24 @@
+server:
+  port: ${sp.j9-transport}
+  servlet:
+    context-path: /j9-transport
+spring:
+  application:
+    name: ${sn.j9-transport}
+
+sn:
+  j9-transport: j9-transport
+sp:
+  j9-transport: 20011
+
+# 沿用项目既有OpenAPI 3.0契约，避免升级文档依赖后默认切换到3.1。
+springdoc:
+  api-docs:
+    version: OPENAPI_3_0
+
+# 工作流审批配置
+# 开发/测试环境可设为false跳过审批调用，生产环境必须为true
+workflow:
+  enabled: false  # 当前关闭审批，待审批系统就绪后改为true
+  cash-audit-code: "PAY_AUDIT"
+  oil-card-audit-code: "OIL_CARD_AUDIT"

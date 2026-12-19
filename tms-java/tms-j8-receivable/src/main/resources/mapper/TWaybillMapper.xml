@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zeroone.star.j8.receivable.mapper.TWaybillMapper">
+
+    <!-- 提交核算只用到这几列，禁止 select * -->
+    <sql id="submitColumns">
+        waybill_id, waybill_number, order_id, shipper_id, enterprise_id,
+        waybill_status, audit_status, submit_receive_flag, business_date, receive_amount
+    </sql>
+
+    <resultMap id="submitResultMap" type="com.zeroone.star.j8.receivable.entity.TWaybill">
+        <id column="waybill_id" property="waybillId"/>
+        <result column="waybill_number" property="waybillNumber"/>
+        <result column="order_id" property="orderId"/>
+        <result column="shipper_id" property="shipperId"/>
+        <result column="enterprise_id" property="enterpriseId"/>
+        <result column="waybill_status" property="waybillStatus"/>
+        <result column="audit_status" property="auditStatus"/>
+        <result column="submit_receive_flag" property="submitReceiveFlag"/>
+        <result column="business_date" property="businessDate"/>
+        <result column="receive_amount" property="receiveAmount"/>
+    </resultMap>
+
+    <!-- 按主键批量加载，命中主键索引；FOR UPDATE 锁行防止并发重复提交 -->
+    <select id="selectSubmitList" resultMap="submitResultMap">
+        SELECT
+        <include refid="submitColumns"/>
+        FROM t_waybill
+        WHERE waybill_id IN
+        <foreach collection="waybillIds" item="waybillId" open="(" separator="," close=")">
+            #{waybillId}
+        </foreach>
+        ORDER BY waybill_id
+        FOR UPDATE
+    </select>
+
+    <!-- 批量回写提交标记，只动未提交的运单，避免覆盖别人的结果；
+         businessDate 不为空时同步改写业务日期，用于把本批运单归到所选账期 -->
+    <update id="updateSubmitReceiveFlag">
+        UPDATE t_waybill
+        SET submit_receive_flag = #{submitReceiveFlag}
+        <if test="businessDate != null">
+            , business_date = #{businessDate}
+        </if>
+        WHERE submit_receive_flag = 0
+        AND waybill_id IN
+        <foreach collection="waybillIds" item="waybillId" open="(" separator="," close=")">
+            #{waybillId}
+        </foreach>
+    </update>
+
+    <!-- 导出：运单 + 货主名称，只取导出需要的列，全量不分页 -->
+    <select id="selectExportList"
+            resultType="com.zeroone.star.j8.receivable.excel.SubmitSettlementExcelRow">
+        SELECT
+        w.waybill_number AS waybillNumber,
+        w.order_id AS orderId,
+        s.consignor AS shipperName,
+        DATE_FORMAT(w.business_date, '%Y-%m-%d %H:%i:%s') AS businessDate,
+        w.receive_amount AS receiveAmount,
+        w.payable_amount AS payableAmount,
+        w.profit_amount AS profitAmount,
+        CASE w.waybill_status
+        WHEN 10 THEN '待接单'
+        WHEN 20 THEN '运输中'
+        WHEN 30 THEN '运输完成'
+        WHEN 50 THEN '作废'
+        ELSE CONCAT('未知(', w.waybill_status, ')')
+        END AS waybillStatusName,
+        CASE w.submit_receive_flag
+        WHEN 1 THEN '已提交'
+        ELSE '未提交'
+        END AS submitReceiveStatusName
+        FROM t_waybill w
+        LEFT JOIN t_shipper s ON s.shipper_id = w.shipper_id
+        <where>
+            <if test="query.waybillNumber != null and query.waybillNumber != ''">
+                AND w.waybill_number LIKE CONCAT(#{query.waybillNumber}, '%')
+            </if>
+            <if test="query.shipperId != null">
+                AND w.shipper_id = #{query.shipperId}
+            </if>
+            <if test="query.shipperName != null and query.shipperName != ''">
+                AND s.consignor LIKE CONCAT('%', #{query.shipperName}, '%')
+            </if>
+            <if test="query.submitReceiveFlag != null">
+                AND w.submit_receive_flag = #{query.submitReceiveFlag}
+            </if>
+            <if test="query.businessDateStart != null and query.businessDateStart != ''">
+                AND w.business_date &gt;= #{query.businessDateStart}
+            </if>
+            <if test="query.businessDateEnd != null and query.businessDateEnd != ''">
+                AND w.business_date &lt;= #{query.businessDateEnd}
+            </if>
+        </where>
+        ORDER BY w.business_date DESC, w.waybill_id DESC
+    </select>
+</mapper>

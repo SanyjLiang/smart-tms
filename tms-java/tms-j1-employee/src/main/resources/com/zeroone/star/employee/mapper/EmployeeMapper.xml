@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zeroone.star.employee.mapper.EmployeeMapper">
+
+    <resultMap id="BaseResultMap" type="com.zeroone.star.employee.entity.Employee">
+            <id property="employeeId" column="employee_id" />
+            <result property="loginName" column="login_name" />
+            <result property="loginPwd" column="login_pwd" />
+            <result property="actualName" column="actual_name" />
+            <result property="gender" column="gender" />
+            <result property="phone" column="phone" />
+            <result property="departmentId" column="department_id" />
+            <result property="enterpriseId" column="enterprise_id" />
+            <result property="dataScopeLevel" column="data_scope_level" />
+            <result property="lastEditPwdDate" column="last_edit_pwd_date" />
+            <result property="disabledFlag" column="disabled_flag" />
+            <result property="leaveFlag" column="leave_flag" />
+            <result property="deletedFlag" column="deleted_flag" />
+            <result property="administratorFlag" column="administrator_flag" />
+            <result property="remark" column="remark" />
+            <result property="updateTime" column="update_time" />
+            <result property="createTime" column="create_time" />
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        employee_id,login_name,login_pwd,actual_name,gender,phone,
+        department_id,enterprise_id,data_scope_level,last_edit_pwd_date,disabled_flag,
+        leave_flag,deleted_flag,administrator_flag,remark,update_time,
+        create_time
+    </sql>
+</mapper>

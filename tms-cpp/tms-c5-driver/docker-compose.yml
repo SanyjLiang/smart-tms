@@ -1,0 +1,23 @@
+﻿services:
+  tms-c5-driver:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    pull_policy: build
+    # 调整成你的镜像名称
+    image: tms-c5-driver:latest
+    # 调整成你的容器名称
+    container_name: tms-c5-driver
+    # 开启自动重启
+    restart: always
+    # 环境变量（覆盖默认值）
+    environment:
+      - NA=101.37.210.74:8848
+      - NU=tms_nacos
+      - NP=tms_nacos_password
+      - NS=tms-test
+      - IP=47.111.2.131
+      - SN=tms-c5-dirver
+    # 端口映射
+    ports:
+      - "8090:8090"

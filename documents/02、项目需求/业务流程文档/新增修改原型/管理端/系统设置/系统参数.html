@@ -1,0 +1,1004 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>零壹TMS · 系统参数管理</title>
+    <link rel="stylesheet" href="css/common.css">
+    <style>
+        .content-area {
+            flex: 1;
+            padding: 16px;
+            overflow-y: auto;
+        }
+
+        /* 筛选 */
+        .filter-card {
+            background: #fff;
+            border-radius: 8px;
+            padding: 16px 20px;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .filter-label {
+            font-size: 14px;
+            color: #1f2329;
+            font-weight: 500;
+        }
+
+        .filter-input {
+            padding: 6px 12px;
+            border: 1px solid #d9d9d9;
+            border-radius: 4px;
+            font-size: 13px;
+            width: 200px;
+            color: #1f2329;
+            outline: none;
+            transition: border-color 0.15s;
+        }
+
+        .filter-input:focus {
+            border-color: #1a68e8;
+        }
+
+        .btn-search {
+            background: #1a68e8;
+            color: #fff;
+            border: none;
+            padding: 6px 18px;
+            border-radius: 4px;
+            font-size: 13px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            transition: background 0.15s;
+        }
+
+        .btn-search:hover {
+            background: #1557c0;
+        }
+
+        .btn-reset {
+            background: #fff;
+            color: #4e5969;
+            border: 1px solid #d9d9d9;
+            padding: 6px 18px;
+            border-radius: 4px;
+            font-size: 13px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            transition: all 0.15s;
+        }
+
+        .btn-reset:hover {
+            border-color: #1a68e8;
+            color: #1a68e8;
+        }
+
+        /* 表格卡片 */
+        .table-card {
+            background: #fff;
+            border-radius: 8px;
+            padding: 16px 20px 20px;
+        }
+
+        .table-toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+        }
+
+        .btn-add {
+            background: #1a68e8;
+            color: #fff;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            transition: background 0.15s;
+        }
+
+        .btn-add:hover {
+            background: #1557c0;
+        }
+
+        .data-table-wrapper {
+            overflow-x: auto;
+            border-radius: 4px;
+            border: 1px solid #e8eaec;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 1100px;
+            font-size: 13px;
+        }
+
+        .data-table thead th {
+            background: #f7f8fa;
+            color: #4e5969;
+            font-weight: 500;
+            text-align: left;
+            padding: 12px 16px;
+            border-bottom: 1px solid #e8eaec;
+            white-space: nowrap;
+        }
+
+        .data-table tbody td {
+            padding: 14px 16px;
+            border-bottom: 1px solid #f0f2f5;
+            color: #1f2329;
+            vertical-align: middle;
+        }
+
+        .data-table tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        .data-table tbody tr:hover {
+            background: #f7f9fc;
+        }
+
+        .cell-key {
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+            font-size: 12.5px;
+            color: #4e5969;
+            background: #f7f8fa;
+            padding: 2px 8px;
+            border-radius: 3px;
+            display: inline-block;
+            max-width: 260px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            vertical-align: middle;
+        }
+
+        .cell-value {
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+            font-size: 12.5px;
+            color: #1f2329;
+            max-width: 300px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            display: block;
+        }
+
+        .cell-remark {
+            color: #86909c;
+            font-size: 12px;
+            max-width: 200px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            display: block;
+        }
+
+        .action-buttons {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            white-space: nowrap;
+        }
+
+        .action-btn {
+            background: transparent;
+            border: none;
+            font-size: 13px;
+            color: #1a68e8;
+            cursor: pointer;
+            padding: 0;
+            transition: color 0.15s;
+        }
+
+        .action-btn:hover {
+            color: #1557c0;
+        }
+
+        .action-btn.danger {
+            color: #f53f3f;
+        }
+
+        .action-btn.danger:hover {
+            color: #cb2634;
+        }
+
+        /* 分页 */
+        .pagination {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 8px;
+            margin-top: 16px;
+            font-size: 13px;
+            color: #4e5969;
+        }
+
+        .pagination .page-btn {
+            min-width: 28px;
+            height: 28px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid #d9d9d9;
+            border-radius: 4px;
+            background: #fff;
+            cursor: pointer;
+            font-size: 13px;
+            color: #4e5969;
+            transition: all 0.15s;
+        }
+
+        .pagination .page-btn:hover {
+            border-color: #1a68e8;
+            color: #1a68e8;
+        }
+
+        .pagination .page-btn.active {
+            background: #1a68e8;
+            border-color: #1a68e8;
+            color: #fff;
+        }
+
+        .pagination .page-btn:disabled {
+            cursor: not-allowed;
+            opacity: 0.5;
+            background: #f7f8fa;
+        }
+
+        .pagination .page-btn:disabled:hover {
+            border-color: #d9d9d9;
+            color: #4e5969;
+        }
+
+        .pagination .page-size {
+            padding: 4px 8px;
+            border: 1px solid #d9d9d9;
+            border-radius: 4px;
+            background: #fff;
+            font-size: 13px;
+            cursor: pointer;
+        }
+
+        /* ========== 弹窗（通用） ========== */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.45);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            padding: 24px;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.2s ease, visibility 0.2s;
+        }
+
+        .modal-overlay.show {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal-card {
+            width: 100%;
+            max-width: 720px;
+            background: #ffffff;
+            border-radius: 8px;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.15);
+            max-height: 90vh;
+            overflow-y: auto;
+            transform: scale(0.96) translateY(10px);
+            transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .modal-overlay.show .modal-card {
+            transform: scale(1) translateY(0);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 24px;
+            border-bottom: 1px solid #e8eaec;
+        }
+
+        .modal-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #1f2329;
+        }
+
+        .modal-close {
+            width: 28px;
+            height: 28px;
+            background: transparent;
+            border: none;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #86909c;
+            font-size: 18px;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .modal-close:hover {
+            background: #f2f3f5;
+            color: #4e5969;
+        }
+
+        .modal-body {
+            padding: 24px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 18px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .form-label {
+            font-size: 13px;
+            font-weight: 500;
+            color: #1f2329;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .required-star {
+            color: #f53f3f;
+            font-size: 14px;
+            line-height: 1;
+        }
+
+        .form-input, .form-textarea {
+            padding: 8px 12px;
+            border: 1px solid #d9d9d9;
+            border-radius: 4px;
+            font-size: 13px;
+            background: #ffffff;
+            color: #1f2329;
+            outline: none;
+            width: 100%;
+            transition: border-color 0.15s, box-shadow 0.15s;
+        }
+
+        .form-textarea {
+            resize: vertical;
+            min-height: 80px;
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+            line-height: 1.5;
+        }
+
+        .form-input:focus, .form-textarea:focus {
+            border-color: #1a68e8;
+            box-shadow: 0 0 0 2px rgba(26, 104, 232, 0.1);
+        }
+
+        .form-input::placeholder, .form-textarea::placeholder {
+            color: #c9cdd4;
+        }
+
+        .form-input.error, .form-textarea.error {
+            border-color: #f53f3f;
+            box-shadow: 0 0 0 2px rgba(245, 63, 63, 0.1);
+        }
+
+        .form-input[readonly] {
+            background: #f7f8fa;
+            color: #86909c;
+            cursor: not-allowed;
+        }
+
+        .field-hint {
+            font-size: 12px;
+            color: #86909c;
+            margin-top: 2px;
+        }
+
+        .modal-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            padding: 14px 24px;
+            border-top: 1px solid #e8eaec;
+            background: #fafbfc;
+            border-radius: 0 0 8px 8px;
+        }
+
+        .btn-outline {
+            background: #ffffff;
+            border: 1px solid #d9d9d9;
+            color: #4e5969;
+            padding: 7px 18px;
+            border-radius: 4px;
+            font-weight: 500;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .btn-outline:hover {
+            border-color: #1a68e8;
+            color: #1a68e8;
+        }
+
+        .btn-solid {
+            background: #1a68e8;
+            border: none;
+            color: white;
+            padding: 7px 22px;
+            border-radius: 4px;
+            font-weight: 500;
+            font-size: 13px;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+
+        .btn-solid:hover {
+            background: #1557c0;
+        }
+
+        /* ===== 删除确认弹窗 ===== */
+        .confirm-modal {
+            width: 100%;
+            max-width: 420px;
+            background: #ffffff;
+            border-radius: 8px;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.15);
+            transform: scale(0.96) translateY(10px);
+            transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+            overflow: hidden;
+        }
+
+        .modal-overlay.show .confirm-modal {
+            transform: scale(1) translateY(0);
+        }
+
+        .confirm-body {
+            padding: 28px 28px 20px;
+            display: flex;
+            gap: 16px;
+            align-items: flex-start;
+        }
+
+        .confirm-icon {
+            width: 44px;
+            height: 44px;
+            flex-shrink: 0;
+            border-radius: 50%;
+            background: #fff1f0;
+            color: #f53f3f;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+        }
+
+        .confirm-content {
+            flex: 1;
+            padding-top: 2px;
+        }
+
+        .confirm-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #1f2329;
+            margin-bottom: 8px;
+        }
+
+        .confirm-message {
+            font-size: 13px;
+            color: #4e5969;
+            line-height: 1.6;
+            word-break: break-all;
+        }
+
+        .confirm-message strong {
+            color: #1f2329;
+            font-weight: 600;
+        }
+
+        .confirm-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            padding: 12px 28px 20px;
+        }
+
+        .btn-danger {
+            background: #f53f3f;
+            border: none;
+            color: white;
+            padding: 7px 22px;
+            border-radius: 4px;
+            font-weight: 500;
+            font-size: 13px;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+
+        .btn-danger:hover {
+            background: #cb2634;
+        }
+    </style>
+</head>
+<body>
+    <aside class="sidebar"></aside>
+
+    <div class="main-wrapper">
+        <header class="top-header"></header>
+
+        <div class="content-area">
+            <div class="filter-card">
+                <span class="filter-label">参数名称：</span>
+                <input type="text" class="filter-input" id="filterName" placeholder="请输入参数名称">
+                <span class="filter-label">参数键：</span>
+                <input type="text" class="filter-input" id="filterKey" placeholder="请输入参数键" style="width: 200px;">
+                <button class="btn-search" id="btnSearch">🔍 查询</button>
+                <button class="btn-reset" id="btnReset">↻ 重置</button>
+            </div>
+
+            <div class="table-card">
+                <div class="table-toolbar">
+                    <button class="btn-add" id="btnAddConfig">+ 新增参数</button>
+                </div>
+
+                <div class="data-table-wrapper">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 180px;">参数名称</th>
+                                <th style="width: 240px;">参数键</th>
+                                <th style="width: 300px;">参数值</th>
+                                <th style="width: 200px;">备注</th>
+                                <th style="width: 120px;">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="configTableBody"></tbody>
+                    </table>
+                </div>
+
+                <div class="pagination">
+                    <span>共 <strong id="totalCount">0</strong> 条</span>
+                    <button class="page-btn" id="prevBtn">‹</button>
+                    <span id="pageNumbers" style="display:flex; gap:6px;"></span>
+                    <button class="page-btn" id="nextBtn">›</button>
+                    <select class="page-size" id="pageSizeSelect">
+                        <option value="15">15 条/页</option>
+                        <option value="30">30 条/页</option>
+                        <option value="50">50 条/页</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== 新增/编辑弹窗 ========== -->
+    <div class="modal-overlay" id="configModal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <div class="modal-title" id="modalTitle">新增参数</div>
+                <button class="modal-close" id="btnCloseModal">✕</button>
+            </div>
+
+            <div class="modal-body">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <div class="form-label"><span class="required-star">*</span> 参数名称</div>
+                        <input class="form-input" id="fieldName" type="text" placeholder="请输入参数名称（中文描述）" maxlength="100">
+                    </div>
+
+                    <div class="form-group">
+                        <div class="form-label"><span class="required-star">*</span> 参数键</div>
+                        <input class="form-input" id="fieldKey" type="text" placeholder="请输入参数键（唯一标识，英文字母/下划线）" maxlength="100">
+                        <div class="field-hint" id="keyHint">保存后参数键不可修改</div>
+                    </div>
+
+                    <div class="form-group">
+                        <div class="form-label"><span class="required-star">*</span> 参数值</div>
+                        <textarea class="form-textarea" id="fieldValue" placeholder="请输入参数值，支持 JSON 或普通文本"></textarea>
+                        <div class="field-hint">复杂配置可填写 JSON 格式，如：{"auditSwitch": false}</div>
+                    </div>
+
+                    <div class="form-group">
+                        <div class="form-label">备注</div>
+                        <input class="form-input" id="fieldRemark" type="text" placeholder="请输入备注信息（可选）" maxlength="200">
+                    </div>
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button class="btn-outline" id="btnCancel">取消</button>
+                <button class="btn-solid" id="btnSave">确认保存</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== 删除确认弹窗 ========== -->
+    <div class="modal-overlay" id="deleteConfirmModal">
+        <div class="confirm-modal">
+            <div class="confirm-body">
+                <div class="confirm-icon">!</div>
+                <div class="confirm-content">
+                    <div class="confirm-title">确认删除</div>
+                    <div class="confirm-message" id="deleteConfirmMessage">
+                        确定要删除该参数吗？删除后不可恢复。
+                    </div>
+                </div>
+            </div>
+            <div class="confirm-actions">
+                <button class="btn-outline" id="btnDeleteCancel">取消</button>
+                <button class="btn-danger" id="btnDeleteConfirm">确认删除</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script src="../js/common.js"></script>
+    <script>
+        // ========== 数据 ==========
+        let configData = [
+            { configId: 1,  configName: '万能密码',                 configKey: 'super_password',                configValue: '789321',                                    remark: '789321' },
+            { configId: 2,  configName: '本地上传url前缀',           configKey: 'local_upload_url_prefix',       configValue: 'http://localhost/file/',                    remark: null },
+            { configId: 3,  configName: '证件到期-提醒时间设置',      configKey: 'expired_certificate_expi',      configValue: '{"typeList":[{"days":1,"ty...',             remark: '更新人：管理员' },
+            { configId: 4,  configName: '销售角色编码',              configKey: 'sales_role_code',               configValue: 'sales_role',                                remark: null },
+            { configId: 5,  configName: '客服角色编码',              configKey: 'customer_service_role_c',       configValue: 'customer_role',                             remark: null },
+            { configId: 6,  configName: '调度角色编码',              configKey: 'schedule_role_code',            configValue: 'schedule_role',                             remark: null },
+            { configId: 7,  configName: '司机端默认用户名',          configKey: 'default_driver_name',           configValue: 'TMS',                                       remark: null },
+            { configId: 8,  configName: '隐私协议',                  configKey: 'privacy_agreement',             configValue: '隐私协议',                                   remark: null },
+            { configId: 9,  configName: '用户协议',                  configKey: 'user_agreement',                configValue: '用户协议',                                   remark: null },
+            { configId: 10, configName: '客服电话',                  configKey: 'customer_service_telepl',       configValue: '0375-7777777',                              remark: null },
+            { configId: 11, configName: 'IOS审核配置',               configKey: 'iso_audit_config',              configValue: '{"auditSwitch": false,"ve...',              remark: null },
+            { configId: 12, configName: '安卓审核配置',              configKey: 'android_audit_flag',            configValue: '{"auditSwitch": false,"ve...',              remark: null },
+            { configId: 13, configName: '自有车维修费用分类ID',      configKey: 'car_cost_maintenance_c',        configValue: '14',                                        remark: null },
+            { configId: 14, configName: '自有车其他费用分类ID',      configKey: 'car_cost_other_category',       configValue: '1',                                         remark: null },
+            { configId: 15, configName: '自有车尿素费用分类ID',      configKey: 'car_cost_urea_category',        configValue: '12',                                        remark: null },
+            { configId: 16, configName: 'APP端是否展示订单',         configKey: 'app_show_order',                configValue: 'true',                                      remark: null },
+            { configId: 17, configName: 'APP端是否显示运单',         configKey: 'app_show_waybill',              configValue: 'true',                                      remark: null },
+            { configId: 18, configName: '强制修改密码标识',          configKey: 'force_edit_pwd_flag',           configValue: 'true',                                      remark: '强制修改：true不强制修改' },
+            { configId: 19, configName: '强制修改密码天数',          configKey: 'force_edit_pwd_days',           configValue: '7',                                         remark: null },
+            { configId: 20, configName: '财务角色编码',              configKey: 'finance_role_code',             configValue: 'finance_role',                              remark: null },
+            { configId: 21, configName: '统计角色编码',              configKey: 'summary_role_code',             configValue: 'summary_role',                              remark: null },
+            { configId: 22, configName: '人事角色编码',              configKey: 'hr_role_code',                  configValue: 'hr_role',                                   remark: null },
+            { configId: 23, configName: '禁运物品说明',              configKey: 'embargo_statement',             configValue: '<div class="detCont">',                     remark: null }
+        ];
+
+        let nextConfigId = 24;
+        let editingConfigId = null;
+        let deletingConfigId = null;   // ⭐ 待删除的参数ID
+        let currentPage = 1;
+        let pageSize = 15;
+
+        // ========== DOM ==========
+        const tbody = document.getElementById('configTableBody');
+        const totalCountEl = document.getElementById('totalCount');
+        const pageNumbers = document.getElementById('pageNumbers');
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const pageSizeSelect = document.getElementById('pageSizeSelect');
+        const modal = document.getElementById('configModal');
+        const modalTitle = document.getElementById('modalTitle');
+        const btnAddConfig = document.getElementById('btnAddConfig');
+        const btnCloseModal = document.getElementById('btnCloseModal');
+        const btnCancel = document.getElementById('btnCancel');
+        const btnSave = document.getElementById('btnSave');
+        const toast = document.getElementById('toast');
+
+        const fieldName = document.getElementById('fieldName');
+        const fieldKey = document.getElementById('fieldKey');
+        const fieldValue = document.getElementById('fieldValue');
+        const fieldRemark = document.getElementById('fieldRemark');
+        const keyHint = document.getElementById('keyHint');
+
+        const filterName = document.getElementById('filterName');
+        const filterKey = document.getElementById('filterKey');
+        const btnSearch = document.getElementById('btnSearch');
+        const btnReset = document.getElementById('btnReset');
+
+        // ⭐ 删除弹窗 DOM
+        const deleteConfirmModal = document.getElementById('deleteConfirmModal');
+        const deleteConfirmMessage = document.getElementById('deleteConfirmMessage');
+        const btnDeleteCancel = document.getElementById('btnDeleteCancel');
+        const btnDeleteConfirm = document.getElementById('btnDeleteConfirm');
+
+        // ========== 工具 ==========
+        function escapeHtml(str) {
+            if (str === null || str === undefined) return '';
+            return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        function showToast(msg, type = 'success') {
+            toast.textContent = (type === 'success' ? '✓ ' : '✕ ') + msg;
+            toast.className = 'toast show ' + type;
+            clearTimeout(toast._timer);
+            toast._timer = setTimeout(() => { toast.className = 'toast'; }, 2000);
+        }
+
+        // ========== 数据过滤 ==========
+        function getFilteredList() {
+            const nameKw = filterName.value.trim().toLowerCase();
+            const keyKw = filterKey.value.trim().toLowerCase();
+            return configData.filter(item => {
+                if (nameKw && !item.configName.toLowerCase().includes(nameKw)) return false;
+                if (keyKw && !item.configKey.toLowerCase().includes(keyKw)) return false;
+                return true;
+            });
+        }
+
+        // ========== 分页渲染 ==========
+        function renderPagination(total, totalPages) {
+            totalCountEl.textContent = total;
+            prevBtn.disabled = currentPage <= 1;
+            nextBtn.disabled = currentPage >= totalPages;
+
+            const pages = [];
+            const maxVisible = 5;
+            let startPage = Math.max(1, currentPage - Math.floor(maxVisible / 2));
+            let endPage = Math.min(totalPages, startPage + maxVisible - 1);
+            if (endPage - startPage + 1 < maxVisible) startPage = Math.max(1, endPage - maxVisible + 1);
+
+            if (startPage > 1) { pages.push(1); if (startPage > 2) pages.push('...'); }
+            for (let i = startPage; i <= endPage; i++) pages.push(i);
+            if (endPage < totalPages) { if (endPage < totalPages - 1) pages.push('...'); pages.push(totalPages); }
+
+            pageNumbers.innerHTML = pages.map(p => {
+                if (p === '...') return `<span style="color:#c9cdd4; padding:0 4px; font-size:13px;">···</span>`;
+                const active = p === currentPage ? 'active' : '';
+                return `<button class="page-btn ${active}" data-page="${p}">${p}</button>`;
+            }).join('');
+        }
+
+        // ========== 渲染表格 ==========
+        function renderTable() {
+            const filtered = getFilteredList();
+            const total = filtered.length;
+            const totalPages = Math.max(1, Math.ceil(total / pageSize));
+            if (currentPage > totalPages) currentPage = totalPages;
+            if (currentPage < 1) currentPage = 1;
+            const start = (currentPage - 1) * pageSize;
+            const pageData = filtered.slice(start, start + pageSize);
+
+            tbody.innerHTML = '';
+            if (total === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding: 40px; color:#86909c;">暂无匹配的系统参数</td></tr>`;
+            } else {
+                pageData.forEach(item => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td>${escapeHtml(item.configName)}</td>
+                        <td><span class="cell-key" title="${escapeHtml(item.configKey)}">${escapeHtml(item.configKey)}</span></td>
+                        <td><span class="cell-value" title="${escapeHtml(item.configValue)}">${escapeHtml(item.configValue)}</span></td>
+                        <td><span class="cell-remark" title="${escapeHtml(item.remark || '')}">${escapeHtml(item.remark || '—')}</span></td>
+                        <td>
+                            <div class="action-buttons">
+                                <button class="action-btn" data-action="edit" data-id="${item.configId}">编辑</button>
+                                <button class="action-btn danger" data-action="delete" data-id="${item.configId}">删除</button>
+                            </div>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            }
+            renderPagination(total, totalPages);
+        }
+
+        // ========== 新增/编辑弹窗 ==========
+        function openModal(mode, configId) {
+            editingConfigId = null;
+            fieldName.value = '';
+            fieldName.classList.remove('error');
+            fieldKey.value = '';
+            fieldKey.classList.remove('error');
+            fieldKey.removeAttribute('readonly');
+            keyHint.textContent = '保存后参数键不可修改';
+            fieldValue.value = '';
+            fieldValue.classList.remove('error');
+            fieldRemark.value = '';
+
+            if (mode === 'edit' && configId) {
+                const item = configData.find(c => c.configId === configId);
+                if (!item) return;
+                editingConfigId = configId;
+                modalTitle.textContent = '编辑参数';
+                fieldName.value = item.configName;
+                fieldKey.value = item.configKey;
+                fieldKey.setAttribute('readonly', 'readonly');
+                keyHint.textContent = '参数键为唯一标识，编辑时不可修改';
+                fieldValue.value = item.configValue;
+                fieldRemark.value = item.remark || '';
+            } else {
+                modalTitle.textContent = '新增参数';
+            }
+
+            modal.classList.add('show');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeModal() {
+            modal.classList.remove('show');
+            document.body.style.overflow = '';
+        }
+
+        // ⭐ 打开删除确认弹窗
+        function openDeleteConfirm(configId) {
+            const item = configData.find(c => c.configId === configId);
+            if (!item) return;
+            deletingConfigId = configId;
+
+            // 显示参数名称和参数键，让用户清楚将要删除的内容
+            deleteConfirmMessage.innerHTML = `
+                确定要删除参数 <strong>「${escapeHtml(item.configName)}」</strong> 吗？<br>
+                <span style="color:#86909c;font-size:12px;">参数键：${escapeHtml(item.configKey)}</span><br>
+                <span style="color:#f53f3f;font-size:12px;">删除后不可恢复，请谨慎操作。</span>
+            `;
+            deleteConfirmModal.classList.add('show');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeDeleteConfirm() {
+            deleteConfirmModal.classList.remove('show');
+            document.body.style.overflow = '';
+            deletingConfigId = null;
+        }
+
+        // ========== 保存 ==========
+        function saveConfig() {
+            const configName = fieldName.value.trim();
+            const configKey = fieldKey.value.trim();
+            const configValue = fieldValue.value.trim();
+            const remark = fieldRemark.value.trim();
+
+            let hasError = false;
+            if (!configName) { fieldName.classList.add('error'); hasError = true; } else { fieldName.classList.remove('error'); }
+            if (!configKey) { fieldKey.classList.add('error'); hasError = true; } else { fieldKey.classList.remove('error'); }
+            if (!configValue) { fieldValue.classList.add('error'); hasError = true; } else { fieldValue.classList.remove('error'); }
+
+            if (hasError) {
+                showToast('请填写所有必填项', 'error');
+                return;
+            }
+
+            if (editingConfigId === null) {
+                const exists = configData.some(c => c.configKey === configKey);
+                if (exists) {
+                    fieldKey.classList.add('error');
+                    showToast('参数键已存在，请更换', 'error');
+                    return;
+                }
+            }
+
+            if (editingConfigId !== null) {
+                const idx = configData.findIndex(c => c.configId === editingConfigId);
+                if (idx > -1) {
+                    configData[idx] = {
+                        ...configData[idx],
+                        configName,
+                        configValue,
+                        remark: remark || null
+                    };
+                }
+                showToast('参数更新成功');
+            } else {
+                const newItem = {
+                    configId: nextConfigId++,
+                    configName,
+                    configKey,
+                    configValue,
+                    remark: remark || null
+                };
+                configData.push(newItem);
+                showToast('参数新增成功');
+            }
+
+            closeModal();
+            renderTable();
+        }
+
+        // ⭐ 执行删除
+        function executeDelete() {
+            if (deletingConfigId === null) return;
+            const idx = configData.findIndex(c => c.configId === deletingConfigId);
+            if (idx > -1) {
+                const deletedName = configData[idx].configName;
+                configData.splice(idx, 1);
+                showToast(`参数「${deletedName}」已删除`);
+            }
+            closeDeleteConfirm();
+            renderTable();
+        }
+
+        // ========== 事件 ==========
+        btnAddConfig.addEventListener('click', () => openModal('add'));
+        btnCloseModal.addEventListener('click', closeModal);
+        btnCancel.addEventListener('click', closeModal);
+        modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+        btnSave.addEventListener('click', saveConfig);
+
+        // ⭐ 删除弹窗事件
+        btnDeleteCancel.addEventListener('click', closeDeleteConfirm);
+        btnDeleteConfirm.addEventListener('click', executeDelete);
+        deleteConfirmModal.addEventListener('click', (e) => {
+            if (e.target === deleteConfirmModal) closeDeleteConfirm();
+        });
+
+        // ESC 关闭弹窗（优先关闭删除弹窗）
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                if (deleteConfirmModal.classList.contains('show')) { closeDeleteConfirm(); return; }
+                if (modal.classList.contains('show')) closeModal();
+            }
+        });
+
+        tbody.addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-action]');
+            if (!btn) return;
+            const action = btn.dataset.action;
+            const id = parseInt(btn.dataset.id, 10);
+            if (action === 'edit') openModal('edit', id);
+            else if (action === 'delete') openDeleteConfirm(id);   // ⭐ 改为打开确认弹窗
+        });
+
+        prevBtn.addEventListener('click', () => { if (currentPage > 1) { currentPage--; renderTable(); } });
+        nextBtn.addEventListener('click', () => {
+            const totalPages = Math.max(1, Math.ceil(getFilteredList().length / pageSize));
+            if (currentPage < totalPages) { currentPage++; renderTable(); }
+        });
+        pageNumbers.addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-page]');
+            if (!btn) return;
+            const p = parseInt(btn.dataset.page, 10);
+            if (!isNaN(p) && p !== currentPage) { currentPage = p; renderTable(); }
+        });
+        pageSizeSelect.addEventListener('change', () => {
+            pageSize = parseInt(pageSizeSelect.value, 10) || 15;
+            currentPage = 1;
+            renderTable();
+        });
+
+        btnSearch.addEventListener('click', () => { currentPage = 1; renderTable(); });
+        btnReset.addEventListener('click', () => {
+            filterName.value = '';
+            filterKey.value = '';
+            currentPage = 1;
+            renderTable();
+        });
+        filterName.addEventListener('keydown', (e) => { if (e.key === 'Enter') { currentPage = 1; renderTable(); } });
+        filterKey.addEventListener('keydown', (e) => { if (e.key === 'Enter') { currentPage = 1; renderTable(); } });
+
+        // 初始化
+        renderTable();
+    </script>
+    <script>
+        // 动态渲染统一侧边栏与顶部导航（菜单数据统一维护在根目录 js/common.js）
+        renderSidebar({ active: '系统设置/系统参数.html', depth: 1 });
+        renderTopbar({ module: '系统管理', page: '系统参数管理' });
+    </script>
+</body>
+</html>

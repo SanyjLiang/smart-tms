@@ -1,0 +1,2787 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>零壹TMS · 企业管理</title>
+    <link rel="stylesheet" href="css/common.css">
+    <style>
+        .content-area {
+            flex: 1;
+            padding: 16px;
+            overflow-y: auto;
+        }
+
+        .filter-card {
+            background: #fff;
+            border-radius: 8px;
+            padding: 16px 20px;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .filter-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .filter-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .filter-label {
+            font-size: 13px;
+            color: #4e5969;
+            font-weight: 500;
+            white-space: nowrap;
+        }
+
+        .filter-input {
+            padding: 7px 12px;
+            border: 1px solid #d9d9d9;
+            border-radius: 4px;
+            font-size: 13px;
+            outline: none;
+            color: #1f2329;
+            width: 200px;
+            transition: border-color 0.15s;
+        }
+
+        .filter-input:focus {
+            border-color: #1a68e8;
+        }
+
+        .filter-select {
+            padding: 7px 12px;
+            border: 1px solid #d9d9d9;
+            border-radius: 4px;
+            font-size: 13px;
+            outline: none;
+            color: #1f2329;
+            background: #fff;
+            cursor: pointer;
+            min-width: 130px;
+        }
+
+        .filter-select:focus {
+            border-color: #1a68e8;
+        }
+
+        .filter-right {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: #1a68e8;
+            color: #fff;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            transition: all 0.15s;
+            white-space: nowrap;
+        }
+
+        .btn-primary:hover {
+            background: #1557c0;
+        }
+
+        .btn-secondary {
+            background: #fff;
+            color: #4e5969;
+            border: 1px solid #d9d9d9;
+            padding: 8px 16px;
+            border-radius: 4px;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            transition: all 0.15s;
+            white-space: nowrap;
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            border-color: #1a68e8;
+            color: #1a68e8;
+        }
+
+        .table-card {
+            background: #fff;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .table-card-body {
+            overflow-x: auto;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 1200px;
+            font-size: 13px;
+        }
+
+        .data-table thead th {
+            background: #f7f8fa;
+            color: #4e5969;
+            font-weight: 500;
+            text-align: left;
+            padding: 12px 14px;
+            border-bottom: 1px solid #e8eaec;
+            white-space: nowrap;
+        }
+
+        .data-table tbody td {
+            padding: 12px 14px;
+            border-bottom: 1px solid #f0f2f5;
+            color: #1f2329;
+            vertical-align: middle;
+        }
+
+        .data-table tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        .data-table tbody tr:hover {
+            background: #f7f9fc;
+        }
+
+        .enterprise-cell {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+
+        .enterprise-logo {
+            width: 40px;
+            height: 40px;
+            border-radius: 8px;
+            background: #e8f3ff;
+            color: #1a68e8;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            font-weight: 600;
+            flex-shrink: 0;
+            overflow: hidden;
+        }
+
+        .enterprise-logo img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .enterprise-info {
+            min-width: 0;
+            flex: 1;
+        }
+
+        .enterprise-name {
+            font-weight: 500;
+            color: #1f2329;
+            font-size: 13.5px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            display: block;
+            cursor: pointer;
+            transition: color 0.15s;
+        }
+
+        .enterprise-name:hover {
+            color: #1a68e8;
+            text-decoration: underline;
+        }
+
+        .enterprise-short-name {
+            font-size: 11.5px;
+            color: #86909c;
+            background: #f7f8fa;
+            padding: 1px 6px;
+            border-radius: 3px;
+            display: inline-block;
+            margin-top: 3px;
+            font-family: 'SFMono-Regular', Consolas, monospace;
+        }
+
+        .cell-credit-code {
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+            font-size: 12px;
+            color: #4e5969;
+            background: #f7f8fa;
+            padding: 3px 8px;
+            border-radius: 3px;
+            display: inline-block;
+            max-width: 200px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            cursor: pointer;
+        }
+
+        .cell-credit-code:hover {
+            background: #e8f3ff;
+        }
+
+        .contact-cell {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .contact-avatar {
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            background: #e8f3ff;
+            color: #1a68e8;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            font-weight: 600;
+            flex-shrink: 0;
+        }
+
+        .contact-info {
+            min-width: 0;
+        }
+
+        .contact-name {
+            font-size: 12.5px;
+            color: #1f2329;
+            white-space: nowrap;
+        }
+
+        .contact-phone {
+            font-size: 11.5px;
+            color: #86909c;
+            font-family: 'SFMono-Regular', Consolas, monospace;
+            white-space: nowrap;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            font-size: 11.5px;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-weight: 500;
+            white-space: nowrap;
+        }
+
+        .badge-platform {
+            background: #e8f3ff;
+            color: #1a68e8;
+        }
+
+        .badge-disabled {
+            background: #fff1f0;
+            color: #f53f3f;
+        }
+
+        .badge-enabled {
+            background: #e8ffea;
+            color: #00b42a;
+        }
+
+        .badge-type-non-network {
+            background: #f2f3f5;
+            color: #4e5969;
+        }
+
+        .badge-type-network {
+            background: #e8f3ff;
+            color: #1a68e8;
+        }
+
+        .action-buttons {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            white-space: nowrap;
+        }
+
+        .action-btn {
+            background: transparent;
+            border: none;
+            font-size: 13px;
+            color: #1a68e8;
+            cursor: pointer;
+            padding: 4px 6px;
+            border-radius: 3px;
+            transition: all 0.15s;
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+        }
+
+        .action-btn:hover:not(:disabled) {
+            background: #e8f3ff;
+        }
+
+        .more-menu {
+            position: fixed;
+            background: #fff;
+            border: 1px solid #e8eaec;
+            border-radius: 4px;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+            min-width: 130px;
+            z-index: 9999;
+            padding: 4px 0;
+            display: none;
+        }
+
+        .more-menu.show {
+            display: block;
+            animation: dropdownIn 0.15s ease;
+        }
+
+        @keyframes dropdownIn {
+            from { opacity: 0; transform: translateY(-4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .more-menu-item {
+            padding: 7px 14px;
+            font-size: 13px;
+            color: #1f2329;
+            cursor: pointer;
+            transition: background 0.12s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            white-space: nowrap;
+        }
+
+        .more-menu-item:hover {
+            background: #f7f9fc;
+        }
+
+        .more-menu-item.danger {
+            color: #f53f3f;
+        }
+
+        .more-menu-item.danger:hover {
+            background: #fff1f0;
+        }
+
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 80px 20px;
+            color: #86909c;
+            text-align: center;
+        }
+
+        .empty-state .empty-icon {
+            font-size: 56px;
+            margin-bottom: 14px;
+            opacity: 0.4;
+        }
+
+        .empty-state .empty-text {
+            font-size: 14px;
+            margin-bottom: 4px;
+            color: #4e5969;
+        }
+
+        .empty-state .empty-hint {
+            font-size: 12px;
+            color: #c9cdd4;
+        }
+
+        .pagination {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 12px;
+            padding: 14px 20px;
+            border-top: 1px solid #f0f2f5;
+            font-size: 13px;
+            color: #4e5969;
+            flex-wrap: wrap;
+        }
+
+        .pagination-controls {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .page-nav-btn {
+            min-width: 30px;
+            height: 30px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid #d9d9d9;
+            border-radius: 4px;
+            background: #fff;
+            cursor: pointer;
+            font-size: 13px;
+            color: #4e5969;
+            padding: 0 8px;
+            transition: all 0.15s;
+            user-select: none;
+        }
+
+        .page-nav-btn:hover:not(:disabled):not(.disabled) {
+            border-color: #1a68e8;
+            color: #1a68e8;
+        }
+
+        .page-nav-btn:disabled,
+        .page-nav-btn.disabled {
+            color: #c9cdd4;
+            background: #f7f8fa;
+            cursor: not-allowed;
+        }
+
+        .page-nav-btn.active {
+            background: #1a68e8;
+            border-color: #1a68e8;
+            color: #fff;
+        }
+
+        .page-size-select {
+            height: 30px;
+            padding: 0 8px;
+            border: 1px solid #d9d9d9;
+            border-radius: 4px;
+            background: #fff;
+            font-size: 13px;
+            color: #4e5969;
+            cursor: pointer;
+            outline: none;
+        }
+
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.45);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            padding: 24px;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.2s ease, visibility 0.2s;
+        }
+
+        .modal-overlay.show {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal-card {
+            width: 100%;
+            max-width: 720px;
+            background: #ffffff;
+            border-radius: 8px;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.15);
+            max-height: 90vh;
+            overflow-y: auto;
+            transform: scale(0.96) translateY(10px);
+            transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .modal-overlay.show .modal-card {
+            transform: scale(1) translateY(0);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 24px;
+            border-bottom: 1px solid #e8eaec;
+            position: sticky;
+            top: 0;
+            background: #fff;
+            z-index: 10;
+            border-radius: 8px 8px 0 0;
+        }
+
+        .modal-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #1f2329;
+        }
+
+        .modal-close {
+            width: 28px;
+            height: 28px;
+            background: transparent;
+            border: none;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #86909c;
+            font-size: 18px;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .modal-close:hover {
+            background: #f2f3f5;
+            color: #4e5969;
+        }
+
+        .modal-body {
+            padding: 24px;
+        }
+
+        .form-section {
+            margin-bottom: 24px;
+        }
+
+        .form-section:last-child {
+            margin-bottom: 0;
+        }
+
+        .form-section-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: #1f2329;
+            padding-bottom: 10px;
+            margin-bottom: 16px;
+            border-bottom: 1px solid #f0f2f5;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .form-section-title::before {
+            content: "";
+            width: 3px;
+            height: 14px;
+            background: #1a68e8;
+            border-radius: 2px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px 20px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .form-group.full-width {
+            grid-column: 1 / -1;
+        }
+
+        .form-label {
+            font-size: 13px;
+            font-weight: 500;
+            color: #1f2329;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .required-star {
+            color: #f53f3f;
+            font-size: 14px;
+            line-height: 1;
+        }
+
+        .form-input, .form-select, .form-textarea {
+            padding: 8px 12px;
+            border: 1px solid #d9d9d9;
+            border-radius: 4px;
+            font-size: 13px;
+            background: #ffffff;
+            color: #1f2329;
+            outline: none;
+            width: 100%;
+            transition: border-color 0.15s, box-shadow 0.15s;
+            font-family: inherit;
+        }
+
+        .form-input:focus, .form-select:focus, .form-textarea:focus {
+            border-color: #1a68e8;
+            box-shadow: 0 0 0 2px rgba(26, 104, 232, 0.1);
+        }
+
+        .form-input::placeholder, .form-textarea::placeholder {
+            color: #c9cdd4;
+        }
+
+        .form-input.error, .form-select.error {
+            border-color: #f53f3f;
+            box-shadow: 0 0 0 2px rgba(245, 63, 63, 0.1);
+        }
+
+        .form-textarea {
+            resize: vertical;
+            min-height: 70px;
+            line-height: 1.5;
+        }
+
+        .form-input[readonly] {
+            background: #f7f8fa;
+            color: #86909c;
+            cursor: not-allowed;
+        }
+
+        .field-hint {
+            font-size: 12px;
+            color: #86909c;
+            margin-top: 2px;
+        }
+
+        .radio-group {
+            display: flex;
+            align-items: center;
+            gap: 24px;
+            padding-top: 4px;
+        }
+
+        .radio-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+            color: #1f2329;
+            cursor: pointer;
+        }
+
+        .radio-item input[type="radio"] {
+            width: 16px;
+            height: 16px;
+            accent-color: #1a68e8;
+            margin: 0;
+            cursor: pointer;
+        }
+
+        .logo-uploader {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo-preview {
+            width: 64px;
+            height: 64px;
+            border-radius: 8px;
+            background: #e8f3ff;
+            color: #1a68e8;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            font-weight: 600;
+            border: 1px dashed #d9d9d9;
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+
+        .logo-preview img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .logo-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .logo-upload-btn {
+            background: #f7f8fa;
+            border: 1px solid #d9d9d9;
+            color: #4e5969;
+            padding: 6px 12px;
+            border-radius: 4px;
+            font-size: 12.5px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            transition: all 0.15s;
+        }
+
+        .logo-upload-btn:hover {
+            border-color: #1a68e8;
+            color: #1a68e8;
+            background: #f2f7ff;
+        }
+
+        .logo-hint {
+            font-size: 11.5px;
+            color: #86909c;
+        }
+
+        /* ========== 城市级联选择器 ========== */
+        .city-cascader {
+            position: relative;
+            width: 100%;
+        }
+
+        .city-cascader-input {
+            display: flex;
+            align-items: center;
+            padding: 8px 12px;
+            border: 1px solid #d9d9d9;
+            border-radius: 4px;
+            background: #fff;
+            cursor: pointer;
+            transition: border-color 0.15s, box-shadow 0.15s;
+            min-height: 36px;
+            gap: 6px;
+        }
+
+        .city-cascader-input:hover {
+            border-color: #1a68e8;
+        }
+
+        .city-cascader-input.open {
+            border-color: #1a68e8;
+            box-shadow: 0 0 0 2px rgba(26, 104, 232, 0.1);
+        }
+
+        .city-cascader-input .cascader-value {
+            flex: 1;
+            min-width: 0;
+            font-size: 13px;
+            color: #1f2329;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            display: flex;
+            align-items: center;
+            gap: 2px;
+        }
+
+        .city-cascader-input .cascader-value .placeholder {
+            color: #c9cdd4;
+        }
+
+        .city-cascader-input .cascader-value .path-sep {
+            color: #c9cdd4;
+            margin: 0 2px;
+        }
+
+        .city-cascader-input .search-icon {
+            color: #86909c;
+            font-size: 14px;
+            flex-shrink: 0;
+        }
+
+        .city-cascader-input .cascader-clear {
+            color: #c9cdd4;
+            font-size: 14px;
+            cursor: pointer;
+            padding: 0 2px;
+            flex-shrink: 0;
+            display: none;
+        }
+
+        .city-cascader-input .cascader-clear:hover {
+            color: #f53f3f;
+        }
+
+        .city-cascader-input.has-value .cascader-clear {
+            display: inline-flex;
+        }
+
+        .city-cascader-panel {
+            position: absolute;
+            top: calc(100% + 4px);
+            left: 0;
+            width: 100%;
+            min-width: 480px;
+            background: #fff;
+            border: 1px solid #e8eaec;
+            border-radius: 6px;
+            box-shadow: 0 6px 24px rgba(0, 0, 0, 0.12);
+            z-index: 1200;
+            display: none;
+            padding: 8px 0;
+        }
+
+        .city-cascader-panel.show {
+            display: block;
+            animation: dropdownIn 0.15s ease;
+        }
+
+        .cascader-columns {
+            display: flex;
+            height: 280px;
+        }
+
+        .cascader-column {
+            flex: 1;
+            overflow-y: auto;
+            border-right: 1px solid #f0f2f5;
+            padding: 4px 0;
+        }
+
+        .cascader-column:last-child {
+            border-right: none;
+        }
+
+        .cascader-column::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .cascader-column::-webkit-scrollbar-thumb {
+            background: #c9cdd4;
+            border-radius: 3px;
+        }
+
+        .cascader-column::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .cascader-option {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 14px;
+            font-size: 13px;
+            color: #1f2329;
+            cursor: pointer;
+            transition: background 0.12s;
+            user-select: none;
+            gap: 8px;
+            min-height: 34px;
+        }
+
+        .cascader-option:hover {
+            background: #f7f9fc;
+        }
+
+        .cascader-option.selected {
+            background: #e8f3ff;
+            color: #1a68e8;
+            font-weight: 500;
+        }
+
+        .cascader-option.active {
+            background: #f0f7ff;
+            color: #1a68e8;
+        }
+
+        .cascader-option .option-label {
+            flex: 1;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .cascader-option .option-arrow {
+            color: #86909c;
+            font-size: 11px;
+            flex-shrink: 0;
+        }
+
+        .cascader-option.selected .option-arrow,
+        .cascader-option.active .option-arrow {
+            color: #1a68e8;
+        }
+
+        .cascader-empty {
+            padding: 40px 20px;
+            text-align: center;
+            color: #c9cdd4;
+            font-size: 13px;
+        }
+
+        .modal-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            padding: 14px 24px;
+            border-top: 1px solid #e8eaec;
+            background: #fafbfc;
+            border-radius: 0 0 8px 8px;
+            position: sticky;
+            bottom: 0;
+        }
+
+        .btn-outline {
+            background: #ffffff;
+            border: 1px solid #d9d9d9;
+            color: #4e5969;
+            padding: 7px 18px;
+            border-radius: 4px;
+            font-weight: 500;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .btn-outline:hover {
+            border-color: #1a68e8;
+            color: #1a68e8;
+        }
+
+        .btn-solid {
+            background: #1a68e8;
+            border: none;
+            color: white;
+            padding: 7px 22px;
+            border-radius: 4px;
+            font-weight: 500;
+            font-size: 13px;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+
+        .btn-solid:hover {
+            background: #1557c0;
+        }
+
+        .drawer-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.45);
+            z-index: 1100;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.25s ease, visibility 0.25s;
+        }
+
+        .drawer-overlay.show {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .drawer {
+            position: fixed;
+            top: 0;
+            right: 0;
+            bottom: 0;
+            width: 520px;
+            max-width: 90vw;
+            background: #fff;
+            z-index: 1101;
+            display: flex;
+            flex-direction: column;
+            transform: translateX(100%);
+            transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: -8px 0 32px rgba(0, 0, 0, 0.1);
+        }
+
+        .drawer-overlay.show .drawer {
+            transform: translateX(0);
+        }
+
+        .drawer-header {
+            padding: 18px 24px;
+            border-bottom: 1px solid #e8eaec;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-shrink: 0;
+        }
+
+        .drawer-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #1f2329;
+        }
+
+        .drawer-body {
+            flex: 1;
+            overflow-y: auto;
+            padding: 24px;
+        }
+
+        .detail-header {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding-bottom: 20px;
+            margin-bottom: 20px;
+            border-bottom: 1px solid #f0f2f5;
+        }
+
+        .detail-logo {
+            width: 64px;
+            height: 64px;
+            border-radius: 12px;
+            background: #e8f3ff;
+            color: #1a68e8;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            font-weight: 600;
+            flex-shrink: 0;
+            overflow: hidden;
+        }
+
+        .detail-logo img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .detail-title-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .detail-name {
+            font-size: 18px;
+            font-weight: 600;
+            color: #1f2329;
+            margin-bottom: 6px;
+        }
+
+        .detail-badges {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .detail-section {
+            margin-bottom: 24px;
+        }
+
+        .detail-section-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: #1f2329;
+            padding-bottom: 8px;
+            margin-bottom: 12px;
+            border-bottom: 1px solid #f0f2f5;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .detail-section-title::before {
+            content: "";
+            width: 3px;
+            height: 14px;
+            background: #1a68e8;
+            border-radius: 2px;
+        }
+
+        .detail-rows {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .detail-row {
+            display: flex;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .detail-label {
+            width: 110px;
+            color: #86909c;
+            flex-shrink: 0;
+        }
+
+        .detail-value {
+            flex: 1;
+            color: #1f2329;
+            word-break: break-all;
+        }
+
+        .detail-value.mono {
+            font-family: 'SFMono-Regular', Consolas, monospace;
+            font-size: 12.5px;
+        }
+
+        .confirm-modal {
+            width: 100%;
+            max-width: 420px;
+            background: #ffffff;
+            border-radius: 8px;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.15);
+            transform: scale(0.96) translateY(10px);
+            transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+            overflow: hidden;
+        }
+
+        .modal-overlay.show .confirm-modal {
+            transform: scale(1) translateY(0);
+        }
+
+        .confirm-body {
+            padding: 28px 28px 20px;
+            display: flex;
+            gap: 16px;
+            align-items: flex-start;
+        }
+
+        .confirm-icon {
+            width: 44px;
+            height: 44px;
+            flex-shrink: 0;
+            border-radius: 50%;
+            background: #fff1f0;
+            color: #f53f3f;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+        }
+
+        .confirm-content {
+            flex: 1;
+            padding-top: 2px;
+        }
+
+        .confirm-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #1f2329;
+            margin-bottom: 8px;
+        }
+
+        .confirm-message {
+            font-size: 13px;
+            color: #4e5969;
+            line-height: 1.6;
+            word-break: break-all;
+        }
+
+        .confirm-message strong {
+            color: #1f2329;
+            font-weight: 600;
+        }
+
+        .confirm-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            padding: 12px 28px 20px;
+        }
+
+        .btn-danger {
+            background: #f53f3f;
+            border: none;
+            color: white;
+            padding: 7px 22px;
+            border-radius: 4px;
+            font-weight: 500;
+            font-size: 13px;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+
+        .btn-danger:hover {
+            background: #cb2634;
+        }
+
+        @media (max-width: 900px) {
+            .form-grid { grid-template-columns: 1fr; }
+            .city-cascader-panel { min-width: 100%; }
+            .cascader-columns { height: 220px; }
+        }
+    </style>
+</head>
+<body>
+    <aside class="sidebar"></aside>
+
+    <div class="main-wrapper">
+        <header class="top-header"></header>
+
+        <div class="content-area">
+            <div class="filter-card">
+                <div class="filter-left">
+                    <div class="filter-item">
+                        <span class="filter-label">企业名称：</span>
+                        <input type="text" class="filter-input" id="filterName" placeholder="请输入企业名称" style="width: 200px;">
+                    </div>
+                    <div class="filter-item">
+                        <span class="filter-label">联系人：</span>
+                        <input type="text" class="filter-input" id="filterContact" placeholder="请输入联系人" style="width: 150px;">
+                    </div>
+                    <div class="filter-item">
+                        <span class="filter-label">企业类型：</span>
+                        <select class="filter-select" id="filterType">
+                            <option value="">全部</option>
+                            <option value="0">非网络运营</option>
+                            <option value="1">网络运营</option>
+                        </select>
+                    </div>
+                    <div class="filter-item">
+                        <span class="filter-label">状态：</span>
+                        <select class="filter-select" id="filterStatus">
+                            <option value="">全部</option>
+                            <option value="enabled">正常</option>
+                            <option value="disabled">禁用</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="filter-right">
+                    <button class="btn-secondary" id="btnReset">重置</button>
+                    <button class="btn-primary" id="btnAdd">+ 新增企业</button>
+                </div>
+            </div>
+
+            <div class="table-card">
+                <div class="table-card-body">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 260px;">企业名称</th>
+                                <th style="width: 220px;">统一社会信用代码</th>
+                                <th style="width: 160px;">联系人</th>
+                                <th style="width: 220px;">所在地</th>
+                                <th style="width: 130px;">企业类型</th>
+                                <th style="width: 110px;">状态</th>
+                                <th style="width: 220px;">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="enterpriseTableBody"></tbody>
+                    </table>
+                </div>
+
+                <div class="pagination">
+                    <div class="pagination-controls">
+                        <button class="page-nav-btn" id="prevBtn">‹</button>
+                        <span id="pageNumbers" style="display:flex; gap:6px;"></span>
+                        <button class="page-nav-btn" id="nextBtn">›</button>
+                        <select class="page-size-select" id="pageSizeSelect">
+                            <option value="10" selected>10 条/页</option>
+                            <option value="20">20 条/页</option>
+                            <option value="50">50 条/页</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="more-menu" id="globalMoreMenu">
+        <div class="more-menu-item" data-action="toggle-disabled" id="moreToggleDisabled">🚫 禁用</div>
+        <div class="more-menu-item danger" data-action="delete">🗑️ 删除</div>
+    </div>
+
+    <div class="modal-overlay" id="enterpriseModal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <div class="modal-title" id="modalTitle">新增企业</div>
+                <button class="modal-close" id="btnCloseModal">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-section">
+                    <div class="form-section-title">基础信息</div>
+                    <div class="form-grid">
+                        <div class="form-group full-width">
+                            <div class="form-label"><span class="required-star">*</span> 企业名称</div>
+                            <input class="form-input" id="fieldName" type="text" placeholder="请输入企业全称" maxlength="255">
+                        </div>
+                        <div class="form-group">
+                            <div class="form-label">企业简称</div>
+                            <input class="form-input" id="fieldShortName" type="text" placeholder="请输入企业简称" maxlength="50">
+                        </div>
+                        <div class="form-group">
+                            <div class="form-label">企业类型</div>
+                            <select class="form-select" id="fieldType">
+                                <option value="0">非网络运营</option>
+                                <option value="1">网络运营</option>
+                            </select>
+                        </div>
+                        <div class="form-group full-width">
+                            <div class="form-label">企业Logo</div>
+                            <div class="logo-uploader">
+                                <div class="logo-preview" id="logoPreview">🏢</div>
+                                <div class="logo-actions">
+                                    <button class="logo-upload-btn" id="btnUploadLogo">📎 上传Logo</button>
+                                    <div class="logo-hint">支持 JPG/PNG，不超过 2MB</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-section">
+                    <div class="form-section-title">工商信息</div>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <div class="form-label"><span class="required-star">*</span> 统一社会信用代码</div>
+                            <input class="form-input" id="fieldCreditCode" type="text" placeholder="请输入18位统一社会信用代码" maxlength="255">
+                        </div>
+                        <div class="form-group">
+                            <div class="form-label">道路运输经营许可证</div>
+                            <input class="form-input" id="fieldTransportCode" type="text" placeholder="请输入道路运输经营许可证号" maxlength="255">
+                        </div>
+                        <div class="form-group full-width">
+                            <div class="form-label">营业执照</div>
+                            <div class="logo-uploader">
+                                <div class="logo-preview" id="licensePreview" style="width: 80px; height: 60px; font-size: 20px;">📄</div>
+                                <div class="logo-actions">
+                                    <button class="logo-upload-btn" id="btnUploadLicense">📎 上传营业执照</button>
+                                    <div class="logo-hint">支持 JPG/PNG/PDF，不超过 5MB</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-section">
+                    <div class="form-section-title">联系人信息</div>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <div class="form-label"><span class="required-star">*</span> 联系人</div>
+                            <input class="form-input" id="fieldContact" type="text" placeholder="请输入联系人姓名" maxlength="100">
+                        </div>
+                        <div class="form-group">
+                            <div class="form-label"><span class="required-star">*</span> 联系电话</div>
+                            <input class="form-input" id="fieldContactPhone" type="text" placeholder="请输入联系电话" maxlength="100">
+                        </div>
+                        <div class="form-group full-width">
+                            <div class="form-label">邮箱</div>
+                            <input class="form-input" id="fieldEmail" type="text" placeholder="请输入邮箱地址" maxlength="100">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-section">
+                    <div class="form-section-title">地址信息</div>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <div class="form-label">所在城市</div>
+                            <div class="city-cascader" id="cityCascader">
+                                <div class="city-cascader-input" id="cityCascaderInput">
+                                    <div class="cascader-value" id="cityCascaderValue">
+                                        <span class="placeholder">请选择省 / 市 / 区</span>
+                                    </div>
+                                    <span class="cascader-clear" id="cityCascaderClear">✕</span>
+                                    <span class="search-icon">🔍</span>
+                                </div>
+                                <div class="city-cascader-panel" id="cityCascaderPanel">
+                                    <div class="cascader-columns">
+                                        <div class="cascader-column" id="cascaderColProvince"></div>
+                                        <div class="cascader-column" id="cascaderColCity"></div>
+                                        <div class="cascader-column" id="cascaderColDistrict"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <div class="form-label">详细地址</div>
+                            <input class="form-input" id="fieldAddress" type="text" placeholder="请输入详细地址" maxlength="255">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-section">
+                    <div class="form-section-title">站点信息</div>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <div class="form-label">站点名称</div>
+                            <input class="form-input" id="fieldWebsiteName" type="text" placeholder="请输入站点名称" maxlength="100">
+                        </div>
+                        <div class="form-group">
+                            <div class="form-label">备案号</div>
+                            <input class="form-input" id="fieldBeiAnNo" type="text" placeholder="请输入备案号" maxlength="50">
+                        </div>
+                        <div class="form-group full-width">
+                            <div class="form-label">域名列表</div>
+                            <input class="form-input" id="fieldDomainName" type="text" placeholder="多个域名用逗号分隔，如：a.com,b.com" maxlength="500">
+                        </div>
+                        <div class="form-group full-width">
+                            <div class="form-label">站点描述</div>
+                            <textarea class="form-textarea" id="fieldWebsiteDesc" placeholder="请输入站点描述" maxlength="500"></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-section">
+                    <div class="form-section-title">其他设置</div>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <div class="form-label">是否平台端</div>
+                            <div class="radio-group">
+                                <label class="radio-item"><input type="radio" name="platformFlag" value="0" checked> 否</label>
+                                <label class="radio-item"><input type="radio" name="platformFlag" value="1"> 是</label>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <div class="form-label">Access Key</div>
+                            <input class="form-input" id="fieldAccessKey" type="text" placeholder="请输入Access Key" maxlength="100">
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-outline" id="btnCancel">取消</button>
+                <button class="btn-solid" id="btnSave">确认保存</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="drawer-overlay" id="detailDrawer">
+        <div class="drawer">
+            <div class="drawer-header">
+                <div class="drawer-title">企业详情</div>
+                <button class="modal-close" id="btnCloseDrawer">✕</button>
+            </div>
+            <div class="drawer-body" id="drawerBody"></div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="deleteConfirmModal">
+        <div class="confirm-modal">
+            <div class="confirm-body">
+                <div class="confirm-icon">!</div>
+                <div class="confirm-content">
+                    <div class="confirm-title">确认删除</div>
+                    <div class="confirm-message" id="deleteConfirmMessage">确定要删除吗？</div>
+                </div>
+            </div>
+            <div class="confirm-actions">
+                <button class="btn-outline" id="btnDeleteCancel">取消</button>
+                <button class="btn-danger" id="btnDeleteConfirm">确认删除</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script src="../js/common.js"></script>
+    <script>
+        const ENTERPRISE_TYPES = [
+            { value: 0, name: '非网络运营', cls: 'badge-type-non-network' },
+            { value: 1, name: '网络运营',   cls: 'badge-type-network' }
+        ];
+
+        const AREA_DATA = {
+            provinces: [
+                { code: '110000', name: '北京市' },
+                { code: '130000', name: '河北省' },
+                { code: '140000', name: '山西省' },
+                { code: '150000', name: '内蒙古自治区' },
+                { code: '210000', name: '辽宁省' },
+                { code: '220000', name: '吉林省' },
+                { code: '230000', name: '黑龙江省' },
+                { code: '310000', name: '上海市' },
+                { code: '320000', name: '江苏省' },
+                { code: '330000', name: '浙江省' },
+                { code: '340000', name: '安徽省' },
+                { code: '350000', name: '福建省' },
+                { code: '360000', name: '江西省' },
+                { code: '370000', name: '山东省' },
+                { code: '410000', name: '河南省' },
+                { code: '420000', name: '湖北省' },
+                { code: '430000', name: '湖南省' },
+                { code: '440000', name: '广东省' },
+                { code: '450000', name: '广西壮族自治区' },
+                { code: '500000', name: '重庆市' },
+                { code: '510000', name: '四川省' },
+                { code: '520000', name: '贵州省' },
+                { code: '530000', name: '云南省' },
+                { code: '610000', name: '陕西省' },
+                { code: '650000', name: '新疆维吾尔自治区' }
+            ],
+            cities: {
+                '110000': [{ code: '110100', name: '北京市' }],
+                '130000': [
+                    { code: '130100', name: '石家庄市' },
+                    { code: '130200', name: '唐山市' },
+                    { code: '130300', name: '秦皇岛市' },
+                    { code: '130400', name: '邯郸市' }
+                ],
+                '140000': [
+                    { code: '140100', name: '太原市' },
+                    { code: '140200', name: '大同市' }
+                ],
+                '150000': [
+                    { code: '150100', name: '呼和浩特市' },
+                    { code: '150200', name: '包头市' }
+                ],
+                '210000': [
+                    { code: '210100', name: '沈阳市' },
+                    { code: '210200', name: '大连市' }
+                ],
+                '220000': [
+                    { code: '220100', name: '长春市' },
+                    { code: '220200', name: '吉林市' }
+                ],
+                '230000': [
+                    { code: '230100', name: '哈尔滨市' },
+                    { code: '230200', name: '齐齐哈尔市' }
+                ],
+                '310000': [{ code: '310100', name: '上海市' }],
+                '320000': [
+                    { code: '320100', name: '南京市' },
+                    { code: '320200', name: '无锡市' },
+                    { code: '320500', name: '苏州市' }
+                ],
+                '330000': [
+                    { code: '330100', name: '杭州市' },
+                    { code: '330200', name: '宁波市' },
+                    { code: '330300', name: '温州市' }
+                ],
+                '340000': [
+                    { code: '340100', name: '合肥市' },
+                    { code: '340200', name: '芜湖市' }
+                ],
+                '350000': [
+                    { code: '350100', name: '福州市' },
+                    { code: '350200', name: '厦门市' }
+                ],
+                '360000': [
+                    { code: '360100', name: '南昌市' },
+                    { code: '360200', name: '景德镇市' }
+                ],
+                '370000': [
+                    { code: '370100', name: '济南市' },
+                    { code: '370200', name: '青岛市' }
+                ],
+                '410000': [
+                    { code: '410100', name: '郑州市' },
+                    { code: '410300', name: '洛阳市' },
+                    { code: '410700', name: '新乡市' }
+                ],
+                '420000': [
+                    { code: '420100', name: '武汉市' },
+                    { code: '420200', name: '黄石市' }
+                ],
+                '430000': [
+                    { code: '430100', name: '长沙市' },
+                    { code: '430200', name: '株洲市' }
+                ],
+                '440000': [
+                    { code: '440100', name: '广州市' },
+                    { code: '440300', name: '深圳市' },
+                    { code: '440600', name: '佛山市' }
+                ],
+                '450000': [
+                    { code: '450100', name: '南宁市' },
+                    { code: '450200', name: '柳州市' }
+                ],
+                '500000': [{ code: '500100', name: '重庆市' }],
+                '510000': [
+                    { code: '510100', name: '成都市' },
+                    { code: '510700', name: '绵阳市' }
+                ],
+                '520000': [
+                    { code: '520100', name: '贵阳市' },
+                    { code: '520200', name: '六盘水市' }
+                ],
+                '530000': [
+                    { code: '530100', name: '昆明市' },
+                    { code: '530300', name: '曲靖市' }
+                ],
+                '610000': [
+                    { code: '610100', name: '西安市' },
+                    { code: '610200', name: '铜川市' }
+                ],
+                '650000': [
+                    { code: '650100', name: '乌鲁木齐市' },
+                    { code: '650200', name: '克拉玛依市' }
+                ]
+            },
+            districts: {
+                '110100': [
+                    { code: '110101', name: '东城区' },
+                    { code: '110105', name: '朝阳区' },
+                    { code: '110108', name: '海淀区' }
+                ],
+                '130100': [
+                    { code: '130102', name: '长安区' },
+                    { code: '130104', name: '桥西区' },
+                    { code: '130105', name: '新华区' }
+                ],
+                '130200': [
+                    { code: '130202', name: '路南区' },
+                    { code: '130203', name: '路北区' }
+                ],
+                '130300': [
+                    { code: '130302', name: '海港区' },
+                    { code: '130303', name: '山海关区' }
+                ],
+                '130400': [
+                    { code: '130402', name: '邯山区' },
+                    { code: '130403', name: '丛台区' }
+                ],
+                '140100': [
+                    { code: '140105', name: '小店区' },
+                    { code: '140106', name: '迎泽区' }
+                ],
+                '140200': [
+                    { code: '140212', name: '新荣区' },
+                    { code: '140213', name: '平城区' }
+                ],
+                '150100': [
+                    { code: '150102', name: '新城区' },
+                    { code: '150103', name: '回民区' }
+                ],
+                '150200': [
+                    { code: '150202', name: '东河区' },
+                    { code: '150203', name: '昆都仑区' }
+                ],
+                '210100': [
+                    { code: '210102', name: '和平区' },
+                    { code: '210103', name: '沈河区' }
+                ],
+                '210200': [
+                    { code: '210202', name: '中山区' },
+                    { code: '210203', name: '西岗区' }
+                ],
+                '220100': [
+                    { code: '220102', name: '南关区' },
+                    { code: '220103', name: '宽城区' }
+                ],
+                '220200': [
+                    { code: '220202', name: '昌邑区' },
+                    { code: '220203', name: '龙潭区' }
+                ],
+                '230100': [
+                    { code: '230102', name: '道里区' },
+                    { code: '230103', name: '南岗区' }
+                ],
+                '230200': [
+                    { code: '230202', name: '龙沙区' },
+                    { code: '230203', name: '建华区' }
+                ],
+                '310100': [
+                    { code: '310101', name: '黄浦区' },
+                    { code: '310104', name: '徐汇区' },
+                    { code: '310115', name: '浦东新区' }
+                ],
+                '320100': [
+                    { code: '320102', name: '玄武区' },
+                    { code: '320104', name: '秦淮区' },
+                    { code: '320105', name: '建邺区' }
+                ],
+                '320200': [
+                    { code: '320205', name: '锡山区' },
+                    { code: '320206', name: '惠山区' }
+                ],
+                '320500': [
+                    { code: '320505', name: '虎丘区' },
+                    { code: '320506', name: '吴中区' }
+                ],
+                '330100': [
+                    { code: '330102', name: '上城区' },
+                    { code: '330108', name: '滨江区' },
+                    { code: '330110', name: '余杭区' }
+                ],
+                '330200': [
+                    { code: '330203', name: '海曙区' },
+                    { code: '330205', name: '江北区' }
+                ],
+                '330300': [
+                    { code: '330302', name: '鹿城区' },
+                    { code: '330303', name: '龙湾区' }
+                ],
+                '340100': [
+                    { code: '340102', name: '瑶海区' },
+                    { code: '340103', name: '庐阳区' }
+                ],
+                '340200': [
+                    { code: '340202', name: '镜湖区' },
+                    { code: '340203', name: '弋江区' }
+                ],
+                '350100': [
+                    { code: '350102', name: '鼓楼区' },
+                    { code: '350103', name: '台江区' }
+                ],
+                '350200': [
+                    { code: '350203', name: '思明区' },
+                    { code: '350205', name: '海沧区' }
+                ],
+                '360100': [
+                    { code: '360102', name: '东湖区' },
+                    { code: '360103', name: '西湖区' }
+                ],
+                '360200': [
+                    { code: '360202', name: '昌江区' },
+                    { code: '360203', name: '珠山区' }
+                ],
+                '370100': [
+                    { code: '370102', name: '历下区' },
+                    { code: '370103', name: '市中区' }
+                ],
+                '370200': [
+                    { code: '370202', name: '市南区' },
+                    { code: '370203', name: '市北区' }
+                ],
+                '410100': [
+                    { code: '410102', name: '中原区' },
+                    { code: '410103', name: '二七区' }
+                ],
+                '410300': [
+                    { code: '410302', name: '老城区' },
+                    { code: '410303', name: '西工区' },
+                    { code: '410305', name: '涧西区' },
+                    { code: '410323', name: '新安县' },
+                    { code: '410325', name: '嵩县' },
+                    { code: '410326', name: '汝阳县' },
+                    { code: '410327', name: '宜阳县' },
+                    { code: '410328', name: '洛宁县' }
+                ],
+                '410700': [
+                    { code: '410702', name: '红旗区' },
+                    { code: '410703', name: '卫滨区' }
+                ],
+                '420100': [
+                    { code: '420102', name: '江岸区' },
+                    { code: '420103', name: '江汉区' }
+                ],
+                '420200': [
+                    { code: '420202', name: '黄石港区' },
+                    { code: '420203', name: '西塞山区' }
+                ],
+                '430100': [
+                    { code: '430102', name: '芙蓉区' },
+                    { code: '430103', name: '天心区' }
+                ],
+                '430200': [
+                    { code: '430202', name: '荷塘区' },
+                    { code: '430203', name: '芦淞区' }
+                ],
+                '440100': [
+                    { code: '440103', name: '荔湾区' },
+                    { code: '440104', name: '越秀区' },
+                    { code: '440106', name: '天河区' }
+                ],
+                '440300': [
+                    { code: '440304', name: '福田区' },
+                    { code: '440305', name: '南山区' },
+                    { code: '440306', name: '宝安区' }
+                ],
+                '440600': [
+                    { code: '440604', name: '禅城区' },
+                    { code: '440605', name: '南海区' }
+                ],
+                '450100': [
+                    { code: '450102', name: '兴宁区' },
+                    { code: '450103', name: '青秀区' }
+                ],
+                '450200': [
+                    { code: '450202', name: '城中区' },
+                    { code: '450203', name: '鱼峰区' }
+                ],
+                '500100': [
+                    { code: '500101', name: '万州区' },
+                    { code: '500102', name: '涪陵区' }
+                ],
+                '510100': [
+                    { code: '510104', name: '锦江区' },
+                    { code: '510107', name: '武侯区' },
+                    { code: '510108', name: '成华区' }
+                ],
+                '510700': [
+                    { code: '510703', name: '涪城区' },
+                    { code: '510704', name: '游仙区' }
+                ],
+                '520100': [
+                    { code: '520102', name: '南明区' },
+                    { code: '520103', name: '云岩区' }
+                ],
+                '520200': [
+                    { code: '520201', name: '钟山区' },
+                    { code: '520203', name: '六枝特区' }
+                ],
+                '530100': [
+                    { code: '530102', name: '五华区' },
+                    { code: '530103', name: '盘龙区' }
+                ],
+                '530300': [
+                    { code: '530302', name: '麒麟区' },
+                    { code: '530303', name: '沾益区' }
+                ],
+                '610100': [
+                    { code: '610102', name: '新城区' },
+                    { code: '610103', name: '碑林区' }
+                ],
+                '610200': [
+                    { code: '610202', name: '王益区' },
+                    { code: '610203', name: '印台区' }
+                ],
+                '650100': [
+                    { code: '650102', name: '天山区' },
+                    { code: '650103', name: '沙依巴克区' }
+                ],
+                '650200': [
+                    { code: '650202', name: '独山子区' },
+                    { code: '650203', name: '克拉玛依区' }
+                ]
+            }
+        };
+
+        let enterpriseData = [
+            {
+                enterpriseId: 1,
+                enterpriseName: '零壹科技有限公司',
+                enterpriseLogo: null,
+                domainName: 'zhiyun.com,www.zhiyun.com',
+                platformFlag: 0,
+                type: 1,
+                accessKey: 'zy_20250101',
+                unifiedSocialCreditCode: '91110108MA01ABCD2X',
+                networkFreightTransportCode: '京交运管许可字110108001234',
+                contact: '张明',
+                contactPhone: '13800138001',
+                email: 'zhangming@zhiyun.com',
+                province: '110000', provinceName: '北京市',
+                city: '110100', cityName: '北京市',
+                district: '110108', districtName: '海淀区',
+                address: '中关村大街1号科技大厦18层',
+                businessLicense: 'pu/common/license_zy.png',
+                enterpriseShortName: '零壹科技',
+                websiteName: '零壹TMS',
+                websiteDesc: '智慧物流运输管理平台',
+                beiAnNo: '京ICP备2025010001号',
+                disabledFlag: 0,
+                deletedFlag: 0,
+                createUserId: 1001,
+                createUserName: 'admin',
+                createTime: '2025-01-01 10:00:00',
+                updateTime: '2025-01-01 10:00:00'
+            },
+            {
+                enterpriseId: 2,
+                enterpriseName: '中远物流有限公司',
+                enterpriseLogo: null,
+                domainName: 'cosco-logistics.com',
+                platformFlag: 0,
+                type: 0,
+                accessKey: 'cosco_20250201',
+                unifiedSocialCreditCode: '91310115MA1K2BCD3Y',
+                networkFreightTransportCode: '沪交运管许可字310115002345',
+                contact: '李芳',
+                contactPhone: '13900139002',
+                email: 'lifang@cosco.com',
+                province: '310000', provinceName: '上海市',
+                city: '310100', cityName: '上海市',
+                district: '310115', districtName: '浦东新区',
+                address: '浦东新区世纪大道100号环球金融中心',
+                businessLicense: 'pu/common/license_cosco.png',
+                enterpriseShortName: '中远物流',
+                websiteName: '中远物流云平台',
+                websiteDesc: '一站式物流解决方案',
+                beiAnNo: '沪ICP备2025020002号',
+                disabledFlag: 0,
+                deletedFlag: 0,
+                createUserId: 1001,
+                createUserName: 'admin',
+                createTime: '2025-02-01 14:30:00',
+                updateTime: '2025-02-01 14:30:00'
+            },
+            {
+                enterpriseId: 3,
+                enterpriseName: '顺丰速运集团有限公司',
+                enterpriseLogo: null,
+                domainName: 'sf-express.com',
+                platformFlag: 0,
+                type: 1,
+                accessKey: 'sf_20250301',
+                unifiedSocialCreditCode: '91440300MA5EXYZW9K',
+                networkFreightTransportCode: '粤交运管许可字440300003456',
+                contact: '王强',
+                contactPhone: '13700137003',
+                email: 'wangqiang@sf.com',
+                province: '440000', provinceName: '广东省',
+                city: '440300', cityName: '深圳市',
+                district: '440304', districtName: '福田区',
+                address: '福田区新洲路8号',
+                businessLicense: 'pu/common/license_sf.png',
+                enterpriseShortName: '顺丰速运',
+                websiteName: '顺丰速运官网',
+                websiteDesc: '专业快递物流服务',
+                beiAnNo: '粤ICP备2025030003号',
+                disabledFlag: 0,
+                deletedFlag: 0,
+                createUserId: 1001,
+                createUserName: 'admin',
+                createTime: '2025-03-01 09:15:00',
+                updateTime: '2025-03-01 09:15:00'
+            },
+            {
+                enterpriseId: 4,
+                enterpriseName: '京东物流股份有限公司',
+                enterpriseLogo: null,
+                domainName: 'jd-logistics.com',
+                platformFlag: 0,
+                type: 1,
+                accessKey: 'jd_20250401',
+                unifiedSocialCreditCode: '91110302700ABCDEF1',
+                networkFreightTransportCode: '京交运管许可字110105004567',
+                contact: '赵敏',
+                contactPhone: '13600136004',
+                email: 'zhaomin@jd.com',
+                province: '110000', provinceName: '北京市',
+                city: '110100', cityName: '北京市',
+                district: '110105', districtName: '朝阳区',
+                address: '朝阳区北辰西路8号',
+                businessLicense: 'pu/common/license_jd.png',
+                enterpriseShortName: '京东物流',
+                websiteName: '京东物流官网',
+                websiteDesc: '京东物流一体化供应链服务',
+                beiAnNo: '京ICP备2025040004号',
+                disabledFlag: 1,
+                deletedFlag: 0,
+                createUserId: 1001,
+                createUserName: 'admin',
+                createTime: '2025-04-01 11:20:00',
+                updateTime: '2025-04-01 11:20:00'
+            },
+            {
+                enterpriseId: 5,
+                enterpriseName: '零壹平台运营中心',
+                enterpriseLogo: null,
+                domainName: 'platform.zhiyun.com',
+                platformFlag: 1,
+                type: 1,
+                accessKey: 'platform_20250501',
+                unifiedSocialCreditCode: '91110108MA01PLATFM',
+                networkFreightTransportCode: null,
+                contact: '平台管理员',
+                contactPhone: '4001234567',
+                email: 'platform@zhiyun.com',
+                province: '110000', provinceName: '北京市',
+                city: '110100', cityName: '北京市',
+                district: '110108', districtName: '海淀区',
+                address: '中关村大街1号科技大厦顶层',
+                businessLicense: null,
+                enterpriseShortName: '平台运营',
+                websiteName: '零壹平台',
+                websiteDesc: '零壹TMS平台端管理',
+                beiAnNo: '京ICP备2025050005号',
+                disabledFlag: 0,
+                deletedFlag: 0,
+                createUserId: 1000,
+                createUserName: 'system',
+                createTime: '2025-05-01 00:00:00',
+                updateTime: '2025-05-01 00:00:00'
+            }
+        ];
+
+        let nextEnterpriseId = 6;
+        let currentPage = 1;
+        let pageSize = 10;
+        let filterName = '';
+        let filterContact = '';
+        let filterType = '';
+        let filterStatus = '';
+        let editingEnterpriseId = null;
+        let deletingEnterpriseId = null;
+        let currentMoreMenuId = null;
+
+        let selectedProvince = null;
+        let selectedCity = null;
+        let selectedDistrict = null;
+        let hoverProvince = null;
+        let hoverCity = null;
+
+        const enterpriseTableBody = document.getElementById('enterpriseTableBody');
+        const pageNumbers = document.getElementById('pageNumbers');
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const pageSizeSelect = document.getElementById('pageSizeSelect');
+        const filterNameInput = document.getElementById('filterName');
+        const filterContactInput = document.getElementById('filterContact');
+        const filterTypeSelect = document.getElementById('filterType');
+        const filterStatusSelect = document.getElementById('filterStatus');
+        const btnReset = document.getElementById('btnReset');
+        const btnAdd = document.getElementById('btnAdd');
+        const globalMoreMenu = document.getElementById('globalMoreMenu');
+        const toast = document.getElementById('toast');
+
+        const enterpriseModal = document.getElementById('enterpriseModal');
+        const modalTitle = document.getElementById('modalTitle');
+        const btnCloseModal = document.getElementById('btnCloseModal');
+        const btnCancel = document.getElementById('btnCancel');
+        const btnSave = document.getElementById('btnSave');
+
+        const detailDrawer = document.getElementById('detailDrawer');
+        const drawerBody = document.getElementById('drawerBody');
+        const btnCloseDrawer = document.getElementById('btnCloseDrawer');
+
+        const deleteConfirmModal = document.getElementById('deleteConfirmModal');
+        const deleteConfirmMessage = document.getElementById('deleteConfirmMessage');
+        const btnDeleteCancel = document.getElementById('btnDeleteCancel');
+        const btnDeleteConfirm = document.getElementById('btnDeleteConfirm');
+
+        const cityCascaderInput = document.getElementById('cityCascaderInput');
+        const cityCascaderValue = document.getElementById('cityCascaderValue');
+        const cityCascaderClear = document.getElementById('cityCascaderClear');
+        const cityCascaderPanel = document.getElementById('cityCascaderPanel');
+        const cascaderColProvince = document.getElementById('cascaderColProvince');
+        const cascaderColCity = document.getElementById('cascaderColCity');
+        const cascaderColDistrict = document.getElementById('cascaderColDistrict');
+
+        function escapeHtml(str) {
+            if (str === null || str === undefined) return '';
+            return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        function showToast(msg, type = 'success') {
+            toast.textContent = (type === 'success' ? '✓ ' : '✕ ') + msg;
+            toast.className = 'toast show ' + type;
+            clearTimeout(toast._timer);
+            toast._timer = setTimeout(() => { toast.className = 'toast'; }, 2000);
+        }
+
+        function getTypeInfo(type) {
+            return ENTERPRISE_TYPES.find(t => t.value === type) || { value: -1, name: '未知', cls: 'badge-type-non-network' };
+        }
+
+        function getEnterpriseById(id) {
+            return enterpriseData.find(e => e.enterpriseId === id && e.deletedFlag === 0);
+        }
+
+        function getFilteredList() {
+            return enterpriseData
+                .filter(e => {
+                    if (e.deletedFlag !== 0) return false;
+                    if (filterName && !e.enterpriseName.toLowerCase().includes(filterName.toLowerCase())) return false;
+                    if (filterContact && !(e.contact || '').toLowerCase().includes(filterContact.toLowerCase())) return false;
+                    if (filterType !== '' && String(e.type) !== filterType) return false;
+                    if (filterStatus === 'enabled' && e.disabledFlag === 1) return false;
+                    if (filterStatus === 'disabled' && e.disabledFlag === 0) return false;
+                    return true;
+                })
+                .sort((a, b) => new Date(b.createTime) - new Date(a.createTime));
+        }
+
+        // ⭐ 表格去掉「详细地址」列
+        function renderTable() {
+            const all = getFilteredList();
+            const total = all.length;
+            const totalPages = Math.max(1, Math.ceil(total / pageSize));
+            if (currentPage > totalPages) currentPage = totalPages;
+            if (currentPage < 1) currentPage = 1;
+            const start = (currentPage - 1) * pageSize;
+            const pageData = all.slice(start, start + pageSize);
+
+            if (total === 0) {
+                enterpriseTableBody.innerHTML = `
+                    <tr>
+                        <td colspan="7">
+                            <div class="empty-state">
+                                <div class="empty-icon">🏢</div>
+                                <div class="empty-text">暂无企业数据</div>
+                                <div class="empty-hint">点击右上角「+ 新增企业」按钮添加</div>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            } else {
+                enterpriseTableBody.innerHTML = pageData.map(e => {
+                    const typeInfo = getTypeInfo(e.type);
+                    const contactInitial = (e.contact || '?').charAt(0);
+                    const locationText = [e.provinceName, e.cityName, e.districtName].filter(Boolean).join(' / ') || '—';
+
+                    return `
+                        <tr data-id="${e.enterpriseId}">
+                            <td>
+                                <div class="enterprise-cell">
+                                    <div class="enterprise-logo">
+                                        ${e.enterpriseLogo ? `<img src="${escapeHtml(e.enterpriseLogo)}" alt="">` : '🏢'}
+                                    </div>
+                                    <div class="enterprise-info">
+                                        <span class="enterprise-name" data-action="view" data-id="${e.enterpriseId}" title="${escapeHtml(e.enterpriseName)}">${escapeHtml(e.enterpriseName)}</span>
+                                        ${e.enterpriseShortName ? `<span class="enterprise-short-name">${escapeHtml(e.enterpriseShortName)}</span>` : ''}
+                                        ${e.platformFlag === 1 ? '<span class="badge badge-platform" style="margin-left:4px;">🖥️ 平台端</span>' : ''}
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                <span class="cell-credit-code" title="${escapeHtml(e.unifiedSocialCreditCode)}">${escapeHtml(e.unifiedSocialCreditCode)}</span>
+                            </td>
+                            <td>
+                                <div class="contact-cell">
+                                    <div class="contact-avatar">${escapeHtml(contactInitial)}</div>
+                                    <div class="contact-info">
+                                        <div class="contact-name">${escapeHtml(e.contact || '—')}</div>
+                                        <div class="contact-phone">${escapeHtml(e.contactPhone || '—')}</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td><span style="font-size:12.5px; color:#4e5969;">${escapeHtml(locationText)}</span></td>
+                            <td><span class="badge ${typeInfo.cls}">${typeInfo.name}</span></td>
+                            <td>
+                                ${e.disabledFlag === 1
+                                    ? '<span class="badge badge-disabled">🚫 禁用</span>'
+                                    : '<span class="badge badge-enabled">✅ 正常</span>'}
+                            </td>
+                            <td>
+                                <div class="action-buttons">
+                                    <button class="action-btn" data-action="view" data-id="${e.enterpriseId}">详情</button>
+                                    <button class="action-btn" data-action="edit" data-id="${e.enterpriseId}">编辑</button>
+                                    <button class="action-btn" data-action="more" data-id="${e.enterpriseId}">更多 ▾</button>
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            renderPagination(total, totalPages);
+        }
+
+        function renderPagination(total, totalPages) {
+            prevBtn.disabled = currentPage <= 1;
+            nextBtn.disabled = currentPage >= totalPages;
+
+            const pages = [];
+            const maxVisible = 5;
+            let startPage = Math.max(1, currentPage - Math.floor(maxVisible / 2));
+            let endPage = Math.min(totalPages, startPage + maxVisible - 1);
+            if (endPage - startPage + 1 < maxVisible) startPage = Math.max(1, endPage - maxVisible + 1);
+
+            if (startPage > 1) { pages.push(1); if (startPage > 2) pages.push('...'); }
+            for (let i = startPage; i <= endPage; i++) pages.push(i);
+            if (endPage < totalPages) { if (endPage < totalPages - 1) pages.push('...'); pages.push(totalPages); }
+
+            pageNumbers.innerHTML = pages.map(p => {
+                if (p === '...') return `<span style="color:#c9cdd4; padding:0 4px; font-size:13px;">···</span>`;
+                const active = p === currentPage ? 'active' : '';
+                return `<button class="page-nav-btn ${active}" data-page="${p}">${p}</button>`;
+            }).join('');
+        }
+
+        function openMoreMenu(btn, id) {
+            currentMoreMenuId = id;
+            const e = getEnterpriseById(id);
+            const toggleItem = document.getElementById('moreToggleDisabled');
+            if (e && e.disabledFlag === 1) {
+                toggleItem.innerHTML = '✅ 启用';
+            } else {
+                toggleItem.innerHTML = '🚫 禁用';
+            }
+            globalMoreMenu.classList.add('show');
+            const rect = btn.getBoundingClientRect();
+            const menuRect = globalMoreMenu.getBoundingClientRect();
+            const menuWidth = menuRect.width || 120;
+            const menuHeight = menuRect.height || 90;
+            const viewportH = window.innerHeight;
+            const viewportW = window.innerWidth;
+            let left = rect.right - menuWidth;
+            if (left < 8) left = 8;
+            if (left + menuWidth > viewportW - 8) left = viewportW - menuWidth - 8;
+            let top = rect.bottom + 4;
+            if (top + menuHeight > viewportH - 8) {
+                top = rect.top - menuHeight - 4;
+                if (top < 8) top = 8;
+            }
+            globalMoreMenu.style.left = left + 'px';
+            globalMoreMenu.style.top = top + 'px';
+        }
+
+        function closeMoreMenu() {
+            globalMoreMenu.classList.remove('show');
+            currentMoreMenuId = null;
+        }
+
+        // ========== ⭐ 城市级联选择器（彻底修复） ==========
+        let cityCascaderOpen = false;
+
+        function getProvinceByCode(code) {
+            return AREA_DATA.provinces.find(p => p.code === code);
+        }
+        function getCityByCode(provinceCode, cityCode) {
+            if (!provinceCode) return null;
+            return (AREA_DATA.cities[provinceCode] || []).find(c => c.code === cityCode);
+        }
+        function getDistrictByCode(cityCode, districtCode) {
+            if (!cityCode) return null;
+            return (AREA_DATA.districts[cityCode] || []).find(d => d.code === districtCode);
+        }
+
+        /**
+         * 更新输入框显示
+         */
+        function updateCascaderValue() {
+            if (!selectedProvince) {
+                cityCascaderValue.innerHTML = `<span class="placeholder">请选择省 / 市 / 区</span>`;
+                cityCascaderInput.classList.remove('has-value');
+                return;
+            }
+            const prov = getProvinceByCode(selectedProvince);
+            const city = selectedCity ? getCityByCode(selectedProvince, selectedCity) : null;
+            const dist = selectedDistrict && selectedCity ? getDistrictByCode(selectedCity, selectedDistrict) : null;
+
+            let html = `<span>${escapeHtml(prov ? prov.name : '')}</span>`;
+            if (city) html += `<span class="path-sep">/</span><span>${escapeHtml(city.name)}</span>`;
+            if (dist) html += `<span class="path-sep">/</span><span>${escapeHtml(dist.name)}</span>`;
+
+            cityCascaderValue.innerHTML = html;
+            cityCascaderInput.classList.add('has-value');
+        }
+
+        /**
+         * 只渲染三列选项列表
+         */
+        function renderCascaderColumns() {
+            // 第一列：省（hover 或 selected 优先）
+            cascaderColProvince.innerHTML = AREA_DATA.provinces.map(p => {
+                const isSelected = selectedProvince === p.code;
+                const isHover = hoverProvince === p.code;
+                return `
+                    <div class="cascader-option ${isSelected ? 'selected' : ''} ${isHover ? 'active' : ''}"
+                         data-level="province" data-code="${p.code}">
+                        <span class="option-label">${p.name}</span>
+                        <span class="option-arrow">›</span>
+                    </div>
+                `;
+            }).join('');
+
+            // 第二列：市（hover 优先，回退 selected）
+            const citySourceProvince = hoverProvince || selectedProvince;
+            if (citySourceProvince && AREA_DATA.cities[citySourceProvince]) {
+                cascaderColCity.innerHTML = AREA_DATA.cities[citySourceProvince].map(c => {
+                    const isSelected = selectedCity === c.code;
+                    const isHover = hoverCity === c.code;
+                    return `
+                        <div class="cascader-option ${isSelected ? 'selected' : ''} ${isHover ? 'active' : ''}"
+                             data-level="city" data-code="${c.code}">
+                            <span class="option-label">${c.name}</span>
+                            <span class="option-arrow">›</span>
+                        </div>
+                    `;
+                }).join('');
+            } else {
+                cascaderColCity.innerHTML = `<div class="cascader-empty">请先选择省份</div>`;
+            }
+
+            // 第三列：区县（hover 优先，回退 selected）
+            const districtSourceCity = hoverCity || selectedCity;
+            if (districtSourceCity && AREA_DATA.districts[districtSourceCity]) {
+                cascaderColDistrict.innerHTML = AREA_DATA.districts[districtSourceCity].map(d => {
+                    const isSelected = selectedDistrict === d.code;
+                    return `
+                        <div class="cascader-option ${isSelected ? 'selected' : ''}"
+                             data-level="district" data-code="${d.code}">
+                            <span class="option-label">${d.name}</span>
+                        </div>
+                    `;
+                }).join('');
+            } else {
+                cascaderColDistrict.innerHTML = `<div class="cascader-empty">请先选择城市</div>`;
+            }
+        }
+
+        function renderCascader() {
+            renderCascaderColumns();
+            updateCascaderValue();
+        }
+
+        function toggleCityCascader(open) {
+            cityCascaderOpen = typeof open === 'boolean' ? open : !cityCascaderOpen;
+            if (cityCascaderOpen) {
+                cityCascaderPanel.classList.add('show');
+                cityCascaderInput.classList.add('open');
+            } else {
+                cityCascaderPanel.classList.remove('show');
+                cityCascaderInput.classList.remove('open');
+            }
+        }
+
+        function resetCascader() {
+            selectedProvince = null;
+            selectedCity = null;
+            selectedDistrict = null;
+            hoverProvince = null;
+            hoverCity = null;
+        }
+
+        function setCascaderValue(provinceCode, cityCode, districtCode) {
+            resetCascader();
+            if (provinceCode) {
+                selectedProvince = provinceCode;
+                hoverProvince = provinceCode;
+                if (cityCode) {
+                    selectedCity = cityCode;
+                    hoverCity = cityCode;
+                    if (districtCode) {
+                        selectedDistrict = districtCode;
+                    }
+                }
+            }
+            renderCascader();
+        }
+
+        // 打开/关闭面板
+        cityCascaderInput.addEventListener('click', (e) => {
+            e.stopPropagation();
+            toggleCityCascader();
+        });
+
+        // 清空
+        cityCascaderClear.addEventListener('click', (e) => {
+            e.stopPropagation();
+            resetCascader();
+            renderCascader();
+        });
+
+        // ⭐ 核心修复：点击任意一级时，把当前 hover 的上下级状态确认下来
+        cityCascaderPanel.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const option = e.target.closest('.cascader-option');
+            if (!option) return;
+            const level = option.dataset.level;
+            const code = option.dataset.code;
+
+            if (level === 'province') {
+                // 点击省：清空已选市/区
+                selectedProvince = code;
+                selectedCity = null;
+                selectedDistrict = null;
+                hoverProvince = code;
+                hoverCity = null;
+                renderCascader();
+            } else if (level === 'city') {
+                // ⭐ 关键：点击市时，把当前 hover 的省确定为已选省
+                if (hoverProvince && selectedProvince !== hoverProvince) {
+                    selectedProvince = hoverProvince;
+                }
+                selectedCity = code;
+                selectedDistrict = null;
+                hoverCity = code;
+                renderCascader();
+            } else if (level === 'district') {
+                // ⭐ 关键：点击区县时，把当前 hover 的省和市都确定为已选
+                if (hoverProvince) selectedProvince = hoverProvince;
+                if (hoverCity) selectedCity = hoverCity;
+                selectedDistrict = code;
+
+                // 立即更新输入框（这是核心，用户期望立即看到）
+                updateCascaderValue();
+                // 重新渲染列，保持选中态
+                renderCascaderColumns();
+                // 关闭面板
+                setTimeout(() => toggleCityCascader(false), 100);
+            }
+        });
+
+        // 悬停切换列显示
+        cityCascaderPanel.addEventListener('mouseover', (e) => {
+            if (!cityCascaderOpen) return;
+            const option = e.target.closest('.cascader-option');
+            if (!option) return;
+            const level = option.dataset.level;
+            const code = option.dataset.code;
+
+            if (level === 'province' && hoverProvince !== code) {
+                hoverProvince = code;
+                if (selectedProvince !== code) {
+                    hoverCity = null;
+                } else {
+                    hoverCity = selectedCity;
+                }
+                renderCascaderColumns();
+            } else if (level === 'city' && hoverCity !== code) {
+                hoverCity = code;
+                renderCascaderColumns();
+            }
+        });
+
+        // 点击外部关闭
+        document.addEventListener('click', (e) => {
+            if (cityCascaderOpen && !e.target.closest('#cityCascader')) {
+                toggleCityCascader(false);
+            }
+        });
+
+        // ========== 新增/编辑弹窗 ==========
+        function openModal(mode, id) {
+            editingEnterpriseId = null;
+            document.getElementById('fieldName').value = '';
+            document.getElementById('fieldShortName').value = '';
+            document.getElementById('fieldType').value = '0';
+            document.getElementById('fieldCreditCode').value = '';
+            document.getElementById('fieldTransportCode').value = '';
+            document.getElementById('fieldContact').value = '';
+            document.getElementById('fieldContactPhone').value = '';
+            document.getElementById('fieldEmail').value = '';
+            document.getElementById('fieldAddress').value = '';
+            document.getElementById('fieldWebsiteName').value = '';
+            document.getElementById('fieldBeiAnNo').value = '';
+            document.getElementById('fieldDomainName').value = '';
+            document.getElementById('fieldWebsiteDesc').value = '';
+            document.getElementById('fieldAccessKey').value = '';
+            document.querySelector('input[name="platformFlag"][value="0"]').checked = true;
+            document.getElementById('logoPreview').innerHTML = '🏢';
+            document.getElementById('licensePreview').innerHTML = '📄';
+            resetCascader();
+            renderCascader();
+
+            if (mode === 'edit' && id) {
+                const e = getEnterpriseById(id);
+                if (!e) return;
+                editingEnterpriseId = id;
+                modalTitle.textContent = '编辑企业';
+                document.getElementById('fieldName').value = e.enterpriseName || '';
+                document.getElementById('fieldShortName').value = e.enterpriseShortName || '';
+                document.getElementById('fieldType').value = String(e.type !== undefined ? e.type : 0);
+                document.getElementById('fieldCreditCode').value = e.unifiedSocialCreditCode || '';
+                document.getElementById('fieldTransportCode').value = e.networkFreightTransportCode || '';
+                document.getElementById('fieldContact').value = e.contact || '';
+                document.getElementById('fieldContactPhone').value = e.contactPhone || '';
+                document.getElementById('fieldEmail').value = e.email || '';
+                document.getElementById('fieldAddress').value = e.address || '';
+                document.getElementById('fieldWebsiteName').value = e.websiteName || '';
+                document.getElementById('fieldBeiAnNo').value = e.beiAnNo || '';
+                document.getElementById('fieldDomainName').value = e.domainName || '';
+                document.getElementById('fieldWebsiteDesc').value = e.websiteDesc || '';
+                document.getElementById('fieldAccessKey').value = e.accessKey || '';
+                document.querySelector(`input[name="platformFlag"][value="${e.platformFlag}"]`).checked = true;
+                setCascaderValue(e.province, e.city, e.district);
+            } else {
+                modalTitle.textContent = '新增企业';
+            }
+
+            enterpriseModal.classList.add('show');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeModal() {
+            enterpriseModal.classList.remove('show');
+            document.body.style.overflow = '';
+            toggleCityCascader(false);
+        }
+
+        function saveEnterprise() {
+            const name = document.getElementById('fieldName').value.trim();
+            const creditCode = document.getElementById('fieldCreditCode').value.trim();
+            const contact = document.getElementById('fieldContact').value.trim();
+            const contactPhone = document.getElementById('fieldContactPhone').value.trim();
+
+            let hasError = false;
+            [['fieldName', name], ['fieldCreditCode', creditCode], ['fieldContact', contact], ['fieldContactPhone', contactPhone]].forEach(([id, val]) => {
+                const el = document.getElementById(id);
+                if (!val) { el.classList.add('error'); hasError = true; }
+                else el.classList.remove('error');
+            });
+
+            if (hasError) { showToast('请填写所有必填项', 'error'); return; }
+
+            if (editingEnterpriseId === null) {
+                if (enterpriseData.some(e => e.deletedFlag === 0 && e.unifiedSocialCreditCode === creditCode)) {
+                    document.getElementById('fieldCreditCode').classList.add('error');
+                    showToast('统一社会信用代码已存在', 'error');
+                    return;
+                }
+            }
+
+            const prov = getProvinceByCode(selectedProvince);
+            const city = selectedCity ? getCityByCode(selectedProvince, selectedCity) : null;
+            const dist = selectedDistrict && selectedCity ? getDistrictByCode(selectedCity, selectedDistrict) : null;
+
+            const data = {
+                enterpriseName: name,
+                enterpriseShortName: document.getElementById('fieldShortName').value.trim() || null,
+                type: parseInt(document.getElementById('fieldType').value, 10),
+                unifiedSocialCreditCode: creditCode,
+                networkFreightTransportCode: document.getElementById('fieldTransportCode').value.trim() || null,
+                contact,
+                contactPhone,
+                email: document.getElementById('fieldEmail').value.trim() || null,
+                province: selectedProvince || null, provinceName: prov ? prov.name : null,
+                city: selectedCity || null, cityName: city ? city.name : null,
+                district: selectedDistrict || null, districtName: dist ? dist.name : null,
+                address: document.getElementById('fieldAddress').value.trim() || null,
+                websiteName: document.getElementById('fieldWebsiteName').value.trim() || null,
+                beiAnNo: document.getElementById('fieldBeiAnNo').value.trim() || null,
+                domainName: document.getElementById('fieldDomainName').value.trim() || null,
+                websiteDesc: document.getElementById('fieldWebsiteDesc').value.trim() || null,
+                accessKey: document.getElementById('fieldAccessKey').value.trim() || null,
+                platformFlag: parseInt(document.querySelector('input[name="platformFlag"]:checked').value, 10)
+            };
+
+            const now = new Date().toISOString().slice(0, 19).replace('T', ' ');
+
+            if (editingEnterpriseId !== null) {
+                const idx = enterpriseData.findIndex(e => e.enterpriseId === editingEnterpriseId);
+                if (idx > -1) {
+                    enterpriseData[idx] = { ...enterpriseData[idx], ...data, updateTime: now };
+                }
+                showToast('企业信息已更新');
+            } else {
+                enterpriseData.push({
+                    enterpriseId: nextEnterpriseId++,
+                    ...data,
+                    enterpriseLogo: null,
+                    businessLicense: null,
+                    disabledFlag: 0,
+                    deletedFlag: 0,
+                    createUserId: 1001,
+                    createUserName: 'admin',
+                    createTime: now,
+                    updateTime: now
+                });
+                showToast('企业新增成功');
+            }
+
+            closeModal();
+            renderTable();
+        }
+
+        function openDrawer(id) {
+            const e = getEnterpriseById(id);
+            if (!e) return;
+            const typeInfo = getTypeInfo(e.type);
+            const locationText = [e.provinceName, e.cityName, e.districtName].filter(Boolean).join(' / ') || '—';
+
+            drawerBody.innerHTML = `
+                <div class="detail-header">
+                    <div class="detail-logo">
+                        ${e.enterpriseLogo ? `<img src="${escapeHtml(e.enterpriseLogo)}" alt="">` : '🏢'}
+                    </div>
+                    <div class="detail-title-info">
+                        <div class="detail-name">${escapeHtml(e.enterpriseName)}</div>
+                        <div class="detail-badges">
+                            <span class="badge ${typeInfo.cls}">${typeInfo.name}</span>
+                            ${e.platformFlag === 1 ? '<span class="badge badge-platform">🖥️ 平台端</span>' : ''}
+                            ${e.disabledFlag === 1
+                                ? '<span class="badge badge-disabled">🚫 禁用</span>'
+                                : '<span class="badge badge-enabled">✅ 正常</span>'}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="detail-section">
+                    <div class="detail-section-title">基础信息</div>
+                    <div class="detail-rows">
+                        <div class="detail-row"><div class="detail-label">企业简称</div><div class="detail-value">${escapeHtml(e.enterpriseShortName || '—')}</div></div>
+                        <div class="detail-row"><div class="detail-label">企业ID</div><div class="detail-value mono">${e.enterpriseId}</div></div>
+                        <div class="detail-row"><div class="detail-label">Access Key</div><div class="detail-value mono">${escapeHtml(e.accessKey || '—')}</div></div>
+                    </div>
+                </div>
+
+                <div class="detail-section">
+                    <div class="detail-section-title">工商信息</div>
+                    <div class="detail-rows">
+                        <div class="detail-row"><div class="detail-label">信用代码</div><div class="detail-value mono">${escapeHtml(e.unifiedSocialCreditCode)}</div></div>
+                        <div class="detail-row"><div class="detail-label">运输许可证</div><div class="detail-value mono">${escapeHtml(e.networkFreightTransportCode || '—')}</div></div>
+                        <div class="detail-row"><div class="detail-label">营业执照</div><div class="detail-value">${e.businessLicense ? '已上传' : '未上传'}</div></div>
+                    </div>
+                </div>
+
+                <div class="detail-section">
+                    <div class="detail-section-title">联系人信息</div>
+                    <div class="detail-rows">
+                        <div class="detail-row"><div class="detail-label">联系人</div><div class="detail-value">${escapeHtml(e.contact || '—')}</div></div>
+                        <div class="detail-row"><div class="detail-label">联系电话</div><div class="detail-value mono">${escapeHtml(e.contactPhone || '—')}</div></div>
+                        <div class="detail-row"><div class="detail-label">邮箱</div><div class="detail-value">${escapeHtml(e.email || '—')}</div></div>
+                    </div>
+                </div>
+
+                <div class="detail-section">
+                    <div class="detail-section-title">地址信息</div>
+                    <div class="detail-rows">
+                        <div class="detail-row"><div class="detail-label">所在城市</div><div class="detail-value">${escapeHtml(locationText)}</div></div>
+                        <div class="detail-row"><div class="detail-label">详细地址</div><div class="detail-value">${escapeHtml(e.address || '—')}</div></div>
+                    </div>
+                </div>
+
+                <div class="detail-section">
+                    <div class="detail-section-title">站点信息</div>
+                    <div class="detail-rows">
+                        <div class="detail-row"><div class="detail-label">站点名称</div><div class="detail-value">${escapeHtml(e.websiteName || '—')}</div></div>
+                        <div class="detail-row"><div class="detail-label">备案号</div><div class="detail-value mono">${escapeHtml(e.beiAnNo || '—')}</div></div>
+                        <div class="detail-row"><div class="detail-label">域名列表</div><div class="detail-value mono">${escapeHtml(e.domainName || '—')}</div></div>
+                        <div class="detail-row"><div class="detail-label">站点描述</div><div class="detail-value">${escapeHtml(e.websiteDesc || '—')}</div></div>
+                    </div>
+                </div>
+
+                <div class="detail-section">
+                    <div class="detail-section-title">系统信息</div>
+                    <div class="detail-rows">
+                        <div class="detail-row"><div class="detail-label">创建人</div><div class="detail-value">${escapeHtml(e.createUserName)}</div></div>
+                        <div class="detail-row"><div class="detail-label">创建时间</div><div class="detail-value mono">${escapeHtml(e.createTime)}</div></div>
+                        <div class="detail-row"><div class="detail-label">更新时间</div><div class="detail-value mono">${escapeHtml(e.updateTime)}</div></div>
+                    </div>
+                </div>
+            `;
+
+            detailDrawer.classList.add('show');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeDrawer() {
+            detailDrawer.classList.remove('show');
+            document.body.style.overflow = '';
+        }
+
+        function toggleDisabled(id) {
+            const e = getEnterpriseById(id);
+            if (!e) return;
+            e.disabledFlag = e.disabledFlag === 1 ? 0 : 1;
+            e.updateTime = new Date().toISOString().slice(0, 19).replace('T', ' ');
+            showToast(e.disabledFlag === 1 ? `企业「${e.enterpriseName}」已禁用` : `企业「${e.enterpriseName}」已启用`);
+            renderTable();
+        }
+
+        function openDeleteConfirm(id) {
+            const e = getEnterpriseById(id);
+            if (!e) return;
+            deletingEnterpriseId = id;
+            deleteConfirmMessage.innerHTML = `
+                确定要删除企业 <strong>「${escapeHtml(e.enterpriseName)}」</strong> 吗？<br>
+                <span style="color:#86909c;font-size:12px;">信用代码：${escapeHtml(e.unifiedSocialCreditCode)}</span><br>
+                <span style="color:#f53f3f;font-size:12px;">删除后不可恢复，请谨慎操作。</span>
+            `;
+            deleteConfirmModal.classList.add('show');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeDeleteConfirm() {
+            deleteConfirmModal.classList.remove('show');
+            document.body.style.overflow = '';
+            deletingEnterpriseId = null;
+        }
+
+        function executeDelete() {
+            if (deletingEnterpriseId === null) return;
+            const idx = enterpriseData.findIndex(e => e.enterpriseId === deletingEnterpriseId);
+            if (idx > -1) {
+                const name = enterpriseData[idx].enterpriseName;
+                enterpriseData.splice(idx, 1);
+                showToast(`企业「${name}」已删除`);
+            }
+            closeDeleteConfirm();
+            const total = getFilteredList().length;
+            const totalPages = Math.max(1, Math.ceil(total / pageSize));
+            if (currentPage > totalPages) currentPage = totalPages;
+            renderTable();
+        }
+
+        enterpriseTableBody.addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-action]');
+            if (!btn) return;
+            const action = btn.dataset.action;
+            const id = parseInt(btn.dataset.id, 10);
+
+            if (action === 'view') openDrawer(id);
+            else if (action === 'edit') openModal('edit', id);
+            else if (action === 'more') {
+                e.stopPropagation();
+                if (globalMoreMenu.classList.contains('show') && currentMoreMenuId === id) closeMoreMenu();
+                else { closeMoreMenu(); openMoreMenu(btn, id); }
+            }
+        });
+
+        globalMoreMenu.addEventListener('click', (e) => {
+            const item = e.target.closest('.more-menu-item');
+            if (!item) return;
+            const action = item.dataset.action;
+            const id = currentMoreMenuId;
+            closeMoreMenu();
+            if (id === null) return;
+            if (action === 'toggle-disabled') toggleDisabled(id);
+            else if (action === 'delete') openDeleteConfirm(id);
+        });
+
+        document.addEventListener('click', (e) => {
+            if (globalMoreMenu.classList.contains('show') && !e.target.closest('#globalMoreMenu')) closeMoreMenu();
+        });
+
+        window.addEventListener('scroll', () => { if (globalMoreMenu.classList.contains('show')) closeMoreMenu(); }, true);
+        window.addEventListener('resize', () => { if (globalMoreMenu.classList.contains('show')) closeMoreMenu(); });
+
+        prevBtn.addEventListener('click', () => { if (currentPage > 1) { currentPage--; renderTable(); } });
+        nextBtn.addEventListener('click', () => {
+            const total = getFilteredList().length;
+            const totalPages = Math.max(1, Math.ceil(total / pageSize));
+            if (currentPage < totalPages) { currentPage++; renderTable(); }
+        });
+        pageNumbers.addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-page]');
+            if (!btn) return;
+            const p = parseInt(btn.dataset.page, 10);
+            if (!isNaN(p) && p !== currentPage) { currentPage = p; renderTable(); }
+        });
+        pageSizeSelect.addEventListener('change', () => {
+            pageSize = parseInt(pageSizeSelect.value, 10) || 10;
+            currentPage = 1;
+            renderTable();
+        });
+
+        filterNameInput.addEventListener('input', () => { filterName = filterNameInput.value.trim(); currentPage = 1; renderTable(); });
+        filterContactInput.addEventListener('input', () => { filterContact = filterContactInput.value.trim(); currentPage = 1; renderTable(); });
+        filterTypeSelect.addEventListener('change', () => { filterType = filterTypeSelect.value; currentPage = 1; renderTable(); });
+        filterStatusSelect.addEventListener('change', () => { filterStatus = filterStatusSelect.value; currentPage = 1; renderTable(); });
+        btnReset.addEventListener('click', () => {
+            filterNameInput.value = '';
+            filterContactInput.value = '';
+            filterTypeSelect.value = '';
+            filterStatusSelect.value = '';
+            filterName = ''; filterContact = ''; filterType = ''; filterStatus = '';
+            currentPage = 1;
+            renderTable();
+        });
+
+        btnAdd.addEventListener('click', () => openModal('add'));
+
+        btnCloseModal.addEventListener('click', closeModal);
+        btnCancel.addEventListener('click', closeModal);
+        enterpriseModal.addEventListener('click', (e) => { if (e.target === enterpriseModal) closeModal(); });
+        btnSave.addEventListener('click', saveEnterprise);
+
+        document.getElementById('btnUploadLogo').addEventListener('click', () => {
+            showToast('已选择Logo文件（模拟）');
+            document.getElementById('logoPreview').innerHTML = '🖼️';
+        });
+        document.getElementById('btnUploadLicense').addEventListener('click', () => {
+            showToast('已选择营业执照文件（模拟）');
+            document.getElementById('licensePreview').innerHTML = '✅';
+        });
+
+        btnCloseDrawer.addEventListener('click', closeDrawer);
+        detailDrawer.addEventListener('click', (e) => { if (e.target === detailDrawer) closeDrawer(); });
+
+        btnDeleteCancel.addEventListener('click', closeDeleteConfirm);
+        btnDeleteConfirm.addEventListener('click', executeDelete);
+        deleteConfirmModal.addEventListener('click', (e) => { if (e.target === deleteConfirmModal) closeDeleteConfirm(); });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key !== 'Escape') return;
+            if (cityCascaderOpen) { toggleCityCascader(false); return; }
+            if (globalMoreMenu.classList.contains('show')) { closeMoreMenu(); return; }
+            if (detailDrawer.classList.contains('show')) { closeDrawer(); return; }
+            if (deleteConfirmModal.classList.contains('show')) { closeDeleteConfirm(); return; }
+            if (enterpriseModal.classList.contains('show')) { closeModal(); return; }
+        });
+
+        renderCascader();
+        renderTable();
+    </script>
+    <script>
+        // 动态渲染统一侧边栏与顶部导航（菜单数据统一维护在根目录 js/common.js）
+        renderSidebar({ active: '系统设置/企业管理.html', depth: 1 });
+        renderTopbar({ module: '系统管理', page: '企业管理' });
+    </script>
+</body>
+</html>

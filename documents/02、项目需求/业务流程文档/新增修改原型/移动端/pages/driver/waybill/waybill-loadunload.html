@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>零壹TMS · 装卸货记录</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background: #f7f7f7;
+            overflow-x: hidden;
+        }
+
+        /* 页面容器：始终铺满屏宽（手机/浏览器设备模拟/桌面预览） */
+        .page {
+            max-width: 100%;
+            margin: 0 auto;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background: #f7f7f7;
+            box-shadow: none;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* 顶部导航栏 */
+        .nav-bar {
+            flex-shrink: 0;
+            height: 46px;
+            background: #2d7aff;
+            display: flex;
+            align-items: center;
+            padding: 0 10px;
+        }
+
+        .nav-bar .back-btn {
+            flex-shrink: 0;
+            width: 28px;
+            height: 28px;
+            border: none;
+            background: transparent;
+            color: #fff;
+            font-size: 26px;
+            line-height: 1;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .nav-bar .nav-title {
+            flex: 1;
+            text-align: center;
+            color: #fff;
+            font-size: 17px;
+            font-weight: 600;
+            margin-right: 28px; /* 抵消返回按钮宽度，标题真正居中 */
+        }
+
+        /* 运单信息条 */
+        .info-bar {
+            flex-shrink: 0;
+            background: #f6f9ff;
+            padding: 10px 14px;
+            font-size: 13px;
+            color: #555;
+            line-height: 1.7;
+            border-bottom: 1px solid #eef2f9;
+        }
+
+        .info-bar b {
+            color: #222;
+            font-weight: 600;
+        }
+
+        /* 内容滚动区 */
+        .content {
+            flex: 1;
+            overflow-y: auto;
+            overflow-x: hidden;
+            -webkit-overflow-scrolling: touch;
+            padding: 12px;
+        }
+
+        /* 截单提示 */
+        .lock-tip {
+            background: #fff7e8;
+            border: 1px solid #ffe0b2;
+            color: #e6a23c;
+            border-radius: 8px;
+            padding: 10px 12px;
+            font-size: 13px;
+            line-height: 1.6;
+            margin-bottom: 12px;
+        }
+
+        /* 装卸货记录 */
+        .rec-card {
+            background: #fff;
+            border-radius: 10px;
+            margin-bottom: 12px;
+            overflow: hidden;
+        }
+
+        .rec-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px;
+            border-bottom: 1px solid #f0f0f0;
+            font-size: 16px;
+            font-weight: 700;
+            color: #222;
+        }
+
+        .rec-count {
+            font-size: 12px;
+            font-weight: 400;
+            color: #999;
+        }
+
+        .rec-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            padding: 14px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .rec-item:last-child {
+            border-bottom: none;
+        }
+
+        .rec-tag {
+            flex-shrink: 0;
+            font-size: 12px;
+            padding: 2px 8px;
+            border-radius: 4px;
+            line-height: 1.6;
+        }
+
+        .rec-tag.load {
+            color: #2d7aff;
+            background: #eef4ff;
+        }
+
+        .rec-tag.unload {
+            color: #ff8f1f;
+            background: #fff4e8;
+        }
+
+        .rec-main {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .rec-time {
+            font-size: 15px;
+            font-weight: 600;
+            color: #222;
+            word-break: break-all;
+        }
+
+        .rec-sub {
+            font-size: 12.5px;
+            color: #999;
+            margin-top: 3px;
+            line-height: 1.6;
+        }
+
+        .rec-edit {
+            flex-shrink: 0;
+            align-self: center;
+            height: 28px;
+            padding: 0 12px;
+            border: 1px solid #2d7aff;
+            background: #fff;
+            color: #2d7aff;
+            border-radius: 14px;
+            font-size: 13px;
+            cursor: pointer;
+        }
+
+        .rec-edit:active {
+            background: #f0f6ff;
+        }
+
+        .rec-empty {
+            padding: 28px 14px;
+            text-align: center;
+            color: #bbb;
+            font-size: 13.5px;
+            line-height: 1.8;
+        }
+
+        /* 底部固定操作栏 */
+        .foot-bar {
+            flex-shrink: 0;
+            padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+            background: #fff;
+            border-top: 1px solid #f0f0f0;
+        }
+
+        .submit-btn {
+            display: block;
+            width: 100%;
+            height: 46px;
+            background: #2d7aff;
+            color: #fff;
+            font-size: 16px;
+            font-weight: 500;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(45, 122, 255, 0.25);
+        }
+
+        .submit-btn:active {
+            background: #1e6ef5;
+        }
+
+        /* 轻提示 */
+        .toast {
+            position: fixed;
+            left: 50%;
+            top: 45%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.75);
+            color: #fff;
+            font-size: 13px;
+            padding: 10px 18px;
+            border-radius: 6px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s;
+            z-index: 999;
+            max-width: 80vw;
+            text-align: center;
+        }
+
+        .toast.show {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+    <div class="page">
+        <!-- 顶部导航栏 -->
+        <div class="nav-bar">
+            <button class="back-btn" id="backBtn" type="button" title="返回">&lt;</button>
+            <div class="nav-title">装卸货记录</div>
+        </div>
+
+        <!-- 运单信息条 -->
+        <div class="info-bar" id="infoBar"></div>
+
+        <!-- 内容滚动区 -->
+        <div class="content" id="content">
+            <!-- 截单提示 -->
+            <div class="lock-tip" id="lockTip" style="display: none;">该运单已截单，不可再装卸货</div>
+
+            <!-- 装卸货记录（运输过程中可多次装卸货，每次一条记录） -->
+            <div class="rec-card">
+                <div class="rec-head">
+                    <span>装卸货记录</span>
+                    <span class="rec-count" id="recCount"></span>
+                </div>
+                <div id="recList"></div>
+            </div>
+        </div>
+
+        <!-- 底部固定操作栏 -->
+        <div class="foot-bar" id="footBar">
+            <button class="submit-btn" id="addBtn" type="button">新增装卸货</button>
+        </div>
+
+        <!-- 轻提示 -->
+        <div class="toast" id="toast"></div>
+    </div>
+
+    <script>
+        // ==================== 原型说明 ====================
+        // 本页为移动端 H5 司机端「装卸货」记录列表原型（pages/driver/waybill/waybill-loadunload.html），与平台端同版
+        // 入口：运单列表「装卸货」按钮 / 运单详情「装卸货记录-上传」→ 写入 sessionStorage['tms_waybill_op'] 后跳本页
+        // 结构：运单信息条 + 装卸货记录列表 + 底部「新增装卸货」
+        // 规则：
+        //   1. 运输过程中可多次装卸货，每次上传生成一条独立记录（装货、卸货均可多次）；
+        //   2. 新增 / 编辑装卸货在独立页面 waybill-loadunload-edit.html 完成（跳转前写入 sessionStorage['tms_waybill_lu_edit']：类型 + 索引，index=-1 为新增）；
+        //   3. 已上传的记录可逐条编辑，记录按上传时间排序展示；
+        //   4. 运单截单后（原型以「运输完成 / 作废」表示）不可再新增或编辑装卸货记录。
+
+        // ==================== 数据 ====================
+        var OP_KEY = 'tms_waybill_op';
+        var LL_KEY = 'tms_waybill_loadunload';
+        var EDIT_KEY = 'tms_waybill_lu_edit';
+
+        var opWaybill = null;
+        var cutOff = false;                          // 是否已截单（截单后不可装卸货）
+        var records = { load: [], unload: [] };      // 每次装卸货一条记录
+
+        function esc(s) {
+            return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        }
+
+        function normRec(r) {
+            return {
+                voucher: Array.isArray(r.voucher) ? r.voucher.slice() : [],
+                personCar: Array.isArray(r.personCar) ? r.personCar.slice() : [],
+                weigh: Array.isArray(r.weigh) ? r.weigh.slice() : [],
+                weight: r.weight || '',
+                time: r.time || '',
+                confirmed: r.confirmed !== false
+            };
+        }
+
+        // 历史单条数据结构（{load:{...}}）兼容为数组；空的占位记录直接丢弃
+        function normalize(lu) {
+            var out = { load: [], unload: [] };
+            if (!lu) { return out; }
+            ['load', 'unload'].forEach(function (t) {
+                var v = lu[t];
+                if (!v) { return; }
+                var arr = Array.isArray(v) ? v : [v];
+                for (var i = 0; i < arr.length; i++) {
+                    if (!arr[i]) { continue; }
+                    var r = normRec(arr[i]);
+                    if (!r.confirmed && !r.voucher.length && !r.personCar.length && !r.weigh.length) { continue; }
+                    out[t].push(r);
+                }
+            });
+            return out;
+        }
+
+        function initData() {
+            try {
+                var raw = sessionStorage.getItem(OP_KEY);
+                opWaybill = raw ? JSON.parse(raw) : null;
+            } catch (err) { opWaybill = null; }
+            opWaybill = opWaybill || {};
+
+            var src = opWaybill.loadUnload;
+            try {
+                var m = JSON.parse(sessionStorage.getItem(LL_KEY) || '{}');
+                if (opWaybill.no && m[opWaybill.no]) { src = m[opWaybill.no]; }
+            } catch (err) { /* ignore */ }
+            records = normalize(src);
+
+            // 截单：原型以「运输完成 / 作废」表示运单已截单
+            cutOff = opWaybill.status === '运输完成' || opWaybill.status === '作废';
+        }
+
+        // ==================== DOM ====================
+        var $toast = document.getElementById('toast');
+        var $recList = document.getElementById('recList');
+        var $recCount = document.getElementById('recCount');
+        var $footBar = document.getElementById('footBar');
+        var $addBtn = document.getElementById('addBtn');
+        var $lockTip = document.getElementById('lockTip');
+
+        // ==================== 轻提示 ====================
+        var toastTimer = null;
+        function showToast(msg) {
+            $toast.textContent = msg;
+            $toast.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(function () {
+                $toast.classList.remove('show');
+            }, 2000);
+        }
+
+        // ==================== 运单信息条 ====================
+        function renderInfo() {
+            var html = '';
+            if (opWaybill && opWaybill.no) {
+                html += '运单号：<b>' + esc(opWaybill.no) + '</b>';
+                if (opWaybill.vehicle) { html += '　车辆：<b>' + esc(opWaybill.vehicle) + '</b>'; }
+                if (opWaybill.driver) { html += '　司机：<b>' + esc(opWaybill.driver) + '</b>'; }
+                if (opWaybill.load && opWaybill.unload) {
+                    html += '<br>' + esc(opWaybill.load) + '　→　' + esc(opWaybill.unload);
+                }
+            } else {
+                html = '运单号：<b>—</b>';
+            }
+            document.getElementById('infoBar').innerHTML = html;
+        }
+
+        // ==================== 装卸货记录渲染 ====================
+        function orderedRecords() {
+            var arr = [];
+            ['load', 'unload'].forEach(function (t) {
+                records[t].forEach(function (r, i) {
+                    arr.push({ type: t, index: i, rec: r });
+                });
+            });
+            arr.sort(function (a, b) {
+                return String(a.rec.time || '').localeCompare(String(b.rec.time || ''));
+            });
+            return arr;
+        }
+
+        function renderRecords() {
+            var arr = orderedRecords();
+            $recCount.textContent = arr.length ? '共 ' + arr.length + ' 次' : '';
+            if (!arr.length) {
+                $recList.innerHTML = '<div class="rec-empty">暂无装卸货记录<br>点击下方「新增装卸货」上传凭证</div>';
+                return;
+            }
+            var html = '';
+            for (var i = 0; i < arr.length; i++) {
+                var it = arr[i];
+                var r = it.rec;
+                var parts = [];
+                if (r.weight) { parts.push('磅重 ' + esc(r.weight)); }
+                parts.push('凭证 ' + r.voucher.length + ' 张');
+                parts.push('人车合影 ' + r.personCar.length + ' 张');
+                parts.push('磅单 ' + r.weigh.length + ' 张');
+                html += '<div class="rec-item">'
+                    + '<span class="rec-tag ' + it.type + '">' + (it.type === 'load' ? '装货' : '卸货') + '</span>'
+                    + '<div class="rec-main">'
+                    + '<div class="rec-time">' + esc(r.time || '未填写上传时间') + '</div>'
+                    + '<div class="rec-sub">' + parts.join(' · ') + '</div>'
+                    + '</div>'
+                    + (cutOff ? '' : '<button class="rec-edit" type="button" data-type="' + it.type + '" data-index="' + it.index + '">编辑</button>')
+                    + '</div>';
+            }
+            $recList.innerHTML = html;
+        }
+
+        // ==================== 跳转新增 / 编辑页 ====================
+        function nextType() {
+            var arr = orderedRecords();
+            if (!arr.length) { return 'load'; }
+            return arr[arr.length - 1].type === 'load' ? 'unload' : 'load';
+        }
+
+        // 跳转前写入编辑上下文（类型 + 索引；index=-1 表示新增），编辑页确认上传后写回并返回本页
+        function openEdit(type, index) {
+            if (cutOff) {
+                showToast('该运单已截单，不可再装卸货');
+                return;
+            }
+            try {
+                sessionStorage.setItem(EDIT_KEY, JSON.stringify({ type: type, index: index }));
+            } catch (err) { /* ignore */ }
+            window.location.href = 'waybill-loadunload-edit.html';
+        }
+
+        // ==================== 交互 ====================
+        // 新增装卸货
+        $addBtn.addEventListener('click', function () {
+            openEdit(nextType(), -1);
+        });
+
+        // 记录编辑
+        $recList.addEventListener('click', function (e) {
+            var btn = e.target.closest('.rec-edit');
+            if (!btn) { return; }
+            openEdit(btn.getAttribute('data-type'), Number(btn.getAttribute('data-index')));
+        });
+
+        // ==================== 返回 ====================
+        document.getElementById('backBtn').addEventListener('click', function () {
+            history.back();
+        });
+
+        // 从编辑页返回命中 bfcache（不重新执行脚本）时强制刷新，保证编辑结果同步
+        window.addEventListener('pageshow', function (e) {
+            if (e.persisted) {
+                window.location.reload();
+            }
+        });
+
+        // ==================== 初始化 ====================
+        initData();
+        renderInfo();
+        renderRecords();
+        if (cutOff) {
+            $lockTip.style.display = '';
+            $footBar.style.display = 'none';
+        }
+    </script>
+</body>
+</html>

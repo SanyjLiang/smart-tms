@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>零壹TMS · 费用详情</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html { width: 100%; height: 100%; overflow: hidden; }
+        body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; background: #f5f6f8; color: #333; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+
+        .page { height: 100vh; display: flex; flex-direction: column; background: #f5f6f8; position: relative; overflow: hidden; }
+
+        /* 顶部导航栏 */
+        .nav-bar { display: flex; align-items: center; height: 46px; background: linear-gradient(135deg, #2d7aff, #1e6ef0); color: #fff; flex-shrink: 0; padding: 0 6px; }
+        .nav-btn { width: 44px; height: 44px; background: none; border: none; color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+        .nav-btn:active { opacity: .75; }
+        .ic-back { width: 11px; height: 11px; border-left: 2px solid #fff; border-bottom: 2px solid #fff; border-radius: 1px; transform: rotate(45deg); }
+        .nav-title { flex: 1; text-align: center; font-size: 17px; font-weight: 600; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+        .content { flex: 1; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; padding-bottom: 24px; }
+
+        /* 分组标题（蓝色竖条 + 文字） */
+        .sec-title { display: flex; align-items: center; font-size: 16px; font-weight: 700; color: #222; margin: 14px 16px 0; }
+        .sec-title::before { content: ''; width: 4px; height: 16px; background: #2d7aff; border-radius: 2px; margin-right: 8px; }
+
+        /* 详情卡片 */
+        .detail-card { background: #fff; border-radius: 10px; margin: 10px 12px 0; padding: 0 16px; }
+        .d-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 54px; border-bottom: 1px solid #f0f0f0; font-size: 15px; }
+        .d-row:last-child { border-bottom: none; }
+        .d-lab { color: #333; flex-shrink: 0; }
+        .d-val { color: #222; text-align: right; min-width: 0; word-break: break-all; }
+        .d-val.link { color: #2d7aff; cursor: pointer; }
+
+        /* 轻提示 */
+        .toast { position: fixed; top: 60px; left: 50%; transform: translateX(-50%); background: rgba(0, 0, 0, 0.78); color: #fff; padding: 10px 18px; border-radius: 6px; font-size: 14px; z-index: 999; opacity: 0; pointer-events: none; transition: opacity .3s; white-space: nowrap; max-width: 90%; }
+        .toast.show { opacity: 1; }
+    </style>
+</head>
+<body>
+<div class="page">
+    <!-- 顶部导航栏 -->
+    <div class="nav-bar">
+        <button class="nav-btn" id="backBtn" aria-label="返回"><i class="ic-back"></i></button>
+        <div class="nav-title">费用详情</div>
+        <span class="nav-btn" aria-hidden="true"></span>
+    </div>
+
+    <div class="content">
+        <!-- 申请信息（按费用类型动态渲染） -->
+        <div class="sec-title">申请信息</div>
+        <div class="detail-card" id="applyCard"></div>
+
+        <!-- 运单信息 -->
+        <div class="sec-title">运单信息</div>
+        <div class="detail-card">
+            <div class="d-row"><span class="d-lab">客户简称</span><span class="d-val" id="dCustomer">--</span></div>
+            <div class="d-row"><span class="d-lab">运单号</span><span class="d-val" id="dWaybillNo">--</span></div>
+            <div class="d-row"><span class="d-lab">订单号</span><span class="d-val" id="dOrderNo">--</span></div>
+            <div class="d-row"><span class="d-lab">车辆</span><span class="d-val" id="dVehicle">--</span></div>
+            <div class="d-row"><span class="d-lab">业务时间</span><span class="d-val" id="dBizTime">--</span></div>
+            <div class="d-row"><span class="d-lab">路线</span><span class="d-val" id="dRoute">--</span></div>
+            <div class="d-row"><span class="d-lab">装/卸货时间</span><span class="d-val" id="dLoadTime">--</span></div>
+        </div>
+    </div>
+</div>
+
+<!-- 轻提示 -->
+<div class="toast" id="toast"></div>
+
+<script>
+    // ==================== 原型说明 ====================
+    // 本页为移动端 H5 司机端「费用详情」原型（pages/driver/report/expense-detail.html）
+    // 入口：首页「费用列表」数据行 或 费用列表页 expense-list.html 的费用卡片（跳转前写 sessionStorage['tms_expense_detail']）
+    // 结构：申请信息（按费用类型变化）+ 运单信息（客户简称/运单号/订单号/车辆/业务时间/路线/装卸货时间）
+    // 申请信息字段：现金申请=申请金额；油卡充值=充值油卡+申请金额；现金费用=费用项+费用金额；
+    //               油卡加油=费用项+费用金额+升数；ETC/尿素支出=支付方式+支付金额；末尾统一凭证+备注
+    // 交互：凭证为蓝色文件名，点击轻提示占位（原型不预览图片）；空值显示 "--"
+
+    var DETAIL_KEY = 'tms_expense_detail';
+
+    // ==================== 轻提示 ====================
+    var toastTimer = null;
+    var $toast = document.getElementById('toast');
+
+    function showToast(msg) {
+        $toast.textContent = msg;
+        $toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+            $toast.classList.remove('show');
+        }, 2000);
+    }
+
+    // ==================== 渲染 ====================
+    var d = {};
+    try { d = JSON.parse(sessionStorage.getItem(DETAIL_KEY) || '{}') || {}; } catch (e) { d = {}; }
+
+    function esc(s) {
+        return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function setText(id, v) {
+        document.getElementById(id).textContent = (v === '' || v == null) ? '--' : String(v);
+    }
+
+    function money(v) {
+        return (v === '' || v == null) ? '--' : '￥ ' + v;
+    }
+
+    // 申请信息：按费用类型动态生成字段行 [标签, 值, 是否链接]
+    function buildApplyRows(d) {
+        var rows;
+        switch (d.type) {
+            case '现金申请':
+                rows = [['申请金额', money(d.amount)]];
+                break;
+            case '油卡充值':
+                rows = [['充值油卡', d.card], ['申请金额', money(d.amount)]];
+                break;
+            case '现金费用':
+                rows = [['费用项', d.feeItem], ['费用金额', money(d.amount)]];
+                break;
+            case '油卡加油':
+                rows = [['费用项', d.feeItem], ['费用金额', money(d.amount)], ['升数', d.liters === '' || d.liters == null ? '' : d.liters + '升']];
+                break;
+            case 'ETC支出':
+            case '尿素支出':
+                rows = [['支付方式', d.payMethod], ['支付金额', money(d.amount)]];
+                break;
+            default:
+                rows = [['费用金额', money(d.amount)]];
+        }
+        rows.push(['凭证', d.voucher, true]);
+        rows.push(['备注', d.remark]);
+        return rows;
+    }
+
+    (function renderApply() {
+        var html = '';
+        var rows = buildApplyRows(d);
+        for (var i = 0; i < rows.length; i++) {
+            var r = rows[i];
+            var val = (r[1] === '' || r[1] == null) ? '--' : String(r[1]);
+            html += '<div class="d-row"><span class="d-lab">' + esc(r[0]) + '</span>'
+                + '<span class="d-val' + (r[2] && val !== '--' ? ' link' : '') + '"' + (r[2] ? ' id="dVoucher"' : '') + '>' + esc(val) + '</span></div>';
+        }
+        document.getElementById('applyCard').innerHTML = html;
+    })();
+
+    setText('dCustomer', d.customer);
+    setText('dWaybillNo', d.waybillNo);
+    setText('dOrderNo', d.orderNo);
+    setText('dVehicle', d.vehicle);
+    setText('dBizTime', d.bizTime);
+    setText('dRoute', d.route);
+    setText('dLoadTime', d.loadTime);
+
+    // 凭证点击（原型占位，不预览图片）
+    var $voucher = document.getElementById('dVoucher');
+    if ($voucher) {
+        $voucher.addEventListener('click', function () {
+            if (this.textContent === '--') {
+                return;
+            }
+            showToast('（原型）预览凭证图片');
+        });
+    }
+
+    // 返回
+    document.getElementById('backBtn').addEventListener('click', function () {
+        history.back();
+    });
+</script>
+</body>
+</html>

@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>零壹TMS · 费用详情</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html { width: 100%; height: 100%; overflow: hidden; }
+        body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; background: #f5f6f8; color: #333; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+
+        .page { height: 100vh; display: flex; flex-direction: column; background: #f5f6f8; position: relative; overflow: hidden; }
+
+        /* 顶部导航栏 */
+        .nav-bar { display: flex; align-items: center; height: 46px; background: linear-gradient(135deg, #2d7aff, #1e6ef0); color: #fff; flex-shrink: 0; padding: 0 6px; }
+        .nav-btn { width: 44px; height: 44px; background: none; border: none; color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+        .nav-btn:active { opacity: .75; }
+        .ic-back { width: 11px; height: 11px; border-left: 2px solid #fff; border-bottom: 2px solid #fff; border-radius: 1px; transform: rotate(45deg); }
+        .nav-title { flex: 1; text-align: center; font-size: 17px; font-weight: 600; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+        .content { flex: 1; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; padding-bottom: 24px; }
+
+        /* 分组标题（蓝色竖条 + 文字） */
+        .sec-title { display: flex; align-items: center; font-size: 16px; font-weight: 700; color: #222; margin: 14px 16px 0; }
+        .sec-title::before { content: ''; width: 4px; height: 16px; background: #2d7aff; border-radius: 2px; margin-right: 8px; }
+
+        /* 详情卡片 */
+        .detail-card { background: #fff; border-radius: 10px; margin: 10px 12px 0; padding: 0 16px; }
+        .d-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 54px; border-bottom: 1px solid #f0f0f0; font-size: 15px; }
+        .d-row:last-child { border-bottom: none; }
+        .d-lab { color: #333; flex-shrink: 0; }
+        .d-val { color: #222; text-align: right; min-width: 0; word-break: break-all; }
+        .d-val.link { color: #2d7aff; cursor: pointer; }
+
+        /* 底部审核按钮（仅待审核显示） */
+        .audit-bar { margin: 16px 12px 0; }
+        .audit-bar button { width: 100%; height: 46px; border: none; border-radius: 8px; background: #2d7aff; color: #fff; font-size: 16px; cursor: pointer; }
+        .audit-bar button:active { background: #1e6ef0; }
+
+        /* ===== 审核弹窗（与列表页同款：表单行式，必填审核结果单选 + 备注 0/140） ===== */
+        .audit-mask { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.5); display: none; align-items: center; justify-content: center; z-index: 998; }
+        .audit-mask.show { display: flex; }
+        .audit-box { width: 84%; max-width: 400px; background: #fff; border-radius: 14px; padding: 24px 20px 0; overflow: hidden; box-shadow: 0 10px 36px rgba(0, 0, 0, 0.22); }
+        .audit-title { text-align: center; font-size: 18px; font-weight: 700; color: #222; letter-spacing: 1px; }
+        .audit-form { margin-top: 10px; padding: 0 4px; }
+        .af-row { display: flex; align-items: flex-start; padding: 15px 0; }
+        .af-row + .af-row { border-top: 1px solid #f0f0f0; }
+        .af-lab { width: 76px; flex-shrink: 0; font-size: 15px; color: #333; line-height: 20px; padding-top: 1px; }
+        .af-lab .req { color: #f56c6c; font-style: normal; margin-right: 2px; }
+        .af-ctrl { flex: 1; min-width: 0; }
+        .af-radios { display: flex; align-items: center; gap: 18px; }
+        .af-radios label { display: flex; align-items: center; gap: 7px; font-size: 15px; color: #333; cursor: pointer; white-space: nowrap; }
+        .af-radios input[type="radio"] { appearance: none; -webkit-appearance: none; width: 18px; height: 18px; flex-shrink: 0; margin: 0; border: 1.5px solid #c9cdd6; border-radius: 50%; background: #fff; position: relative; cursor: pointer; transition: border-color .2s; }
+        .af-radios input[type="radio"]:checked { border-color: #2d7aff; }
+        .af-radios input[type="radio"]:checked::after { content: ''; position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; transform: translate(-50%, -50%); border-radius: 50%; background: #2d7aff; }
+        .af-radios input[type="radio"]:checked + span { color: #2d7aff; }
+        .af-ta { position: relative; }
+        .af-ta textarea { width: 100%; height: 96px; border: 1px solid #e5e6eb; border-radius: 8px; background: #fff; outline: none; resize: none; font-size: 15px; color: #333; padding: 10px 10px 28px; display: block; font-family: inherit; transition: border-color .2s; }
+        .af-ta textarea:focus { border-color: #2d7aff; }
+        .af-ta textarea::placeholder { color: #bbb; }
+        .af-count { position: absolute; right: 10px; bottom: 8px; font-size: 13px; color: #999; }
+        .audit-btns { display: flex; margin: 18px -20px 0; border-top: 1px solid #e5e5e5; }
+        .audit-btns button { flex: 1; height: 52px; border: none; background: transparent; font-size: 16px; color: #333; cursor: pointer; }
+        .audit-btns button + button { border-left: 1px solid #e5e5e5; color: #2d7aff; font-weight: 600; }
+
+        /* 轻提示 */
+        .toast { position: fixed; top: 60px; left: 50%; transform: translateX(-50%); background: rgba(0, 0, 0, 0.78); color: #fff; padding: 10px 18px; border-radius: 6px; font-size: 14px; z-index: 999; opacity: 0; pointer-events: none; transition: opacity .3s; white-space: nowrap; max-width: 90%; }
+        .toast.show { opacity: 1; }
+    </style>
+</head>
+<body>
+<div class="page">
+    <!-- 顶部导航栏 -->
+    <div class="nav-bar">
+        <button class="nav-btn" id="backBtn" aria-label="返回"><i class="ic-back"></i></button>
+        <div class="nav-title">费用详情</div>
+        <span class="nav-btn" aria-hidden="true"></span>
+    </div>
+
+    <div class="content">
+        <!-- 申请信息（按费用类型动态渲染） -->
+        <div class="sec-title">申请信息</div>
+        <div class="detail-card" id="applyCard"></div>
+
+        <!-- 运单信息 -->
+        <div class="sec-title">运单信息</div>
+        <div class="detail-card">
+            <div class="d-row"><span class="d-lab">客户简称</span><span class="d-val" id="dCustomer">--</span></div>
+            <div class="d-row"><span class="d-lab">运单号</span><span class="d-val" id="dWaybillNo">--</span></div>
+            <div class="d-row"><span class="d-lab">订单号</span><span class="d-val" id="dOrderNo">--</span></div>
+            <div class="d-row"><span class="d-lab">车辆</span><span class="d-val" id="dVehicle">--</span></div>
+            <div class="d-row"><span class="d-lab">业务时间</span><span class="d-val" id="dBizTime">--</span></div>
+            <div class="d-row"><span class="d-lab">路线</span><span class="d-val" id="dRoute">--</span></div>
+            <div class="d-row"><span class="d-lab">装/卸货时间</span><span class="d-val" id="dLoadTime">--</span></div>
+        </div>
+
+        <!-- 底部审核按钮（待审核费用显示） -->
+        <div class="audit-bar" id="auditBar" style="display: none;">
+            <button id="pageAuditBtn" type="button">审核</button>
+        </div>
+    </div>
+</div>
+
+<!-- 审核弹窗 -->
+<div class="audit-mask" id="auditMask">
+    <div class="audit-box">
+        <div class="audit-title">审核</div>
+        <div class="audit-form">
+            <div class="af-row">
+                <div class="af-lab"><i class="req">*</i>审核结果</div>
+                <div class="af-ctrl af-radios">
+                    <label><input type="radio" name="auditRes" value="通过"><span>审核通过</span></label>
+                    <label><input type="radio" name="auditRes" value="驳回"><span>审核驳回</span></label>
+                </div>
+            </div>
+            <div class="af-row">
+                <div class="af-lab">备注</div>
+                <div class="af-ctrl af-ta">
+                    <textarea id="auditRemark" maxlength="140" placeholder="请输入备注"></textarea>
+                    <span class="af-count" id="auditCount">0/140</span>
+                </div>
+            </div>
+        </div>
+        <div class="audit-btns">
+            <button id="auditCancel" type="button">取消</button>
+            <button id="auditOk" type="button">确认</button>
+        </div>
+    </div>
+</div>
+
+<!-- 轻提示 -->
+<div class="toast" id="toast"></div>
+
+<script>
+    // ==================== 原型说明 ====================
+    // 本页为移动端 H5 平台端「费用详情」原型（pages/platform/expense/expense-detail.html，由司机端同名页复制而来）
+    // 入口：平台端首页「费用列表」数据行 或 费用列表页 expense-list.html 的费用卡片（跳转前写 sessionStorage['tms_expense_detail']）
+    // 平台端差异：状态应用审核覆盖表 tms_expense_audit；待审核费用底部显示「审核」按钮，
+    //             弹审核框（必填审核结果单选 + 备注，与司机列表页同规范）确认后写回覆盖表并隐藏按钮（与列表页状态互通）
+    // 结构：申请信息（按费用类型变化）+ 运单信息（客户简称/运单号/订单号/车辆/业务时间/路线/装卸货时间）
+    // 申请信息字段：现金申请=申请金额；油卡充值=充值油卡+申请金额；现金费用=费用项+费用金额；
+    //               油卡加油=费用项+费用金额+升数；ETC/尿素支出=支付方式+支付金额；末尾统一凭证+备注
+    // 交互：凭证为蓝色文件名，点击轻提示占位（原型不预览图片）；空值显示 "--"
+
+    var DETAIL_KEY = 'tms_expense_detail';
+
+    // ==================== 轻提示 ====================
+    var toastTimer = null;
+    var $toast = document.getElementById('toast');
+
+    function showToast(msg) {
+        $toast.textContent = msg;
+        $toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+            $toast.classList.remove('show');
+        }, 2000);
+    }
+
+    // ==================== 渲染 ====================
+    var d = {};
+    try { d = JSON.parse(sessionStorage.getItem(DETAIL_KEY) || '{}') || {}; } catch (e) { d = {}; }
+
+    // 审核状态覆盖表：应用列表页/本页已提交的审核结果
+    var AUDIT_KEY = 'tms_expense_audit';
+    function getAuditOverrides() {
+        try { return JSON.parse(sessionStorage.getItem(AUDIT_KEY) || '{}') || {}; } catch (e) { return {}; }
+    }
+    (function applyAuditOverride() {
+        var ov = getAuditOverrides();
+        if (d.id && ov[d.id]) {
+            d.status = ov[d.id];
+        }
+    })();
+
+    function esc(s) {
+        return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function setText(id, v) {
+        document.getElementById(id).textContent = (v === '' || v == null) ? '--' : String(v);
+    }
+
+    function money(v) {
+        return (v === '' || v == null) ? '--' : '￥ ' + v;
+    }
+
+    // 申请信息：按费用类型动态生成字段行 [标签, 值, 是否链接]
+    function buildApplyRows(d) {
+        var rows;
+        switch (d.type) {
+            case '现金申请':
+                rows = [['申请金额', money(d.amount)]];
+                break;
+            case '油卡充值':
+                rows = [['充值油卡', d.card], ['申请金额', money(d.amount)]];
+                break;
+            case '现金费用':
+                rows = [['费用项', d.feeItem], ['费用金额', money(d.amount)]];
+                break;
+            case '油卡加油':
+                rows = [['费用项', d.feeItem], ['费用金额', money(d.amount)], ['升数', d.liters === '' || d.liters == null ? '' : d.liters + '升']];
+                break;
+            case 'ETC支出':
+            case '尿素支出':
+                rows = [['支付方式', d.payMethod], ['支付金额', money(d.amount)]];
+                break;
+            default:
+                rows = [['费用金额', money(d.amount)]];
+        }
+        rows.push(['凭证', d.voucher, true]);
+        rows.push(['备注', d.remark]);
+        return rows;
+    }
+
+    (function renderApply() {
+        var html = '';
+        var rows = buildApplyRows(d);
+        for (var i = 0; i < rows.length; i++) {
+            var r = rows[i];
+            var val = (r[1] === '' || r[1] == null) ? '--' : String(r[1]);
+            html += '<div class="d-row"><span class="d-lab">' + esc(r[0]) + '</span>'
+                + '<span class="d-val' + (r[2] && val !== '--' ? ' link' : '') + '"' + (r[2] ? ' id="dVoucher"' : '') + '>' + esc(val) + '</span></div>';
+        }
+        document.getElementById('applyCard').innerHTML = html;
+    })();
+
+    setText('dCustomer', d.customer);
+    setText('dWaybillNo', d.waybillNo);
+    setText('dOrderNo', d.orderNo);
+    setText('dVehicle', d.vehicle);
+    setText('dBizTime', d.bizTime);
+    setText('dRoute', d.route);
+    setText('dLoadTime', d.loadTime);
+
+    // 凭证点击（原型占位，不预览图片）
+    var $voucher = document.getElementById('dVoucher');
+    if ($voucher) {
+        $voucher.addEventListener('click', function () {
+            if (this.textContent === '--') {
+                return;
+            }
+            showToast('（原型）预览凭证图片');
+        });
+    }
+
+    // 返回
+    document.getElementById('backBtn').addEventListener('click', function () {
+        history.back();
+    });
+
+    // ==================== 审核（仅待审核费用） ====================
+    var $auditBar = document.getElementById('auditBar');
+    var $auditMask = document.getElementById('auditMask');
+    var $auditRemark = document.getElementById('auditRemark');
+    var $auditCount = document.getElementById('auditCount');
+
+    function showAuditBar() {
+        $auditBar.style.display = d.status === '待审核' ? '' : 'none';
+    }
+    showAuditBar();
+
+    function openAudit() {
+        // 每次打开重置表单
+        var radios = $auditMask.querySelectorAll('input[name="auditRes"]');
+        for (var r = 0; r < radios.length; r++) {
+            radios[r].checked = false;
+        }
+        $auditRemark.value = '';
+        $auditCount.textContent = '0/140';
+        $auditMask.classList.add('show');
+    }
+
+    function closeAudit() {
+        $auditMask.classList.remove('show');
+    }
+
+    document.getElementById('pageAuditBtn').addEventListener('click', openAudit);
+
+    // 备注实时字数
+    $auditRemark.addEventListener('input', function () {
+        $auditCount.textContent = this.value.length + '/140';
+    });
+
+    document.getElementById('auditCancel').addEventListener('click', closeAudit);
+
+    // 确认：未选审核结果时提示；选后写回审核覆盖表（与列表页互通）并隐藏审核按钮
+    document.getElementById('auditOk').addEventListener('click', function () {
+        var checked = $auditMask.querySelector('input[name="auditRes"]:checked');
+        if (!checked) {
+            showToast('请选择审核结果');
+            return;
+        }
+        d.status = checked.value === '通过' ? '审核通过' : '审核驳回';
+        if (d.id) {
+            var ov = getAuditOverrides();
+            ov[d.id] = d.status;
+            try { sessionStorage.setItem(AUDIT_KEY, JSON.stringify(ov)); } catch (err) { /* ignore */ }
+        }
+        closeAudit();
+        showAuditBar();
+        showToast('审核完成');
+    });
+</script>
+</body>
+</html>

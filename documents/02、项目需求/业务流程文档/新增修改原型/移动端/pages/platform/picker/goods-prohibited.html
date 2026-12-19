@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>零壹TMS · 禁限物品运输说明</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background: #f7f7f7;
+            overflow-x: hidden;
+        }
+
+        /* 页面容器：始终铺满屏宽（手机/浏览器设备模拟/桌面预览） */
+        .page {
+            max-width: 100%;
+            margin: 0 auto;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background: #fff;
+            box-shadow: none;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* 顶部导航栏 */
+        .nav-bar {
+            flex-shrink: 0;
+            height: 46px;
+            background: #fff;
+            display: flex;
+            align-items: center;
+            padding: 0 10px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .nav-bar .back-btn {
+            width: 32px;
+            height: 32px;
+            border: none;
+            background: transparent;
+            color: #1f2329;
+            font-size: 26px;
+            line-height: 1;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* 内容滚动区 */
+        .content {
+            flex: 1;
+            overflow-y: auto;
+            overflow-x: hidden;
+            -webkit-overflow-scrolling: touch;
+            overscroll-behavior: contain;
+            padding: 20px 18px 40px;
+        }
+
+        .doc-title {
+            text-align: center;
+            font-size: 20px;
+            font-weight: 700;
+            color: #222;
+            margin-bottom: 22px;
+        }
+
+        .doc-p {
+            font-size: 15px;
+            line-height: 1.9;
+            color: #1f2329;
+            margin-bottom: 16px;
+        }
+
+        .doc-p.footer {
+            margin-top: 24px;
+            color: #444;
+        }
+    </style>
+</head>
+<body>
+    <div class="page">
+        <!-- 顶部导航栏 -->
+        <div class="nav-bar">
+            <button class="back-btn" id="backBtn" type="button" title="返回">&lt;</button>
+        </div>
+
+        <!-- 正文 -->
+        <div class="content">
+            <div class="doc-title">禁限物品运输说明</div>
+
+            <p class="doc-p">为了切实提升运输安全管理，保障人民生命财产安全，不支持运输下列货物：</p>
+
+            <p class="doc-p">1、现钞、钞票、人民币、钱。</p>
+            <p class="doc-p">2、各类武器、弹药、手枪、枪支、子弹、炮弹、手榴弹、地雷、炸弹等。</p>
+            <p class="doc-p">3、各类易爆炸性物品。如雷管、炸药、火药、鞭炮等。</p>
+            <p class="doc-p">4、各类易燃烧性物品，包括液体、气体和固体。如汽油、煤油、桐油、酒精、生漆、柴油、气雾剂、气体打火机、瓦斯气瓶、磷、硫磺、火柴等。</p>
+            <p class="doc-p">5、各类易腐蚀性物品，如火硫酸、盐酸、硝酸、有机溶剂、农药、双氧水、危险化学品等。</p>
+            <p class="doc-p">6、各类放射性元素及容器，如钴、钚、钋、镭、、铀等。</p>
+            <p class="doc-p">7、各类烈性毒药，如铊、砷、三氧化砷、氧化亚砷、白、灰砷、金属砷、砒霜、氰化物、钾氰化物、钠氰化物、氢氰化物等。</p>
+            <p class="doc-p">8、各类麻醉药物，如鸦片（包括罂粟壳、花、苞、叶）、吗啡、可卡因、海洛因、大麻、冰毒、麻黄素及其它制品等。</p>
+            <p class="doc-p">9、各类生化制品和传染性物品，如炭疽、危险性病菌、毒气、毒素、医药用废弃物等。</p>
+            <p class="doc-p">10、各种危害国家安全和社会政治稳定以及淫秽出版物、宣传片、印刷品。</p>
+            <p class="doc-p">11、各种妨害公共卫生的物品，如尸骨、动物器官、肢体、未经硝制的兽皮、未经药制的兽骨等。</p>
+            <p class="doc-p">12、国家法律、法规、行政规章明令禁止流通、进出境物品。如国家秘密文件和资料、国家货币及伪造货币和有价证券、仿真武器、濒危野生动物及其仿制品等。</p>
+            <p class="doc-p">13、其他国家法律法规禁止运输的，在运输、装卸和贮存保管过程中容易造成人身伤亡和财产损毁而需要特别防护的货物。</p>
+
+            <p class="doc-p footer">对于国家法律法规禁止以上限制运输的物品，平台作为网络货运人无法进行运输，托运人不应提交相关订单。因托运人故意隐瞒运输货物的性质而造成损失，托运人需要承担一切经济和法律责任。</p>
+        </div>
+    </div>
+
+    <script>
+        // ==================== 原型说明 ====================
+        // 本页为移动端 H5 平台端「禁限物品运输说明」原型（pages/platform/picker/goods-prohibited.html）
+        // 由「选择货物」页（picker-goods.html）的「查看更多>」进入，返回回到货物选择页
+        document.getElementById('backBtn').addEventListener('click', function () {
+            history.back();
+        });
+    </script>
+</body>
+</html>

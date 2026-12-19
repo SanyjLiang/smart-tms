@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>零壹TMS · 操作日志</title>
+    <link rel="stylesheet" href="css/common.css">
+    <style>
+        /* 筛选下拉框（与输入框同款风格） */
+        .filter-select {
+            padding: 7px 12px;
+            border: 1px solid #d9d9d9;
+            border-radius: 4px;
+            font-size: 13px;
+            outline: none;
+            color: #1f2329;
+            background: #fff;
+            cursor: pointer;
+            transition: border-color 0.15s;
+        }
+
+        .filter-select:focus {
+            border-color: #1a68e8;
+        }
+
+        .filter-date {
+            padding: 7px 12px;
+            border: 1px solid #d9d9d9;
+            border-radius: 4px;
+            font-size: 13px;
+            outline: none;
+            color: #1f2329;
+            background: #fff;
+            width: 150px;
+            transition: border-color 0.15s;
+        }
+
+        .filter-date:focus {
+            border-color: #1a68e8;
+        }
+
+        .date-sep {
+            font-size: 13px;
+            color: #86909c;
+        }
+
+        /* 操作模块徽标 */
+        .module-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            font-size: 11.5px;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-weight: 500;
+            white-space: nowrap;
+            background: #e8f3ff;
+            color: #1a68e8;
+        }
+
+        /* 请求方法徽标（按 HTTP 方法着色） */
+        .method-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            font-size: 11.5px;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-weight: 600;
+            white-space: nowrap;
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+        }
+
+        .method-badge.get { background: #e8f3ff; color: #1a68e8; }
+        .method-badge.post { background: #e8ffea; color: #00b42a; }
+        .method-badge.put { background: #fff7e8; color: #ff7d00; }
+        .method-badge.delete { background: #fff1f0; color: #f53f3f; }
+
+        /* 请求结果徽标 */
+        .result-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            font-size: 11.5px;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-weight: 500;
+            white-space: nowrap;
+        }
+
+        .result-badge.success { background: #e8ffea; color: #00b42a; }
+        .result-badge.fail { background: #fff1f0; color: #f53f3f; }
+
+        /* 操作人单元格 */
+        .operator-cell {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .operator-avatar {
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            background: #e8f3ff;
+            color: #1a68e8;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: 600;
+            flex-shrink: 0;
+        }
+
+        .operator-info {
+            min-width: 0;
+        }
+
+        .operator-name {
+            font-size: 13px;
+            color: #1f2329;
+            white-space: nowrap;
+        }
+
+        .operator-sub {
+            font-size: 11.5px;
+            color: #86909c;
+            white-space: nowrap;
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+        }
+
+        .mono-cell {
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+            font-size: 12.5px;
+            color: #4e5969;
+            white-space: nowrap;
+        }
+
+        .url-cell {
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+            font-size: 12px;
+            color: #4e5969;
+            max-width: 240px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            display: block;
+        }
+
+        .time-cell {
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+            font-size: 12px;
+            color: #4e5969;
+            white-space: nowrap;
+        }
+
+        /* ========== 详情弹窗 ========== */
+        .detail-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px 24px;
+            margin-bottom: 20px;
+        }
+
+        .detail-item {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            min-width: 0;
+        }
+
+        .detail-item.full {
+            grid-column: 1 / -1;
+        }
+
+        .detail-item .label {
+            font-size: 12px;
+            color: #86909c;
+        }
+
+        .detail-item .value {
+            font-size: 13px;
+            color: #1f2329;
+            word-break: break-all;
+        }
+
+        .detail-item .value.mono {
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+            font-size: 12.5px;
+            color: #4e5969;
+        }
+
+        .detail-block {
+            margin-bottom: 18px;
+        }
+
+        .detail-block:last-child {
+            margin-bottom: 0;
+        }
+
+        .detail-block-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: #1f2329;
+            padding-bottom: 8px;
+            margin-bottom: 10px;
+            border-bottom: 1px solid #f0f2f5;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .detail-block-title::before {
+            content: "";
+            width: 3px;
+            height: 14px;
+            background: #1a68e8;
+            border-radius: 2px;
+        }
+
+        .code-block {
+            background: #f7f8fa;
+            border: 1px solid #e8eaec;
+            border-radius: 6px;
+            padding: 12px 14px;
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+            font-size: 12.5px;
+            line-height: 1.7;
+            white-space: pre-wrap;
+            word-break: break-all;
+            color: #1f2329;
+            max-height: 240px;
+            overflow-y: auto;
+        }
+
+        .code-block.empty {
+            color: #c9cdd4;
+        }
+
+        .code-block.fail {
+            border-color: #ffccc7;
+            background: #fffbfa;
+            color: #f53f3f;
+        }
+    </style>
+</head>
+<body>
+    <aside class="sidebar"></aside>
+
+    <div class="main-wrapper">
+        <header class="top-header"></header>
+
+        <div class="content-area">
+            <div class="filter-card">
+                <div class="filter-left">
+                    <div class="filter-item">
+                        <span class="filter-label">关键字：</span>
+                        <input type="text" class="filter-input" id="filterKeyword" placeholder="模块名 / 操作内容 / 请求路径" style="width: 220px;">
+                    </div>
+                    <div class="filter-item">
+                        <span class="filter-label">操作人：</span>
+                        <input type="text" class="filter-input" id="filterOperator" placeholder="请输入操作人姓名" style="width: 150px;">
+                    </div>
+                    <div class="filter-item">
+                        <span class="filter-label">操作时间：</span>
+                        <input type="date" class="filter-date" id="filterStartDate">
+                        <span class="date-sep">至</span>
+                        <input type="date" class="filter-date" id="filterEndDate">
+                    </div>
+                </div>
+                <div class="filter-right">
+                    <button class="btn-secondary" id="btnReset">重置</button>
+                    <button class="btn-primary" id="btnSearch">🔍 查询</button>
+                </div>
+            </div>
+
+            <div class="table-card">
+                <div class="table-card-body">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 150px;">操作人</th>
+                                <th style="width: 130px;">操作模块</th>
+                                <th style="width: 300px;">请求路径</th>
+                                <th style="width: 100px;">请求结果</th>
+                                <th style="width: 160px;">操作时间</th>
+                                <th style="width: 90px;">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="logTableBody"></tbody>
+                    </table>
+                </div>
+
+                <div class="pagination">
+                    <span>共 <strong id="totalCount" style="color:#1a68e8;">0</strong> 条</span>
+                    <div class="pagination-controls">
+                        <button class="page-nav-btn" id="prevBtn">‹</button>
+                        <span id="pageNumbers" style="display:flex; gap:6px;"></span>
+                        <button class="page-nav-btn" id="nextBtn">›</button>
+                        <select class="page-size-select" id="pageSizeSelect">
+                            <option value="10" selected>10 条/页</option>
+                            <option value="20">20 条/页</option>
+                            <option value="50">50 条/页</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== 日志详情弹窗 ========== -->
+    <div class="modal-overlay" id="detailModal">
+        <div class="modal-card" style="max-width: 760px;">
+            <div class="modal-header">
+                <div class="modal-title">操作日志详情</div>
+                <button class="modal-close" id="btnCloseDetail">✕</button>
+            </div>
+            <div class="modal-body" id="detailBody"></div>
+            <div class="modal-footer">
+                <button class="btn-outline" id="btnDetailClose">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script src="../js/common.js"></script>
+    <script>
+        // 动态渲染统一侧边栏与顶部导航（菜单数据统一维护在根目录 js/common.js）
+        renderSidebar({ active: '系统日志/操作日志.html', depth: 1 });
+        renderTopbar({ module: '系统日志', page: '操作日志' });
+    </script>
+
+    <script>
+        // ========== 操作日志数据（对应 t_operate_log 表结构） ==========
+        let logData = [
+            { operateLogId: 35085, operateUserId: 1009, operateUserName: '王建国', enterpriseId: 2, enterpriseName: '河南安捷供应链有限公司', module: '登录', content: '用户登录系统', url: '/api/auth/login', method: 'POST', param: '{"username":"wangjianguo","captcha":"a3k9","source":"web"}', successFlag: 1, failReason: null, ip: '223.88.45.102', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36', updateTime: '2026-10-14 08:58:02', createTime: '2026-10-14 08:58:02' },
+            { operateLogId: 35084, operateUserId: 1002, operateUserName: '李敏', enterpriseId: 1, enterpriseName: '零壹物流科技有限公司', module: '合同类型', content: '新增合同类型：危险品运输合同', url: '/api/contract/type/save', method: 'POST', param: '{"name":"危险品运输合同","seq":8,"templateId":5,"remark":"适用于危险品运输业务"}', successFlag: 1, failReason: null, ip: '192.168.1.103', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36', updateTime: '2026-10-14 09:15:44', createTime: '2026-10-14 09:15:44' },
+            { operateLogId: 35083, operateUserId: 1001, operateUserName: '王志强', enterpriseId: 1, enterpriseName: '零壹物流科技有限公司', module: '单据日志', content: '查询单据日志列表', url: '/api/log/dataTracer/page', method: 'GET', param: '{"businessType":6,"operateType":2,"pageNum":1,"pageSize":10}', successFlag: 1, failReason: null, ip: '192.168.1.101', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36', updateTime: '2026-10-14 09:40:12', createTime: '2026-10-14 09:40:12' },
+            { operateLogId: 35082, operateUserId: 1005, operateUserName: '张伟', enterpriseId: 1, enterpriseName: '零壹物流科技有限公司', module: '分类管理', content: '新增固定资产分类：办公耗材', url: '/api/asset/category/save', method: 'POST', param: '{"name":"办公耗材","type":2,"parentId":0,"sort":1}', successFlag: 0, failReason: '分类名称已存在：办公耗材，请更换名称后重试', ip: '192.168.1.115', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36', updateTime: '2026-10-14 09:52:33', createTime: '2026-10-14 09:52:33' },
+            { operateLogId: 35081, operateUserId: 1008, operateUserName: '刘芳', enterpriseId: 1, enterpriseName: '零壹物流科技有限公司', module: '文件管理', content: '上传文件：营业执照_副本.jpg', url: '/api/file/upload', method: 'POST', param: '{"fileName":"营业执照_副本.jpg","fileSize":1024332,"contentType":"image/jpeg"}', successFlag: 1, failReason: null, ip: '192.168.1.108', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36', updateTime: '2026-10-14 10:05:21', createTime: '2026-10-14 10:05:21' },
+            { operateLogId: 35080, operateUserId: 1002, operateUserName: '李敏', enterpriseId: 1, enterpriseName: '零壹物流科技有限公司', module: '菜单管理', content: '更新菜单：单据日志（调整排序）', url: '/api/menu/update', method: 'PUT', param: '{"menuId":32,"name":"单据日志","sort":8,"icon":"memo"}', successFlag: 1, failReason: null, ip: '192.168.1.103', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36', updateTime: '2026-10-14 10:18:47', createTime: '2026-10-14 10:18:47' },
+            { operateLogId: 35079, operateUserId: 1008, operateUserName: '刘芳', enterpriseId: 1, enterpriseName: '零壹物流科技有限公司', module: '企业管理', content: '更新企业信息：零壹物流科技有限公司（简称调整）', url: '/api/enterprise/update', method: 'PUT', param: '{"enterpriseId":1,"name":"零壹物流科技有限公司","shortName":"零壹"}', successFlag: 1, failReason: null, ip: '192.168.1.108', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36', updateTime: '2026-10-14 10:26:35', createTime: '2026-10-14 10:26:35' },
+            { operateLogId: 35078, operateUserId: 1001, operateUserName: '王志强', enterpriseId: 1, enterpriseName: '零壹物流科技有限公司', module: '系统参数', content: '新增系统参数：销售角色编码', url: '/api/config/save', method: 'POST', param: '{"configKey":"sales_role_code","configName":"销售角色编码","configValue":"sales_role"}', successFlag: 0, failReason: '参数键已存在：sales_role_code，请更换参数键', ip: '192.168.1.101', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36', updateTime: '2026-10-14 10:41:58', createTime: '2026-10-14 10:41:58' },
+            { operateLogId: 35077, operateUserId: 1002, operateUserName: '李敏', enterpriseId: 1, enterpriseName: '零壹物流科技有限公司', module: '合同模板', content: '更新合同模板：标准运输合同模板', url: '/api/contract/template/update', method: 'PUT', param: '{"templateId":1,"templateName":"标准运输合同模板","disableFlag":0}', successFlag: 1, failReason: null, ip: '192.168.1.103', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36', updateTime: '2026-10-14 11:02:14', createTime: '2026-10-14 11:02:14' },
+            { operateLogId: 35076, operateUserId: 1008, operateUserName: '刘芳', enterpriseId: 1, enterpriseName: '零壹物流科技有限公司', module: '数据字典', content: '新增字典值：运单状态-已取消', url: '/api/dict/value/save', method: 'POST', param: '{"dictKeyId":3,"valueCode":"cancelled","valueName":"已取消","sort":6}', successFlag: 1, failReason: null, ip: '192.168.1.108', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36', updateTime: '2026-10-14 11:17:39', createTime: '2026-10-14 11:17:39' },
+            { operateLogId: 35075, operateUserId: 1005, operateUserName: '张伟', enterpriseId: 1, enterpriseName: '零壹物流科技有限公司', module: '地区管理', content: '删除地区：郑州市-上街区（无下级地区）', url: '/api/region/delete', method: 'DELETE', param: '{"regionId":412}', successFlag: 1, failReason: null, ip: '192.168.1.115', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36', updateTime: '2026-10-14 11:30:26', createTime: '2026-10-14 11:30:26' },
+            { operateLogId: 35074, operateUserId: 1008, operateUserName: '刘芳', enterpriseId: 1, enterpriseName: '零壹物流科技有限公司', module: '登录', content: '用户登录系统', url: '/api/auth/login', method: 'POST', param: '{"username":"liufang","captcha":"****","source":"web"}', successFlag: 0, failReason: '验证码错误，请重新输入', ip: '192.168.1.108', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36', updateTime: '2026-10-14 11:42:51', createTime: '2026-10-14 11:42:51' },
+            { operateLogId: 35073, operateUserId: 1009, operateUserName: '王建国', enterpriseId: 2, enterpriseName: '河南安捷供应链有限公司', module: '费用项目', content: '更新费用项目：尿素费用（调整排序）', url: '/api/cost/item/update', method: 'PUT', param: '{"costItemId":12,"name":"尿素费用","seq":4}', successFlag: 1, failReason: null, ip: '223.88.45.102', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36', updateTime: '2026-10-13 16:24:08', createTime: '2026-10-13 16:24:08' },
+            { operateLogId: 35072, operateUserId: 1002, operateUserName: '李敏', enterpriseId: 1, enterpriseName: '零壹物流科技有限公司', module: '员工管理', content: '新增员工：赵敏（客服专员）', url: '/api/employee/save', method: 'POST', param: '{"name":"赵敏","mobile":"138****1234","deptId":2,"roleCode":"customer_role"}', successFlag: 1, failReason: null, ip: '192.168.1.103', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36', updateTime: '2026-10-13 15:48:37', createTime: '2026-10-13 15:48:37' },
+            { operateLogId: 35071, operateUserId: 1001, operateUserName: '王志强', enterpriseId: 1, enterpriseName: '零壹物流科技有限公司', module: '移动APP', content: '更新移动APP审核配置', url: '/api/app/config/update', method: 'PUT', param: '{"iosAuditSwitch":false,"androidAuditSwitch":true,"forceEditPwdDays":7}', successFlag: 1, failReason: null, ip: '192.168.1.101', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36', updateTime: '2026-10-13 15:02:19', createTime: '2026-10-13 15:02:19' },
+            { operateLogId: 35070, operateUserId: 1008, operateUserName: '刘芳', enterpriseId: 1, enterpriseName: '零壹物流科技有限公司', module: '分类管理', content: '查询固定资产分类列表', url: '/api/asset/category/page', method: 'GET', param: '{"type":1,"status":0,"pageNum":2,"pageSize":10}', successFlag: 1, failReason: null, ip: '192.168.1.108', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36', updateTime: '2026-10-13 14:35:44', createTime: '2026-10-13 14:35:44' },
+            { operateLogId: 35069, operateUserId: 1002, operateUserName: '李敏', enterpriseId: 1, enterpriseName: '零壹物流科技有限公司', module: '权限管理', content: '新增角色：财务角色', url: '/api/role/save', method: 'POST', param: '{"roleCode":"finance_role","roleName":"财务角色","permIds":[3,7,12]}', successFlag: 1, failReason: null, ip: '192.168.1.103', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36', updateTime: '2026-10-13 11:20:53', createTime: '2026-10-13 11:20:53' },
+            { operateLogId: 35068, operateUserId: 1002, operateUserName: '李敏', enterpriseId: 1, enterpriseName: '零壹物流科技有限公司', module: '菜单管理', content: '删除菜单：车务管理-保险管理', url: '/api/menu/delete', method: 'DELETE', param: '{"menuId":45}', successFlag: 0, failReason: '该菜单下存在子菜单，请先删除子菜单后再操作', ip: '192.168.1.103', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36', updateTime: '2026-10-13 10:56:12', createTime: '2026-10-13 10:56:12' },
+            { operateLogId: 35067, operateUserId: 1005, operateUserName: '张伟', enterpriseId: 1, enterpriseName: '零壹物流科技有限公司', module: '登录', content: '用户登录系统', url: '/api/auth/login', method: 'POST', param: '{"username":"zhangwei","captcha":"b7f2","source":"web"}', successFlag: 1, failReason: null, ip: '192.168.1.115', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36', updateTime: '2026-10-13 09:12:30', createTime: '2026-10-13 09:12:30' },
+            { operateLogId: 35066, operateUserId: 1002, operateUserName: '李敏', enterpriseId: 1, enterpriseName: '零壹物流科技有限公司', module: '合同类型', content: '删除合同类型：历史遗留类型', url: '/api/contract/type/delete', method: 'DELETE', param: '{"contractTypeId":66}', successFlag: 1, failReason: null, ip: '192.168.1.103', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36', updateTime: '2026-10-12 17:44:25', createTime: '2026-10-12 17:44:25' },
+            { operateLogId: 35065, operateUserId: 1008, operateUserName: '刘芳', enterpriseId: 1, enterpriseName: '零壹物流科技有限公司', module: '文件管理', content: '删除文件：过期公告附件.pdf', url: '/api/file/delete', method: 'DELETE', param: '{"fileId":18902}', successFlag: 1, failReason: null, ip: '192.168.1.108', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36', updateTime: '2026-10-12 16:38:09', createTime: '2026-10-12 16:38:09' },
+            { operateLogId: 35064, operateUserId: 1001, operateUserName: '王志强', enterpriseId: 1, enterpriseName: '零壹物流科技有限公司', module: '系统参数', content: '查询系统参数列表', url: '/api/config/page', method: 'GET', param: '{"key":"customer_service_telepl","pageNum":1,"pageSize":15}', successFlag: 1, failReason: null, ip: '192.168.1.101', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36', updateTime: '2026-10-12 15:52:46', createTime: '2026-10-12 15:52:46' },
+            { operateLogId: 35063, operateUserId: 1002, operateUserName: '李敏', enterpriseId: 1, enterpriseName: '零壹物流科技有限公司', module: '企业管理', content: '新增企业：南阳分公司', url: '/api/enterprise/save', method: 'POST', param: '{"name":"南阳分公司","parentEnterpriseId":1,"creditCode":"9141**********2X"}', successFlag: 1, failReason: null, ip: '192.168.1.103', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36', updateTime: '2026-10-12 14:26:17', createTime: '2026-10-12 14:26:17' },
+            { operateLogId: 35062, operateUserId: 1008, operateUserName: '刘芳', enterpriseId: 1, enterpriseName: '零壹物流科技有限公司', module: '数据字典', content: '更新字典-key：运单状态编码', url: '/api/dict/key/update', method: 'PUT', param: '{"dictKeyId":8,"keyCode":"waybill_status","keyName":"运单状态"}', successFlag: 0, failReason: '编码已存在：waybill_status，编码不可重复', ip: '192.168.1.108', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36', updateTime: '2026-10-12 11:34:58', createTime: '2026-10-12 11:34:58' },
+            { operateLogId: 35061, operateUserId: 1009, operateUserName: '王建国', enterpriseId: 1, enterpriseName: '零壹物流科技有限公司', module: '登录', content: '用户登录系统', url: '/api/auth/login', method: 'POST', param: '{"username":"wangjianguo","captcha":"c2x8","source":"web"}', successFlag: 1, failReason: null, ip: '192.168.1.109', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36', updateTime: '2026-10-12 09:05:41', createTime: '2026-10-12 09:05:41' },
+            { operateLogId: 35060, operateUserId: 1002, operateUserName: '李敏', enterpriseId: 1, enterpriseName: '零壹物流科技有限公司', module: '单据日志', content: '查询单据日志列表', url: '/api/log/dataTracer/page', method: 'GET', param: '{"operateType":4,"pageNum":1,"pageSize":10}', successFlag: 1, failReason: null, ip: '192.168.1.103', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36', updateTime: '2026-10-11 18:12:33', createTime: '2026-10-11 18:12:33' },
+            { operateLogId: 35059, operateUserId: 1002, operateUserName: '李敏', enterpriseId: 1, enterpriseName: '零壹物流科技有限公司', module: '员工管理', content: '更新员工信息：王志强（调整手机号）', url: '/api/employee/update', method: 'PUT', param: '{"employeeId":1024,"mobile":"139****5678"}', successFlag: 1, failReason: null, ip: '192.168.1.103', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36', updateTime: '2026-10-11 16:40:21', createTime: '2026-10-11 16:40:21' },
+            { operateLogId: 35058, operateUserId: 1005, operateUserName: '张伟', enterpriseId: 1, enterpriseName: '零壹物流科技有限公司', module: '分类管理', content: '新增固定资产分类：运输设备', url: '/api/asset/category/save', method: 'POST', param: '{"name":"运输设备","type":1,"parentId":2,"sort":3}', successFlag: 1, failReason: null, ip: '192.168.1.115', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36', updateTime: '2026-10-11 15:22:07', createTime: '2026-10-11 15:22:07' },
+            { operateLogId: 35057, operateUserId: 1001, operateUserName: '王志强', enterpriseId: 1, enterpriseName: '零壹物流科技有限公司', module: '登录', content: '用户登录系统', url: '/api/auth/login', method: 'POST', param: '{"username":"wangzhiqiang","captcha":"d9m4","source":"web"}', successFlag: 1, failReason: null, ip: '192.168.1.101', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36', updateTime: '2026-10-11 09:08:55', createTime: '2026-10-11 09:08:55' },
+            { operateLogId: 35056, operateUserId: 1009, operateUserName: '王建国', enterpriseId: 1, enterpriseName: '零壹物流科技有限公司', module: '费用项目', content: '新增费用项目：过路费', url: '/api/cost/item/save', method: 'POST', param: '{"name":"过路费","seq":9,"type":1,"category":2}', successFlag: 1, failReason: null, ip: '192.168.1.109', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36', updateTime: '2026-10-10 17:36:14', createTime: '2026-10-10 17:36:14' }
+        ];
+
+        let currentPage = 1;
+        let pageSize = 10;
+
+        // ========== DOM ==========
+        const tbody = document.getElementById('logTableBody');
+        const totalCountEl = document.getElementById('totalCount');
+        const pageNumbers = document.getElementById('pageNumbers');
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const pageSizeSelect = document.getElementById('pageSizeSelect');
+
+        const filterKeyword = document.getElementById('filterKeyword');
+        const filterOperator = document.getElementById('filterOperator');
+        const filterStartDate = document.getElementById('filterStartDate');
+        const filterEndDate = document.getElementById('filterEndDate');
+        const btnSearch = document.getElementById('btnSearch');
+        const btnReset = document.getElementById('btnReset');
+
+        const detailModal = document.getElementById('detailModal');
+        const detailBody = document.getElementById('detailBody');
+        const btnCloseDetail = document.getElementById('btnCloseDetail');
+        const btnDetailClose = document.getElementById('btnDetailClose');
+
+        // ========== 请求方法配色 ==========
+        const METHOD_CLASS_MAP = {
+            'GET': 'get',
+            'POST': 'post',
+            'PUT': 'put',
+            'DELETE': 'delete'
+        };
+
+        function methodBadgeHtml(item) {
+            const cls = METHOD_CLASS_MAP[item.method] || '';
+            return `<span class="method-badge ${cls}">${escapeHtml(item.method || '—')}</span>`;
+        }
+
+        function resultBadgeHtml(item) {
+            if (item.successFlag === 1) {
+                return `<span class="result-badge success">✓ 成功</span>`;
+            }
+            return `<span class="result-badge fail">✕ 失败</span>`;
+        }
+
+        function operatorCellHtml(item) {
+            return `
+                <div class="operator-cell">
+                    <span class="operator-avatar">${escapeHtml(item.operateUserName).charAt(0)}</span>
+                    <div class="operator-info">
+                        <div class="operator-name">${escapeHtml(item.operateUserName)}</div>
+                        <div class="operator-sub">ID: ${item.operateUserId}</div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // ========== 数据过滤 ==========
+        function getFilteredList() {
+            const keyword = filterKeyword.value.trim().toLowerCase();
+            const operatorKw = filterOperator.value.trim().toLowerCase();
+            const startDate = filterStartDate.value;
+            const endDate = filterEndDate.value;
+
+            return logData.filter(item => {
+                if (operatorKw && item.operateUserName.toLowerCase().indexOf(operatorKw) === -1) return false;
+                if (startDate && item.createTime.slice(0, 10) < startDate) return false;
+                if (endDate && item.createTime.slice(0, 10) > endDate) return false;
+                // 关键字模糊匹配：模块名 / 操作内容 / 请求路径
+                if (keyword) {
+                    const module = (item.module || '').toLowerCase();
+                    const content = (item.content || '').toLowerCase();
+                    const url = (item.url || '').toLowerCase();
+                    if (module.indexOf(keyword) === -1 && content.indexOf(keyword) === -1 && url.indexOf(keyword) === -1) return false;
+                }
+                return true;
+            });
+        }
+
+        // ========== 渲染表格 ==========
+        function renderTable() {
+            const filtered = getFilteredList();
+            const total = filtered.length;
+            const totalPages = Math.max(1, Math.ceil(total / pageSize));
+            if (currentPage > totalPages) currentPage = totalPages;
+            if (currentPage < 1) currentPage = 1;
+            const start = (currentPage - 1) * pageSize;
+            const pageData = filtered.slice(start, start + pageSize);
+
+            tbody.innerHTML = '';
+            totalCountEl.textContent = total;
+
+            if (total === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="6">
+                            <div class="empty-state">
+                                <div class="empty-icon">🔍</div>
+                                <div class="empty-text">暂无符合条件的操作日志</div>
+                                <div class="empty-hint">请调整筛选条件后重试</div>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+                renderPagination(total, totalPages);
+                return;
+            }
+
+            pageData.forEach(item => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${operatorCellHtml(item)}</td>
+                    <td><span class="module-badge">${escapeHtml(item.module || '—')}</span></td>
+                    <td><span class="url-cell" title="${escapeHtml(item.url || '')}">${escapeHtml(item.url || '—')}</span></td>
+                    <td>${resultBadgeHtml(item)}</td>
+                    <td><span class="time-cell">${item.createTime}</span></td>
+                    <td>
+                        <div class="action-buttons">
+                            <button class="action-btn" data-action="view" data-id="${item.operateLogId}">查看详情</button>
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            renderPagination(total, totalPages);
+        }
+
+        // ========== 详情弹窗 ==========
+        function openDetail(id) {
+            const item = logData.find(l => l.operateLogId === id);
+            if (!item) return;
+
+            const failBlock = item.successFlag === 0
+                ? `<div class="code-block fail">${escapeHtml(item.failReason || '未知错误')}</div>`
+                : `<div class="code-block empty">请求成功，无失败原因</div>`;
+
+            detailBody.innerHTML = `
+                <div class="detail-grid">
+                    <div class="detail-item">
+                        <span class="label">操作模块</span>
+                        <span class="value"><span class="module-badge">${escapeHtml(item.module || '—')}</span></span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="label">日志ID</span>
+                        <span class="value mono">${item.operateLogId}</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="label">操作人</span>
+                        <span class="value">${escapeHtml(item.operateUserName)}（ID: ${item.operateUserId}）</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="label">请求方法</span>
+                        <span class="value">${methodBadgeHtml(item)}</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="label">请求结果</span>
+                        <span class="value">${resultBadgeHtml(item)}</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="label">IP 地址</span>
+                        <span class="value mono">${escapeHtml(item.ip || '—')}</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="label">操作时间</span>
+                        <span class="value mono">${item.createTime}</span>
+                    </div>
+                    <div class="detail-item full">
+                        <span class="label">请求路径</span>
+                        <span class="value mono">${escapeHtml(item.url || '—')}</span>
+                    </div>
+                    <div class="detail-item full">
+                        <span class="label">User-Agent</span>
+                        <span class="value mono">${escapeHtml(item.userAgent || '—')}</span>
+                    </div>
+                </div>
+
+                <div class="detail-block">
+                    <div class="detail-block-title">操作内容</div>
+                    <div class="code-block${item.content ? '' : ' empty'}">${escapeHtml(item.content || '—')}</div>
+                </div>
+
+                <div class="detail-block">
+                    <div class="detail-block-title">请求参数</div>
+                    <div class="code-block${item.param ? '' : ' empty'}">${escapeHtml(item.param || '—')}</div>
+                </div>
+
+                <div class="detail-block">
+                    <div class="detail-block-title">失败原因</div>
+                    ${failBlock}
+                </div>
+            `;
+
+            detailModal.classList.add('show');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeDetail() {
+            detailModal.classList.remove('show');
+            document.body.style.overflow = '';
+        }
+
+        // ========== 事件绑定 ==========
+        tbody.addEventListener('click', function (e) {
+            const btn = e.target.closest('[data-action="view"]');
+            if (btn) openDetail(Number(btn.getAttribute('data-id')));
+        });
+
+        btnCloseDetail.addEventListener('click', closeDetail);
+        btnDetailClose.addEventListener('click', closeDetail);
+        detailModal.addEventListener('click', function (e) {
+            if (e.target === detailModal) closeDetail();
+        });
+
+        btnSearch.addEventListener('click', function () {
+            if (filterStartDate.value && filterEndDate.value && filterStartDate.value > filterEndDate.value) {
+                showToast('开始日期不能晚于结束日期', 'error');
+                return;
+            }
+            currentPage = 1;
+            renderTable();
+        });
+
+        btnReset.addEventListener('click', function () {
+            filterKeyword.value = '';
+            filterOperator.value = '';
+            filterStartDate.value = '';
+            filterEndDate.value = '';
+            currentPage = 1;
+            renderTable();
+        });
+
+        // 输入框回车触发查询
+        filterKeyword.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter') btnSearch.click();
+        });
+        filterOperator.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter') btnSearch.click();
+        });
+
+        prevBtn.addEventListener('click', function () {
+            if (currentPage > 1) { currentPage--; renderTable(); }
+        });
+
+        nextBtn.addEventListener('click', function () {
+            const totalPages = Math.max(1, Math.ceil(getFilteredList().length / pageSize));
+            if (currentPage < totalPages) { currentPage++; renderTable(); }
+        });
+
+        pageNumbers.addEventListener('click', function (e) {
+            const btn = e.target.closest('.page-nav-btn[data-page]');
+            if (btn) {
+                const p = Number(btn.getAttribute('data-page'));
+                if (p !== currentPage) { currentPage = p; renderTable(); }
+            }
+        });
+
+        pageSizeSelect.addEventListener('change', function () {
+            pageSize = Number(pageSizeSelect.value);
+            currentPage = 1;
+            renderTable();
+        });
+
+        // ========== 初始化 ==========
+        renderTable();
+    </script>
+</body>
+</html>

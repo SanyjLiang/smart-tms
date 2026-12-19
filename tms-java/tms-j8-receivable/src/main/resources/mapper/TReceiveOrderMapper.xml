@@ -1,0 +1,293 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zeroone.star.j8.receivable.mapper.TReceiveOrderMapper">
+
+    <!-- 列表和统计共用的主表、货主、已核销金额 -->
+    <sql id="fromReceiveOrder">
+        FROM t_receive_order ro
+        LEFT JOIN t_shipper s ON s.shipper_id = ro.shipper_id
+        LEFT JOIN (
+            SELECT receive_order_id, SUM(verification_amount) AS paid
+            FROM t_receive_order_verification
+            GROUP BY receive_order_id
+        ) v ON v.receive_order_id = ro.receive_order_id
+    </sql>
+
+    <!-- 列表和统计共用的筛选条件，改一处两边同时生效 -->
+    <sql id="verificationWhere">
+        <where>
+            ro.deleted_flag = 0
+            <!-- 关键字：收款单号 / 创建人 / 运单号 模糊匹配（前端搜索框传 keywords） -->
+            <if test="query.keywords != null and query.keywords != ''">
+                AND (
+                    ro.receive_order_number LIKE CONCAT('%', #{query.keywords}, '%')
+                    OR ro.create_user_name LIKE CONCAT('%', #{query.keywords}, '%')
+                    OR EXISTS (
+                        SELECT 1
+                        FROM t_receive_order_waybill rwk
+                        INNER JOIN t_waybill wk ON wk.waybill_id = rwk.waybill_id
+                        WHERE rwk.receive_order_id = ro.receive_order_id
+                          AND wk.waybill_number LIKE CONCAT('%', #{query.keywords}, '%')
+                    )
+                )
+            </if>
+
+            <choose>
+                <when test="query.verificationFlag != null">
+                    AND ro.verification_flag = #{query.verificationFlag}
+                </when>
+                <otherwise>
+                    AND ro.verification_flag = 0
+                </otherwise>
+            </choose>
+
+            <if test="query.receiveOrderNumber != null and query.receiveOrderNumber != ''">
+                AND ro.receive_order_number LIKE CONCAT('%', #{query.receiveOrderNumber}, '%')
+            </if>
+            <if test="query.shipperId != null">
+                AND ro.shipper_id = #{query.shipperId}
+            </if>
+            <if test="query.shipperName != null and query.shipperName != ''">
+                AND s.consignor LIKE CONCAT('%', #{query.shipperName}, '%')
+            </if>
+            <if test="query.createUserId != null">
+                AND ro.create_user_id = #{query.createUserId}
+            </if>
+            <if test="query.makeInvoiceFlag != null">
+                AND ro.make_invoice_flag = #{query.makeInvoiceFlag}
+            </if>
+            <if test="query.checkStatus != null">
+                AND ro.check_status = #{query.checkStatus}
+            </if>
+            <if test="query.invoiceStatus != null">
+                AND ro.invoice_status = #{query.invoiceStatus}
+            </if>
+
+            <if test="query.accountPeriodDateStart != null and query.accountPeriodDateStart != ''">
+                AND ro.account_period_date &gt;= #{query.accountPeriodDateStart}
+            </if>
+            <if test="query.accountPeriodDateEnd != null and query.accountPeriodDateEnd != ''">
+                AND ro.account_period_date &lt; DATE_ADD(#{query.accountPeriodDateEnd}, INTERVAL 1 DAY)
+            </if>
+            <if test="query.createTimeStart != null and query.createTimeStart != ''">
+                AND ro.create_time &gt;= #{query.createTimeStart}
+            </if>
+            <if test="query.createTimeEnd != null and query.createTimeEnd != ''">
+                AND ro.create_time &lt; DATE_ADD(#{query.createTimeEnd}, INTERVAL 1 DAY)
+            </if>
+            <if test="query.businessDateStart != null and query.businessDateStart != ''">
+                AND ro.business_date &gt;= #{query.businessDateStart}
+            </if>
+            <if test="query.businessDateEnd != null and query.businessDateEnd != ''">
+                AND ro.business_date &lt; DATE_ADD(#{query.businessDateEnd}, INTERVAL 1 DAY)
+            </if>
+
+            <if test="query.waybillNumber != null and query.waybillNumber != ''">
+                AND EXISTS (
+                    SELECT 1
+                    FROM t_receive_order_waybill rw
+                    INNER JOIN t_waybill w ON w.waybill_id = rw.waybill_id
+                    WHERE rw.receive_order_id = ro.receive_order_id
+                      AND w.waybill_number LIKE CONCAT('%', #{query.waybillNumber}, '%')
+                )
+            </if>
+
+            <if test="query.managerId != null">
+                AND s.manager_id = #{query.managerId}
+            </if>
+            <if test="query.customerServiceId != null">
+                AND s.customer_service_id = #{query.customerServiceId}
+            </if>
+
+            <if test="query.overdueFlag != null and query.overdueFlag == 1">
+                AND ro.account_period_date &lt; CURDATE()
+                AND ro.total_amount - IFNULL(v.paid, 0) &gt; 0
+            </if>
+            <if test="query.overdueFlag != null and query.overdueFlag == 0">
+                AND (ro.account_period_date IS NULL
+                     OR ro.account_period_date &gt;= CURDATE()
+                     OR ro.total_amount - IFNULL(v.paid, 0) &lt;= 0)
+            </if>
+        </where>
+    </sql>
+
+    <select id="selectVerificationPage"
+            resultType="com.zeroone.star.project.vo.j8.receivable.VerificationVO">
+        SELECT
+            ro.receive_order_id                                        AS receiveOrderId,
+            ro.receive_order_number                                    AS receiveOrderNumber,
+            s.consignor                                                AS shipperName,
+            s.short_name                                               AS shortName,
+            ro.make_invoice_flag                                       AS makeInvoiceFlag,
+            i.invoice_name                                             AS invoiceName,
+            ro.invoice_status                                          AS invoiceStatus,
+            e.actual_name                                              AS managerName,
+            DATEDIFF(CURDATE(), ro.account_period_date)                AS overdueDays,
+            IFNULL(cost.shipping_cost, 0)                              AS totalShippingCost,
+            IFNULL(cost.abnormal_cost, 0)                              AS totalAbnormalCost,
+            ro.total_amount                                            AS totalReceivables,
+            IFNULL(v.paid, 0)                                          AS writtenOffAmount,
+            ro.total_amount - IFNULL(v.paid, 0)                        AS unwrittenOffAmount,
+            DATE_FORMAT(ro.business_date, '%Y年%m月')                   AS businessDate,
+            DATE_FORMAT(ro.account_period_date, '%Y-%m-%d %H:%i:%s')   AS accountPeriodDate,
+            ro.verification_flag                                       AS verificationFlag,
+            ro.check_remark                                            AS checkRemark,
+            ro.bill_attachment                                         AS billAttachment,
+            ro.check_attachment                                        AS checkAttachment,
+            ro.create_user_name                                        AS createUserName,
+            DATE_FORMAT(ro.create_time, '%Y-%m-%d %H:%i:%s')           AS createTime
+        <include refid="fromReceiveOrder"/>
+
+        LEFT JOIN t_employee e ON e.employee_id = s.manager_id
+
+        <!-- 一张收款单可能有多条开票信息，取 id 最大的一条，否则列表行数会翻倍 -->
+        LEFT JOIN t_receive_order_invoice i
+               ON i.receive_order_invoice_id = (
+                   SELECT MAX(i2.receive_order_invoice_id)
+                   FROM t_receive_order_invoice i2
+                   WHERE i2.receive_order_id = ro.receive_order_id
+               )
+
+        <!-- 运费、异常费用按费用项分类汇总：1 运费，10 异常费用 -->
+        LEFT JOIN (
+            SELECT rw.receive_order_id,
+                   SUM(CASE WHEN c.cost_item_category = 1 THEN c.cost_amount ELSE 0 END)  AS shipping_cost,
+                   SUM(CASE WHEN c.cost_item_category = 10 THEN c.cost_amount ELSE 0 END) AS abnormal_cost
+            FROM t_receive_order_waybill rw
+            INNER JOIN t_waybill_receive_cost c ON c.waybill_id = rw.waybill_id
+            GROUP BY rw.receive_order_id
+        ) cost ON cost.receive_order_id = ro.receive_order_id
+
+        <include refid="verificationWhere"/>
+        ORDER BY ro.create_time DESC, ro.receive_order_id DESC
+    </select>
+
+    <select id="selectVerificationStat"
+            resultType="com.zeroone.star.project.vo.j8.receivable.TotalVerificationVO">
+        SELECT
+            IFNULL(SUM(ro.total_amount), 0)                             AS totalReceivables,
+            IFNULL(SUM(IFNULL(v.paid, 0)), 0)                           AS writtenOffAmount,
+            IFNULL(SUM(ro.total_amount - IFNULL(v.paid, 0)), 0)         AS unwrittenOffAmount,
+            IFNULL(SUM(
+                CASE
+                    WHEN ro.account_period_date &lt; CURDATE()
+                         AND ro.total_amount - IFNULL(v.paid, 0) &gt; 0
+                    THEN ro.total_amount - IFNULL(v.paid, 0)
+                    ELSE 0
+                END
+            ), 0)                                                       AS overdueAmount
+        <include refid="fromReceiveOrder"/>
+        <include refid="verificationWhere"/>
+    </select>
+
+
+    <!-- ==================== 提交核算（Featherwit022）==================== -->
+
+    <sql id="mergeColumns">
+        receive_order_id, receive_order_number, shipper_id, enterprise_id, make_invoice_flag,
+        total_amount, tax_point, remark, attachment,
+        business_date, account_period_date, check_status, invoice_status, verification_flag,
+        deleted_flag, update_version, create_time, update_time
+    </sql>
+
+    <resultMap id="mergeResultMap" type="com.zeroone.star.j8.receivable.entity.TReceiveOrder">
+        <id column="receive_order_id" property="receiveOrderId"/>
+        <result column="receive_order_number" property="receiveOrderNumber"/>
+        <result column="shipper_id" property="shipperId"/>
+        <result column="enterprise_id" property="enterpriseId"/>
+        <result column="make_invoice_flag" property="makeInvoiceFlag"/>
+        <result column="total_amount" property="totalAmount"/>
+        <result column="tax_point" property="taxPoint"/>
+        <result column="remark" property="remark"/>
+        <result column="attachment" property="attachment"/>
+        <result column="business_date" property="businessDate"/>
+        <result column="account_period_date" property="accountPeriodDate"/>
+        <result column="check_status" property="checkStatus"/>
+        <result column="invoice_status" property="invoiceStatus"/>
+        <result column="verification_flag" property="verificationFlag"/>
+        <result column="deleted_flag" property="deletedFlag"/>
+        <result column="update_version" property="updateVersion"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <!--
+      归集查询：企业 + 货主 + 账期（业务日期落在该月），只认「待对账且未删除」的单。
+      企业、货主两列都有索引；一个月内同货主理论上至多一张，取最新一张并入
+    -->
+    <select id="selectPendingByGroup" resultMap="mergeResultMap">
+        SELECT
+        <include refid="mergeColumns"/>
+        FROM t_receive_order
+        WHERE enterprise_id = #{enterpriseId}
+        AND shipper_id = #{shipperId}
+        AND check_status = 1
+        AND deleted_flag = 0
+        AND business_date &gt;= #{monthStart}
+        AND business_date &lt; #{monthEnd}
+        ORDER BY receive_order_id DESC
+        LIMIT 1
+    </select>
+
+    <!--
+      并入金额：乐观锁（版本号不匹配就不更新，由调用方重试一次）。
+      make_invoice_flag 只升不降（GREATEST）：同一张收款单只要有一批需要开票，整单就需要开票，
+      不会被后到的「提交核算」抹成 0；tax_point / remark / attachment 只在原值为空时补写，不覆盖首批内容。
+      同时限定 check_status = 1，避免把金额加到已核算 / 已作废的收款单上
+    -->
+    <update id="addTotalAmount">
+        UPDATE t_receive_order
+        SET total_amount = total_amount + #{amount},
+            make_invoice_flag = GREATEST(make_invoice_flag, #{makeInvoiceFlag}),
+            tax_point = COALESCE(tax_point, #{taxPoint}),
+            remark = COALESCE(remark, #{remark}),
+            attachment = COALESCE(attachment, #{attachment}),
+            update_version = update_version + 1,
+            update_time = NOW()
+        WHERE receive_order_id = #{receiveOrderId}
+        AND update_version = #{updateVersion}
+        AND check_status = 1
+        AND deleted_flag = 0
+    </update>
+    <!-- 应收核销明细导出：与列表同一套筛选条件，不分页 -->
+    <select id="selectVerificationExport"
+            resultType="com.zeroone.star.project.vo.j8.receivable.VerificationExportVO">
+        SELECT
+            s.area                                            AS areaName,
+            ent.enterprise_name                               AS enterpriseName,
+            ro.make_invoice_flag                              AS makeInvoiceFlag,
+            s.consignor                                       AS shipperName,
+            DATE_FORMAT(i.invoice_time, '%Y-%m-%d')           AS invoiceDate,
+            i.invoice_number                                  AS invoiceNumber,
+            DATE_FORMAT(ro.business_date, '%Y年%m月')          AS businessDate,
+            ro.total_amount                                   AS receiveAmount,
+            IFNULL(v.paid, 0)                                 AS receivedAmount,
+            ro.total_amount - IFNULL(v.paid, 0)               AS balanceAmount,
+            DATE_FORMAT(ro.account_period_date, '%Y-%m-%d')   AS accountPeriodDate,
+            DATE_FORMAT(mv.last_time, '%Y-%m-%d')             AS verificationTime,
+            IFNULL(v.paid, 0)                                 AS verificationAmount,
+            mv.last_seq                                       AS sequenceCode,
+            DATEDIFF(CURDATE(), ro.account_period_date)       AS overdueDays,
+            e.actual_name                                     AS managerName,
+            ro.remark                                         AS remark
+        <include refid="fromReceiveOrder"/>
+        LEFT JOIN t_employee e ON e.employee_id = s.manager_id
+        LEFT JOIN t_oa_enterprise ent ON ent.enterprise_id = ro.enterprise_id
+        LEFT JOIN t_receive_order_invoice i
+               ON i.receive_order_invoice_id = (
+                   SELECT MAX(i2.receive_order_invoice_id)
+                   FROM t_receive_order_invoice i2
+                   WHERE i2.receive_order_id = ro.receive_order_id
+               )
+        LEFT JOIN (
+            SELECT vd.receive_order_id,
+                   MAX(vd.verification_time) AS last_time,
+                   SUBSTRING_INDEX(GROUP_CONCAT(vd.sequence_code ORDER BY vd.verification_time DESC), ',', 1) AS last_seq
+            FROM t_receive_order_verification vd
+            GROUP BY vd.receive_order_id
+        ) mv ON mv.receive_order_id = ro.receive_order_id
+        <include refid="verificationWhere"/>
+        ORDER BY ro.create_time DESC, ro.receive_order_id DESC
+    </select>
+</mapper>

@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>零壹TMS · 订单</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background: #f7f7f7;
+            overflow-x: hidden;
+        }
+
+        /* 页面容器：始终铺满屏宽（手机/浏览器设备模拟/桌面预览） */
+        .page {
+            max-width: 100%;
+            margin: 0 auto;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background: #f7f7f7;
+            box-shadow: none;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* 顶部导航栏：返回 + 搜索框 + 筛选 */
+        .nav-bar {
+            flex-shrink: 0;
+            height: 46px;
+            background: #2d7aff;
+            display: flex;
+            align-items: center;
+            padding: 0 10px;
+            gap: 8px;
+        }
+
+        .nav-bar .back-btn {
+            flex-shrink: 0;
+            width: 28px;
+            height: 28px;
+            border: none;
+            background: transparent;
+            color: #fff;
+            font-size: 26px;
+            line-height: 1;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .nav-bar .search-box {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            background: #fff;
+            border-radius: 4px;
+            height: 32px;
+            padding: 0 8px;
+            min-width: 0;
+        }
+
+        .nav-bar .search-box svg {
+            width: 16px;
+            height: 16px;
+            flex-shrink: 0;
+        }
+
+        .nav-bar .search-box input {
+            flex: 1;
+            border: none;
+            outline: none;
+            background: transparent;
+            font-size: 13px;
+            color: #1f2329;
+            margin: 0 6px;
+            min-width: 0;
+        }
+
+        .nav-bar .search-box input::placeholder {
+            color: #bbb;
+        }
+
+        .nav-bar .filter-btn {
+            flex-shrink: 0;
+            width: 28px;
+            height: 28px;
+            border: none;
+            background: transparent;
+            color: #fff;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* 状态切换 tab */
+        .tabs {
+            flex-shrink: 0;
+            height: 44px;
+            background: #fff;
+            border-bottom: 1px solid #f0f0f0;
+            display: flex;
+        }
+
+        .tab-item {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-size: 15px;
+            color: #333;
+            cursor: pointer;
+            user-select: none;
+            position: relative;
+        }
+
+        .tab-item .tab-line {
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 28px;
+            height: 3px;
+            border-radius: 2px;
+            background: #2d7aff;
+            visibility: hidden;
+        }
+
+        .tab-item.active {
+            color: #2d7aff;
+            font-weight: 600;
+        }
+
+        .tab-item.active .tab-line {
+            visibility: visible;
+        }
+
+        /* 内容滚动区 */
+        .content {
+            flex: 1;
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding: 12px;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        /* ===== 订单卡片 ===== */
+        .order-card {
+            background: #fff;
+            border-radius: 10px;
+            padding: 14px;
+            margin-bottom: 12px;
+        }
+
+        .order-card .card-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding-bottom: 12px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .card-head .order-no {
+            font-size: 17px;
+            color: #333;
+        }
+
+        .card-head .status-badge {
+            font-size: 14px;
+            padding: 3px 10px;
+            border-radius: 4px;
+        }
+
+        .status-badge.s-transit {
+            color: #2d7aff;
+            background: #e8f1ff;
+        }
+
+        .status-badge.s-done {
+            color: #2faf6f;
+            background: #e6f7ee;
+        }
+
+        .status-badge.s-cancel {
+            color: #999;
+            background: #f2f3f5;
+        }
+
+        .order-card .card-body {
+            padding: 12px 0;
+            border-bottom: 1px solid #f0f0f0;
+            cursor: pointer;
+        }
+
+        .order-card .card-body:active {
+            background: #f3f6fb;
+        }
+
+        .card-body .field-row {
+            font-size: 16px;
+            margin-bottom: 12px;
+            color: #333;
+        }
+
+        .card-body .field-row:last-child {
+            margin-bottom: 0;
+        }
+
+        .field-row .field-label {
+            color: #808080;
+        }
+
+        .field-row .field-value {
+            font-weight: 700;
+        }
+
+        .order-card .card-foot {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            padding-top: 12px;
+        }
+
+        .card-foot .op-btn {
+            min-width: 68px;
+            height: 34px;
+            padding: 0 16px;
+            border-radius: 8px;
+            border: none;
+            font-size: 14px;
+            font-weight: 600;
+            letter-spacing: 1px;
+            cursor: pointer;
+            white-space: nowrap;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: filter .15s ease, transform .05s ease;
+        }
+
+        .op-btn:active {
+            filter: brightness(0.94);
+        }
+
+        /* 次操作：描边蓝（复制） */
+        .op-btn.btn-plain {
+            background: #fff;
+            border: 1px solid #2d7aff;
+            color: #2d7aff;
+        }
+
+        /* 主操作：蓝色渐变（与车辆列表页编辑按钮同规格） */
+        .op-btn.btn-primary {
+            background: linear-gradient(135deg, #4facfe 0%, #2d7aff 100%);
+            color: #fff;
+            box-shadow: 0 3px 8px rgba(45, 122, 255, 0.35);
+        }
+
+        /* 空状态 */
+        .empty {
+            text-align: center;
+            color: #999;
+            font-size: 14px;
+            padding: 60px 0;
+        }
+
+        /* ===== 浮动「发布」按钮：创建订单 ===== */
+        .fab {
+            position: absolute;
+            right: 16px;
+            top: 58%;
+            width: 66px;
+            height: 66px;
+            border-radius: 50%;
+            border: none;
+            background: #2d7aff;
+            color: #fff;
+            font-size: 17px;
+            font-weight: 600;
+            box-shadow: 0 6px 16px rgba(45, 122, 255, 0.45);
+            cursor: pointer;
+            z-index: 10;
+        }
+
+        .fab:active {
+            background: #1e6ef5;
+        }
+
+        /* ===== 筛选抽屉（左侧滑出） ===== */
+        .filter-mask {
+            position: absolute;
+            left: 0;
+            top: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.4);
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.25s;
+            z-index: 40;
+        }
+
+        .filter-mask.open {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .filter-drawer {
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 84%;
+            max-width: 320px;
+            background: #fff;
+            transform: translateX(-100%);
+            transition: transform 0.28s ease;
+            z-index: 50;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .filter-drawer.open {
+            transform: translateX(0);
+        }
+
+        .fd-body {
+            flex: 1;
+            overflow-y: auto;
+            overflow-x: hidden;
+            -webkit-overflow-scrolling: touch;
+            padding: 22px 16px;
+        }
+
+        .fd-group {
+            margin-bottom: 28px;
+        }
+
+        .fd-title {
+            font-size: 17px;
+            font-weight: 700;
+            color: #222;
+            margin-bottom: 14px;
+        }
+
+        .fd-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .fd-chip {
+            padding: 11px 18px;
+            background: #f2f3f5;
+            border: 1px solid transparent;
+            border-radius: 6px;
+            font-size: 15px;
+            color: #333;
+            cursor: pointer;
+        }
+
+        .fd-chip.active {
+            background: #e8f1ff;
+            color: #2d7aff;
+            border-color: #2d7aff;
+        }
+
+        .fd-date {
+            border: 1px solid #ebedf0;
+            border-radius: 6px;
+            padding: 13px 12px;
+            font-size: 15px;
+            color: #222;
+            cursor: pointer;
+        }
+
+        .fd-date .fd-date-ph {
+            color: #bbb;
+        }
+
+        .fd-foot {
+            flex-shrink: 0;
+            display: flex;
+            gap: 12px;
+            padding: 14px 16px;
+            border-top: 1px solid #f0f0f0;
+        }
+
+        .fd-reset {
+            width: 96px;
+            height: 46px;
+            border: none;
+            border-radius: 23px;
+            background: #f2f3f5;
+            color: #333;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        .fd-confirm {
+            flex: 1;
+            height: 46px;
+            border: none;
+            border-radius: 23px;
+            background: #2d7aff;
+            color: #fff;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        /* 轻提示 */
+        .toast {
+            position: fixed;
+            left: 50%;
+            top: 45%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.75);
+            color: #fff;
+            font-size: 13px;
+            padding: 10px 18px;
+            border-radius: 6px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s;
+            z-index: 999;
+            max-width: 80vw;
+            text-align: center;
+        }
+
+        .toast.show {
+            opacity: 1;
+        }
+    </style>
+    <link rel="stylesheet" href="../../../css/datepicker.css">
+</head>
+<body>
+    <div class="page">
+        <!-- 顶部导航栏：返回 + 搜索 + 筛选 -->
+        <div class="nav-bar">
+            <button class="back-btn" id="backBtn" type="button" title="返回">&lt;</button>
+            <div class="search-box">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#bbb" stroke-width="2">
+                    <circle cx="11" cy="11" r="6.5"/>
+                    <path d="M16 16l4.5 4.5" stroke-linecap="round"/>
+                </svg>
+                <input id="searchInput" type="text" placeholder="请输入搜索关键词" autocomplete="off">
+            </div>
+            <button class="filter-btn" id="filterBtn" type="button" title="筛选">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="1.8">
+                    <path d="M4 5h16l-6 7v6l-4 2v-8L4 5z" stroke-linejoin="round"/>
+                    <path d="M17 12v7M17 22v.5" stroke-linecap="round"/>
+                </svg>
+            </button>
+        </div>
+
+        <!-- 状态切换 tab -->
+        <div class="tabs" id="tabs">
+            <div class="tab-item active" data-status="全部">全部<span class="tab-line"></span></div>
+            <div class="tab-item" data-status="运输中">运输中<span class="tab-line"></span></div>
+            <div class="tab-item" data-status="已完成">已完成<span class="tab-line"></span></div>
+            <div class="tab-item" data-status="已取消">已取消<span class="tab-line"></span></div>
+        </div>
+
+        <!-- 订单列表 -->
+        <div class="content">
+            <div id="orderList"></div>
+            <div class="empty" id="emptyTip" style="display: none;">暂无订单</div>
+        </div>
+
+        <!-- 浮动「发布」按钮：创建订单 -->
+        <button class="fab" id="fabBtn" type="button">发布</button>
+
+        <!-- 筛选遮罩 + 抽屉 -->
+        <div class="filter-mask" id="filterMask"></div>
+        <div class="filter-drawer" id="filterDrawer">
+            <div class="fd-body">
+                <div class="fd-group">
+                    <div class="fd-title">运输类型</div>
+                    <div class="fd-chips">
+                        <span class="fd-chip" data-type="transportType" data-val="集装箱运输">集装箱运输</span>
+                        <span class="fd-chip" data-type="transportType" data-val="普货运输">普货运输</span>
+                    </div>
+                </div>
+                <div class="fd-group">
+                    <div class="fd-title">状态</div>
+                    <div class="fd-chips">
+                        <span class="fd-chip" data-type="status" data-val="运输中">运输中</span>
+                        <span class="fd-chip" data-type="status" data-val="已完成">已完成</span>
+                        <span class="fd-chip" data-type="status" data-val="已取消">已取消</span>
+                    </div>
+                </div>
+                <div class="fd-group">
+                    <div class="fd-title">创建日期</div>
+                    <div class="fd-date" id="filterDate"><span class="fd-date-ph">请选择创建日期</span></div>
+                </div>
+            </div>
+            <div class="fd-foot">
+                <button class="fd-reset" id="filterReset" type="button">重置</button>
+                <button class="fd-confirm" id="filterConfirm" type="button">确定</button>
+            </div>
+        </div>
+
+        <!-- 轻提示 -->
+        <div class="toast" id="toast"></div>
+    </div>
+
+    <script src="../../../js/datepicker.js"></script>
+
+    <script>
+        // ==================== 原型说明 ====================
+        // 本页为移动端 H5 平台端订单列表原型（pages/platform/order/order.html）
+        // 区块：搜索/筛选导航栏、状态 tab（全部/运输中/已完成/已取消）、订单卡片列表、
+        //       浮动「发布」按钮（创建订单）
+        // 交互：tab 筛选、关键词搜索（订单号/货主）、复制/编辑/分配提示、发布按钮提示
+
+        // ==================== Mock 数据 ====================
+        // 操作按钮规则：运输中 = 复制/编辑/分配；已完成、已取消 = 仅复制（不支持编辑）
+        var orderData = [
+            {
+                no: 'TDD202610220009', status: '运输中', shipper: '易运科技', dispatcher: '刁杜',
+                loadTime: '2026-10-22 11:44:00', unloadTime: '2026-10-23 11:44:00',
+                detail: {
+                    transportType: '集装箱运输', businessType: '订舱', containerType: '40HQ',
+                    lastContainerTime: '2026-10-22 18:00:00', region: '河南省 郑州市 金水区',
+                    customerOrderNo: 'KH-8801', distance: '320', taxRate: '9',
+                    goodsName: '木头', goodsType: '木材', goodsUnit: '车', goodsQty: '2', goodsRemain: '1',
+                    priceRecv: '3600', pricePay: '2800', remark: '小心装卸、按时送达',
+                    routes: {
+                        pickup: { region: '河南省 郑州市 金水区', detail: '郑州国际陆港1号堆场', contact: '张堆场', phone: '13700001001' },
+                        loads: [{ region: '河南省 郑州市 惠济区', detail: '惠济区物流园A区3号库', contact: '刘发', phone: '13700002002' }],
+                        unloads: [{ region: '陕西省 西安市 雁塔区', detail: '西安高新区软件园2期', contact: '赵收', phone: '13700003003' }],
+                        returns: { region: '陕西省 西安市 未央区', detail: '西安国际港还箱场', contact: '孙堆场', phone: '13700004004' }
+                    }
+                }
+            },
+            {
+                no: 'TDD202610210015', status: '已完成', shipper: '易运科技', dispatcher: '刁杜',
+                loadTime: '2026-10-21 19:49:00', unloadTime: '2026-10-22 19:49:00',
+                detail: {
+                    transportType: '普货运输', businessType: '普货运输', containerType: '',
+                    lastContainerTime: '', region: '河南省 郑州市 管城回族区',
+                    customerOrderNo: 'KH-8762', distance: '180', taxRate: '9',
+                    goodsName: '螺纹钢', goodsType: '钢材', goodsUnit: '吨', goodsQty: '30', goodsRemain: '30',
+                    priceRecv: '2200', pricePay: '1600', remark: '',
+                    routes: {
+                        loads: [{ region: '河南省 郑州市 管城回族区', detail: '经开第三大街100号', contact: '王发', phone: '13600001111' }],
+                        unloads: [{ region: '河南省 洛阳市 涧西区', detail: '洛阳工业园区7号', contact: '李收', phone: '13600002222' }]
+                    }
+                }
+            },
+            {
+                no: 'TDD202610210009', status: '已完成', shipper: '速运科技', dispatcher: '刁杜',
+                loadTime: '2026-10-21 09:30:00', unloadTime: '2026-10-21 18:00:00',
+                detail: {
+                    transportType: '普货运输', businessType: '普货运输', containerType: '',
+                    lastContainerTime: '', region: '广东省 深圳市 南山区',
+                    customerOrderNo: 'KH-9011', distance: '60', taxRate: '6',
+                    goodsName: '电脑配件', goodsType: '电子产品', goodsUnit: '件', goodsQty: '120', goodsRemain: '120',
+                    priceRecv: '900', pricePay: '650', remark: '轻拿轻放',
+                    routes: {
+                        loads: [{ region: '广东省 深圳市 南山区', detail: '科技园南区A8栋', contact: '陈发', phone: '13500001111' }],
+                        unloads: [{ region: '广东省 深圳市 福田区', detail: '福田保税区C3仓', contact: '周收', phone: '13500002222' }]
+                    }
+                }
+            },
+            {
+                no: 'TDD202610200022', status: '运输中', shipper: '中达物流', dispatcher: '李明',
+                loadTime: '2026-10-20 14:00:00', unloadTime: '2026-10-22 10:00:00',
+                detail: {
+                    transportType: '集装箱运输', businessType: '短驳', containerType: '20GP',
+                    lastContainerTime: '2026-10-20 20:00:00', region: '陕西省 西安市 雁塔区',
+                    customerOrderNo: 'KH-7788', distance: '45', taxRate: '9',
+                    goodsName: '水泥', goodsType: '建材', goodsUnit: '箱', goodsQty: '4', goodsRemain: '2',
+                    priceRecv: '1500', pricePay: '1100', remark: '',
+                    routes: {
+                        pickup: { region: '陕西省 西安市 雁塔区', detail: '西安陆港提箱场', contact: '吴堆场', phone: '13400001111' },
+                        loads: [{ region: '陕西省 西安市 咸安区', detail: '西咸新区建材园', contact: '郑发', phone: '13400002222' }],
+                        unloads: [{ region: '陕西省 西安市 雁塔区', detail: '高新工地项目部', contact: '冯收', phone: '13400003333' }],
+                        returns: { region: '陕西省 西安市 咸安区', detail: '西安国际港还箱场', contact: '蒋堆场', phone: '13400004444' }
+                    }
+                }
+            },
+            {
+                no: 'TDD202610190007', status: '已取消', shipper: '易运科技', dispatcher: '刁杜',
+                loadTime: '2026-10-19 08:00:00', unloadTime: '2026-10-19 20:00:00',
+                detail: {
+                    transportType: '普货运输', businessType: '普货运输', containerType: '',
+                    lastContainerTime: '', region: '河南省 开封市 鼓楼区',
+                    customerOrderNo: 'KH-6500', distance: '90', taxRate: '9',
+                    goodsName: '化肥', goodsType: '化工品', goodsUnit: '吨', goodsQty: '15', goodsRemain: '15',
+                    priceRecv: '1200', pricePay: '900', remark: '已取消',
+                    routes: {
+                        loads: [{ region: '河南省 开封市 鼓楼区', detail: '开封化工园B区', contact: '秦发', phone: '13300001111' }],
+                        unloads: [{ region: '河南省 郑州市 金水区', detail: '郑州农资仓库', contact: '许收', phone: '13300002222' }]
+                    }
+                }
+            }
+        ];
+
+        var STATUS_CLASS = { '运输中': 's-transit', '已完成': 's-done', '已取消': 's-cancel' };
+
+        var currentStatus = '全部';
+        var keyword = '';
+        // 抽屉筛选条件（多选 + 日期）
+        var filterState = { transportType: [], status: [], date: '' };
+
+        // 由订单号推导创建日期（TDD + YYYYMMDD + 序号）
+        function orderDate(no) {
+            var s = String(no || '');
+            return s.slice(3, 7) + '-' + s.slice(7, 9) + '-' + s.slice(9, 11);
+        }
+
+        // ==================== DOM ====================
+        var $orderList = document.getElementById('orderList');
+        var $emptyTip = document.getElementById('emptyTip');
+
+        // ==================== 列表渲染 ====================
+        function esc(s) {
+            return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        }
+
+        function renderList() {
+            var html = '';
+            var count = 0;
+            for (var i = 0; i < orderData.length; i++) {
+                var d = orderData[i];
+                if (currentStatus !== '全部' && d.status !== currentStatus) {
+                    continue;
+                }
+                if (keyword && d.no.indexOf(keyword) === -1 && d.shipper.indexOf(keyword) === -1) {
+                    continue;
+                }
+                if (filterState.transportType.length) {
+                    var tt = d.detail && d.detail.transportType;
+                    if (filterState.transportType.indexOf(tt) === -1) {
+                        continue;
+                    }
+                }
+                if (filterState.status.length && filterState.status.indexOf(d.status) === -1) {
+                    continue;
+                }
+                if (filterState.date && orderDate(d.no) !== filterState.date) {
+                    continue;
+                }
+                count++;
+                // 运输中：复制/编辑/分配；已完成、已取消：仅复制（不支持编辑）
+                var ops = '<button class="op-btn btn-plain" data-op="复制">复制</button>';
+                if (d.status !== '已完成' && d.status !== '已取消') {
+                    ops += '<button class="op-btn btn-primary" data-op="编辑">编辑</button>';
+                }
+                if (d.status === '运输中') {
+                    ops += '<button class="op-btn btn-primary" data-op="分配">分配</button>';
+                }
+                html += '<div class="order-card" data-no="' + esc(d.no) + '">'
+                    + '<div class="card-head">'
+                    + '<span class="order-no">' + esc(d.no) + '</span>'
+                    + '<span class="status-badge ' + STATUS_CLASS[d.status] + '">' + esc(d.status) + '</span>'
+                    + '</div>'
+                    + '<div class="card-body">'
+                    + '<div class="field-row"><span class="field-label">货主简称：</span><span class="field-value">' + esc(d.shipper) + '</span></div>'
+                    + '<div class="field-row"><span class="field-label">调度员：</span><span class="field-value">' + esc(d.dispatcher) + '</span></div>'
+                    + '<div class="field-row"><span class="field-label">装货时间：</span><span class="field-value">' + esc(d.loadTime) + '</span></div>'
+                    + '<div class="field-row"><span class="field-label">卸货时间：</span><span class="field-value">' + esc(d.unloadTime) + '</span></div>'
+                    + '</div>'
+                    + '<div class="card-foot">' + ops + '</div>'
+                    + '</div>';
+            }
+            $orderList.innerHTML = html;
+            $emptyTip.style.display = count === 0 ? 'block' : 'none';
+        }
+
+        renderList();
+
+        // ==================== 轻提示 ====================
+        var toastTimer = null;
+        var $toast = document.getElementById('toast');
+
+        function showToast(msg) {
+            $toast.textContent = msg;
+            $toast.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(function () {
+                $toast.classList.remove('show');
+            }, 2000);
+        }
+
+        // ==================== 交互 ====================
+        // 返回上一页
+        document.getElementById('backBtn').addEventListener('click', function () {
+            history.back();
+        });
+
+        // ==================== 筛选抽屉 ====================
+        var $filterMask = document.getElementById('filterMask');
+        var $filterDrawer = document.getElementById('filterDrawer');
+        var $filterDate = document.getElementById('filterDate');
+
+        function openFilter() {
+            $filterMask.classList.add('open');
+            $filterDrawer.classList.add('open');
+        }
+
+        function closeFilter() {
+            $filterMask.classList.remove('open');
+            $filterDrawer.classList.remove('open');
+        }
+
+        document.getElementById('filterBtn').addEventListener('click', openFilter);
+        $filterMask.addEventListener('click', closeFilter);
+
+        // 标签多选（运输类型 / 状态）
+        $filterDrawer.addEventListener('click', function (e) {
+            var chip = e.target.closest('.fd-chip');
+            if (!chip) {
+                return;
+            }
+            var type = chip.getAttribute('data-type');
+            var val = chip.getAttribute('data-val');
+            var arr = filterState[type];
+            var idx = arr.indexOf(val);
+            if (idx >= 0) {
+                arr.splice(idx, 1);
+                chip.classList.remove('active');
+            } else {
+                arr.push(val);
+                chip.classList.add('active');
+            }
+        });
+
+        // 创建日期：弹日期时间选择器，只取日期部分
+        function renderFilterDate() {
+            $filterDate.innerHTML = filterState.date
+                ? '<span>' + filterState.date + '</span>'
+                : '<span class="fd-date-ph">请选择创建日期</span>';
+        }
+
+        $filterDate.addEventListener('click', function () {
+            TmsDatepicker.open({
+                title: '选择创建日期',
+                mode: 'date',
+                value: filterState.date || null,
+                onConfirm: function (str) {
+                    filterState.date = str.slice(0, 10);
+                    renderFilterDate();
+                }
+            });
+        });
+
+        // 重置：清空条件与选中态（不立即应用，需点确定）
+        document.getElementById('filterReset').addEventListener('click', function () {
+            filterState.transportType = [];
+            filterState.status = [];
+            filterState.date = '';
+            var actives = $filterDrawer.querySelectorAll('.fd-chip.active');
+            for (var i = 0; i < actives.length; i++) {
+                actives[i].classList.remove('active');
+            }
+            renderFilterDate();
+        });
+
+        // 确定：应用筛选并关闭
+        document.getElementById('filterConfirm').addEventListener('click', function () {
+            renderList();
+            closeFilter();
+        });
+
+        // 状态 tab 切换
+        var tabItems = document.querySelectorAll('.tab-item');
+        for (var i = 0; i < tabItems.length; i++) {
+            tabItems[i].addEventListener('click', function () {
+                if (this.classList.contains('active')) {
+                    return;
+                }
+                for (var j = 0; j < tabItems.length; j++) {
+                    tabItems[j].classList.remove('active');
+                }
+                this.classList.add('active');
+                currentStatus = this.getAttribute('data-status');
+                renderList();
+            });
+        }
+
+        // 关键词搜索（订单号 / 货主简称）
+        document.getElementById('searchInput').addEventListener('input', function () {
+            keyword = this.value.trim();
+            renderList();
+        });
+
+        // 卡片操作按钮：编辑/复制跳转订单页并预填当前订单（编辑→编辑态；复制→新建态），其余仅提示
+        $orderList.addEventListener('click', function (e) {
+            var btn = e.target.closest('.op-btn');
+            if (!btn) {
+                // 点击卡片字段区（card-body，红框范围）→ 打开订单详情
+                var vbody = e.target.closest('.card-body');
+                if (vbody) {
+                    var vcard = vbody.closest('.order-card');
+                    var vno = vcard.getAttribute('data-no');
+                    var vorder = null;
+                    for (var v = 0; v < orderData.length; v++) {
+                        if (orderData[v].no === vno) {
+                            vorder = orderData[v];
+                            break;
+                        }
+                    }
+                    try {
+                        sessionStorage.setItem('tms_order_view', JSON.stringify(vorder));
+                    } catch (err) { /* ignore */ }
+                    window.location.href = 'order-detail.html';
+                }
+                return;
+            }
+            var op = btn.getAttribute('data-op');
+            if (op === '编辑' || op === '复制') {
+                var no = btn.closest('.order-card').getAttribute('data-no');
+                var order = null;
+                for (var k = 0; k < orderData.length; k++) {
+                    if (orderData[k].no === no) {
+                        order = orderData[k];
+                        break;
+                    }
+                }
+                try {
+                    sessionStorage.removeItem('tms_order_edit');
+                    sessionStorage.removeItem('tms_order_copy');
+                    sessionStorage.removeItem('tms_form_state_order');
+                    sessionStorage.setItem(op === '编辑' ? 'tms_order_edit' : 'tms_order_copy', JSON.stringify(order));
+                } catch (err) { /* ignore */ }
+                window.location.href = 'order-create.html';
+                return;
+            }
+            if (op === '分配') {
+                var ano = btn.closest('.order-card').getAttribute('data-no');
+                var aorder = null;
+                for (var a = 0; a < orderData.length; a++) {
+                    if (orderData[a].no === ano) {
+                        aorder = orderData[a];
+                        break;
+                    }
+                }
+                try {
+                    sessionStorage.setItem('tms_order_assign', JSON.stringify(aorder));
+                } catch (err) { /* ignore */ }
+                window.location.href = 'order-assign.html';
+                return;
+            }
+            showToast('（原型）' + op + '订单');
+        });
+
+        // 浮动「发布」按钮：新建订单（清除编辑/复制数据与旧快照）
+        document.getElementById('fabBtn').addEventListener('click', function () {
+            try {
+                sessionStorage.removeItem('tms_order_edit');
+                sessionStorage.removeItem('tms_order_copy');
+                sessionStorage.removeItem('tms_form_state_order');
+            } catch (err) { /* ignore */ }
+            window.location.href = 'order-create.html';
+        });
+    </script>
+</body>
+</html>

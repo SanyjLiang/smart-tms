@@ -1,0 +1,1363 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>零壹TMS · 移动App管理</title>
+    <link rel="stylesheet" href="css/common.css">
+    <style>
+        .content-area {
+            flex: 1;
+            padding: 16px;
+            overflow-y: auto;
+        }
+
+        /* ========== 标签页 ========== */
+        .tabs-container {
+            background: #fff;
+            border-radius: 8px;
+            overflow: hidden;
+            margin-bottom: 12px;
+        }
+
+        .tabs-nav {
+            display: flex;
+            border-bottom: 1px solid #e8eaec;
+            padding: 0 20px;
+            position: relative;
+        }
+
+        .tab-item {
+            padding: 14px 20px;
+            font-size: 14px;
+            color: #4e5969;
+            cursor: pointer;
+            position: relative;
+            transition: color 0.15s;
+            user-select: none;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-weight: 500;
+        }
+
+        .tab-item:hover {
+            color: #1a68e8;
+        }
+
+        .tab-item.active {
+            color: #1a68e8;
+        }
+
+        .tab-item.active::after {
+            content: "";
+            position: absolute;
+            bottom: -1px;
+            left: 20px;
+            right: 20px;
+            height: 2px;
+            background: #1a68e8;
+            border-radius: 2px;
+        }
+
+        .tab-item .tab-count {
+            font-size: 11px;
+            color: #86909c;
+            background: #f2f3f5;
+            padding: 1px 7px;
+            border-radius: 10px;
+            font-weight: 500;
+        }
+
+        .tab-item.active .tab-count {
+            color: #1a68e8;
+            background: #e8f3ff;
+        }
+
+        /* ========== 工具栏 ========== */
+        .table-toolbar {
+            background: #fff;
+            border-radius: 8px;
+            padding: 16px 20px;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .toolbar-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .btn-add {
+            background: #1a68e8;
+            color: #fff;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            transition: background 0.15s;
+        }
+
+        .btn-add:hover {
+            background: #1557c0;
+        }
+
+        /* ========== 表格卡片 ========== */
+        .table-card {
+            background: #fff;
+            border-radius: 8px;
+            padding: 0 0 20px;
+            overflow: hidden;
+        }
+
+        .data-table-wrapper {
+            overflow-x: auto;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 1000px;
+            font-size: 13px;
+        }
+
+        .data-table thead th {
+            background: #f7f8fa;
+            color: #4e5969;
+            font-weight: 500;
+            text-align: left;
+            padding: 12px 20px;
+            border-bottom: 1px solid #e8eaec;
+            white-space: nowrap;
+        }
+
+        .data-table tbody td {
+            padding: 14px 20px;
+            border-bottom: 1px solid #f0f2f5;
+            color: #1f2329;
+            vertical-align: middle;
+        }
+
+        .data-table tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        .data-table tbody tr:hover {
+            background: #f7f9fc;
+        }
+
+        /* 平台图标 */
+        .platform-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 12px;
+            padding: 2px 10px;
+            border-radius: 4px;
+            font-weight: 500;
+        }
+
+        .platform-android {
+            background: #e8ffea;
+            color: #00b42a;
+        }
+
+        .platform-ios {
+            background: #eef0f5;
+            color: #4e5969;
+        }
+
+        /* 版本号 */
+        .version-no {
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+            font-size: 13px;
+            font-weight: 600;
+            color: #1f2329;
+        }
+
+        /* 最新版徽章 */
+        .latest-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            font-size: 11px;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-weight: 500;
+            background: #e8f3ff;
+            color: #1a68e8;
+        }
+
+        .latest-badge.gray {
+            background: #f2f3f5;
+            color: #86909c;
+        }
+
+        /* 强制更新标签 */
+        .force-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            font-size: 12px;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-weight: 500;
+        }
+
+        .force-yes {
+            background: #fff1f0;
+            color: #f53f3f;
+        }
+
+        .force-no {
+            background: #f2f3f5;
+            color: #86909c;
+        }
+
+        /* 描述省略 */
+        .cell-desc {
+            max-width: 260px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            display: block;
+            color: #4e5969;
+            font-size: 12.5px;
+        }
+
+        /* 文件key */
+        .cell-file {
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+            font-size: 12px;
+            color: #4e5969;
+            background: #f7f8fa;
+            padding: 2px 8px;
+            border-radius: 3px;
+            display: inline-block;
+            max-width: 220px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            vertical-align: middle;
+        }
+
+        /* 时间 */
+        .cell-time {
+            font-size: 12.5px;
+            color: #86909c;
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+        }
+
+        /* 操作按钮 */
+        .action-buttons {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            white-space: nowrap;
+        }
+
+        .action-btn {
+            background: transparent;
+            border: none;
+            font-size: 13px;
+            color: #1a68e8;
+            cursor: pointer;
+            padding: 0;
+            transition: color 0.15s;
+        }
+
+        .action-btn:hover {
+            color: #1557c0;
+        }
+
+        .action-btn.danger {
+            color: #f53f3f;
+        }
+
+        .action-btn.danger:hover {
+            color: #cb2634;
+        }
+
+        .action-btn.success {
+            color: #00b42a;
+        }
+
+        .action-btn.success:hover {
+            color: #009a29;
+        }
+
+        .action-btn:disabled {
+            color: #c9cdd4;
+            cursor: not-allowed;
+        }
+
+        /* 空状态 */
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 80px 20px;
+            color: #86909c;
+            text-align: center;
+        }
+
+        .empty-state .empty-icon {
+            font-size: 48px;
+            margin-bottom: 14px;
+            opacity: 0.4;
+        }
+
+        .empty-state .empty-text {
+            font-size: 14px;
+            margin-bottom: 4px;
+        }
+
+        .empty-state .empty-hint {
+            font-size: 12px;
+            color: #c9cdd4;
+        }
+
+        /* 分页 */
+        .pagination {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 8px;
+            padding: 16px 20px 0;
+            font-size: 13px;
+            color: #4e5969;
+        }
+
+        .pagination .page-btn {
+            min-width: 28px;
+            height: 28px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid #d9d9d9;
+            border-radius: 4px;
+            background: #fff;
+            cursor: pointer;
+            font-size: 13px;
+            color: #4e5969;
+            transition: all 0.15s;
+            padding: 0 8px;
+        }
+
+        .pagination .page-btn:hover:not(:disabled) {
+            border-color: #1a68e8;
+            color: #1a68e8;
+        }
+
+        .pagination .page-btn:disabled {
+            color: #c9cdd4;
+            background: #f7f8fa;
+            cursor: not-allowed;
+        }
+
+        .pagination .page-btn.active {
+            background: #1a68e8;
+            border-color: #1a68e8;
+            color: #fff;
+        }
+
+        .pagination .page-size {
+            padding: 4px 8px;
+            border: 1px solid #d9d9d9;
+            border-radius: 4px;
+            background: #fff;
+            font-size: 13px;
+            cursor: pointer;
+        }
+
+        /* ========== 弹窗 ========== */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.45);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            padding: 24px;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.2s ease, visibility 0.2s;
+        }
+
+        .modal-overlay.show {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal-card {
+            width: 100%;
+            max-width: 620px;
+            background: #ffffff;
+            border-radius: 8px;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.15);
+            max-height: 90vh;
+            overflow-y: auto;
+            transform: scale(0.96) translateY(10px);
+            transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .modal-overlay.show .modal-card {
+            transform: scale(1) translateY(0);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 24px;
+            border-bottom: 1px solid #e8eaec;
+        }
+
+        .modal-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #1f2329;
+        }
+
+        .modal-close {
+            width: 28px;
+            height: 28px;
+            background: transparent;
+            border: none;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #86909c;
+            font-size: 18px;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .modal-close:hover {
+            background: #f2f3f5;
+            color: #4e5969;
+        }
+
+        .modal-body {
+            padding: 24px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 18px 24px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .form-group.full-width {
+            grid-column: 1 / -1;
+        }
+
+        .form-label {
+            font-size: 13px;
+            font-weight: 500;
+            color: #1f2329;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .required-star {
+            color: #f53f3f;
+            font-size: 14px;
+            line-height: 1;
+        }
+
+        .form-input, .form-textarea, .form-select {
+            padding: 8px 12px;
+            border: 1px solid #d9d9d9;
+            border-radius: 4px;
+            font-size: 13px;
+            background: #ffffff;
+            color: #1f2329;
+            outline: none;
+            width: 100%;
+            transition: border-color 0.15s, box-shadow 0.15s;
+        }
+
+        .form-textarea {
+            resize: vertical;
+            min-height: 80px;
+            line-height: 1.5;
+            font-family: inherit;
+        }
+
+        .form-input:focus, .form-textarea:focus, .form-select:focus {
+            border-color: #1a68e8;
+            box-shadow: 0 0 0 2px rgba(26, 104, 232, 0.1);
+        }
+
+        .form-input::placeholder, .form-textarea::placeholder {
+            color: #c9cdd4;
+        }
+
+        .form-input.error, .form-textarea.error {
+            border-color: #f53f3f;
+            box-shadow: 0 0 0 2px rgba(245, 63, 63, 0.1);
+        }
+
+        .form-input[readonly] {
+            background: #f7f8fa;
+            color: #86909c;
+            cursor: not-allowed;
+        }
+
+        .field-hint {
+            font-size: 12px;
+            color: #86909c;
+            margin-top: 2px;
+        }
+
+        /* 单选 */
+        .radio-group {
+            display: flex;
+            align-items: center;
+            gap: 24px;
+            padding-top: 6px;
+        }
+
+        .radio-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+            color: #1f2329;
+            cursor: pointer;
+        }
+
+        .radio-item input[type="radio"] {
+            width: 16px;
+            height: 16px;
+            accent-color: #1a68e8;
+            margin: 0;
+            cursor: pointer;
+        }
+
+        /* 文件上传 */
+        .file-upload {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .file-upload-btn {
+            flex-shrink: 0;
+            background: #f7f8fa;
+            border: 1px solid #d9d9d9;
+            color: #4e5969;
+            padding: 8px 14px;
+            border-radius: 4px;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.15s;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .file-upload-btn:hover {
+            border-color: #1a68e8;
+            color: #1a68e8;
+            background: #f2f7ff;
+        }
+
+        .file-upload-hint {
+            font-size: 12px;
+            color: #86909c;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        /* 开关 */
+        .switch-group {
+            display: flex;
+            align-items: center;
+            gap: 28px;
+            flex-wrap: wrap;
+            padding-top: 6px;
+        }
+
+        .switch-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            color: #1f2329;
+        }
+
+        .switch {
+            width: 36px;
+            height: 20px;
+            background: #c9cdd4;
+            border-radius: 20px;
+            position: relative;
+            cursor: pointer;
+            transition: background 0.2s;
+            border: none;
+            padding: 0;
+        }
+
+        .switch.active {
+            background: #1a68e8;
+        }
+
+        .switch::after {
+            content: "";
+            width: 16px;
+            height: 16px;
+            background: white;
+            border-radius: 50%;
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+            transition: left 0.2s;
+        }
+
+        .switch.active::after {
+            left: 18px;
+        }
+
+        .switch-hint {
+            font-size: 12px;
+            color: #86909c;
+            min-width: 28px;
+        }
+
+        .modal-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            padding: 14px 24px;
+            border-top: 1px solid #e8eaec;
+            background: #fafbfc;
+            border-radius: 0 0 8px 8px;
+        }
+
+        .btn-outline {
+            background: #ffffff;
+            border: 1px solid #d9d9d9;
+            color: #4e5969;
+            padding: 7px 18px;
+            border-radius: 4px;
+            font-weight: 500;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .btn-outline:hover {
+            border-color: #1a68e8;
+            color: #1a68e8;
+        }
+
+        .btn-solid {
+            background: #1a68e8;
+            border: none;
+            color: white;
+            padding: 7px 22px;
+            border-radius: 4px;
+            font-weight: 500;
+            font-size: 13px;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+
+        .btn-solid:hover {
+            background: #1557c0;
+        }
+
+        /* 删除确认 */
+        .confirm-modal {
+            width: 100%;
+            max-width: 420px;
+            background: #ffffff;
+            border-radius: 8px;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.15);
+            transform: scale(0.96) translateY(10px);
+            transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+            overflow: hidden;
+        }
+
+        .modal-overlay.show .confirm-modal {
+            transform: scale(1) translateY(0);
+        }
+
+        .confirm-body {
+            padding: 28px 28px 20px;
+            display: flex;
+            gap: 16px;
+            align-items: flex-start;
+        }
+
+        .confirm-icon {
+            width: 44px;
+            height: 44px;
+            flex-shrink: 0;
+            border-radius: 50%;
+            background: #fff1f0;
+            color: #f53f3f;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+        }
+
+        .confirm-content {
+            flex: 1;
+            padding-top: 2px;
+        }
+
+        .confirm-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #1f2329;
+            margin-bottom: 8px;
+        }
+
+        .confirm-message {
+            font-size: 13px;
+            color: #4e5969;
+            line-height: 1.6;
+            word-break: break-all;
+        }
+
+        .confirm-message strong {
+            color: #1f2329;
+            font-weight: 600;
+        }
+
+        .confirm-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            padding: 12px 28px 20px;
+        }
+
+        .btn-danger {
+            background: #f53f3f;
+            border: none;
+            color: white;
+            padding: 7px 22px;
+            border-radius: 4px;
+            font-weight: 500;
+            font-size: 13px;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+
+        .btn-danger:hover {
+            background: #cb2634;
+        }
+
+        @media (max-width: 768px) {
+            .form-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <!-- ========== 侧边栏 ========== -->
+    <aside class="sidebar"></aside>
+
+    <!-- ========== 主内容 ========== -->
+    <div class="main-wrapper">
+        <header class="top-header"></header>
+
+        <div class="content-area">
+            <!-- 标签页 -->
+            <div class="tabs-container">
+                <div class="tabs-nav">
+                    <div class="tab-item active" data-platform="1">
+                        🤖 安卓
+                        <span class="tab-count" id="androidTabCount">0</span>
+                    </div>
+                    <div class="tab-item" data-platform="2">
+                        🍎 苹果
+                        <span class="tab-count" id="iosTabCount">0</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 工具栏 -->
+            <div class="table-toolbar">
+                <div class="toolbar-left">
+                    <button class="btn-add" id="btnAddApp">+ 发布新版本</button>
+                </div>
+            </div>
+
+            <!-- 表格 -->
+            <div class="table-card">
+                <div class="data-table-wrapper">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 80px;">ID</th>
+                                <th style="width: 120px;">平台</th>
+                                <th style="width: 140px;">版本号</th>
+                                <th style="width: 120px;">强制更新</th>
+                                <th style="width: 120px;">最新版</th>
+                                <th>更新描述</th>
+                                <th style="width: 220px;">App文件Key</th>
+                                <th style="width: 170px;">创建时间</th>
+                                <th style="width: 200px;">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="appTableBody"></tbody>
+                    </table>
+                </div>
+
+                <div class="pagination">
+                    <span>共 <strong id="totalCount">0</strong> 条</span>
+                    <button class="page-btn" id="prevPageBtn">‹</button>
+                    <button class="page-btn active">1</button>
+                    <button class="page-btn" id="nextPageBtn">›</button>
+                    <select class="page-size">
+                        <option>15 条/页</option>
+                        <option>30 条/页</option>
+                        <option>50 条/页</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== 新增/编辑 App 版本弹窗 ========== -->
+    <div class="modal-overlay" id="appModal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <div class="modal-title" id="modalTitle">发布新版本</div>
+                <button class="modal-close" id="btnCloseModal">✕</button>
+            </div>
+
+            <div class="modal-body">
+                <div class="form-grid">
+                    <div class="form-group full-width">
+                        <div class="form-label"><span class="required-star">*</span> 平台类型</div>
+                        <div class="radio-group">
+                            <label class="radio-item"><input type="radio" name="platformType" value="1" checked> 🤖 安卓</label>
+                            <label class="radio-item"><input type="radio" name="platformType" value="2"> 🍎 苹果</label>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <div class="form-label"><span class="required-star">*</span> 版本号</div>
+                        <input class="form-input" id="fieldVersionNo" type="text" placeholder="如：1.0.0" maxlength="20">
+                        <div class="field-hint">格式建议：主版本.次版本.修订号</div>
+                    </div>
+
+                    <div class="form-group">
+                        <div class="form-label">是否最新版</div>
+                        <div class="switch-group" style="padding-top: 8px;">
+                            <div class="switch-item">
+                                <button class="switch active" id="switchNewest"></button>
+                                <span class="switch-hint" id="hintNewest">是</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-group full-width">
+                        <div class="form-label">强制更新</div>
+                        <div class="switch-group">
+                            <div class="switch-item">
+                                <button class="switch" id="switchForce"></button>
+                                <span class="switch-hint" id="hintForce">否</span>
+                                <span style="color:#86909c; font-size:12px;">开启后用户必须更新才能继续使用</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-group full-width">
+                        <div class="form-label">版本更新内容</div>
+                        <textarea class="form-textarea" id="fieldUpdateDesc" placeholder="请输入本次版本的更新内容描述（可选）" maxlength="500"></textarea>
+                    </div>
+
+                    <div class="form-group full-width">
+                        <div class="form-label">App 文件</div>
+                        <div class="file-upload">
+                            <button class="file-upload-btn" id="btnUploadFile">
+                                📎 选择文件
+                            </button>
+                            <span class="file-upload-hint" id="fileHint">未选择文件</span>
+                        </div>
+                        <div class="field-hint">安卓：上传 .apk 文件；苹果：上传 .ipa 文件</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button class="btn-outline" id="btnCancel">取消</button>
+                <button class="btn-solid" id="btnSave">确认发布</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== 删除确认弹窗 ========== -->
+    <div class="modal-overlay" id="deleteConfirmModal">
+        <div class="confirm-modal">
+            <div class="confirm-body">
+                <div class="confirm-icon">!</div>
+                <div class="confirm-content">
+                    <div class="confirm-title">确认删除</div>
+                    <div class="confirm-message" id="deleteConfirmMessage">确定要删除吗？</div>
+                </div>
+            </div>
+            <div class="confirm-actions">
+                <button class="btn-outline" id="btnDeleteCancel">取消</button>
+                <button class="btn-danger" id="btnDeleteConfirm">确认删除</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script src="../js/common.js"></script>
+    <script>
+        // ========== 数据（对应 t_mobile_app 表） ==========
+        let appData = [
+            { id: 1, platformType: 1, versionNo: '1.5.0', forceUpdateFlag: 1, updateDesc: '1. 新增运单追踪功能\n2. 优化订单列表加载速度\n3. 修复已知bug', appFile: 'app/android/tms_1.5.0.apk', newestFlag: 1, createTime: '2025-03-20 10:30:00', updateTime: '2025-03-20 10:30:00' },
+            { id: 2, platformType: 1, versionNo: '1.4.2', forceUpdateFlag: 0, updateDesc: '1. 修复定位偏移问题\n2. 优化结算流程', appFile: 'app/android/tms_1.4.2.apk', newestFlag: 0, createTime: '2025-03-10 14:20:00', updateTime: '2025-03-10 14:20:00' },
+            { id: 3, platformType: 1, versionNo: '1.4.0', forceUpdateFlag: 1, updateDesc: '1. 新增电子回单上传\n2. 新增在线支付功能', appFile: 'app/android/tms_1.4.0.apk', newestFlag: 0, createTime: '2025-02-28 09:15:00', updateTime: '2025-02-28 09:15:00' },
+            { id: 4, platformType: 1, versionNo: '1.3.5', forceUpdateFlag: 0, updateDesc: '优化首页UI交互', appFile: 'app/android/tms_1.3.5.apk', newestFlag: 0, createTime: '2025-02-15 16:40:00', updateTime: '2025-02-15 16:40:00' },
+            { id: 5, platformType: 2, versionNo: '1.5.0', forceUpdateFlag: 1, updateDesc: '1. 新增运单追踪功能\n2. 优化订单列表加载速度\n3. 修复已知bug', appFile: 'app/ios/tms_1.5.0.ipa', newestFlag: 1, createTime: '2025-03-20 11:00:00', updateTime: '2025-03-20 11:00:00' },
+            { id: 6, platformType: 2, versionNo: '1.4.2', forceUpdateFlag: 0, updateDesc: '1. 修复定位偏移问题\n2. 优化结算流程', appFile: 'app/ios/tms_1.4.2.ipa', newestFlag: 0, createTime: '2025-03-10 15:30:00', updateTime: '2025-03-10 15:30:00' },
+            { id: 7, platformType: 2, versionNo: '1.4.0', forceUpdateFlag: 1, updateDesc: '1. 新增电子回单上传\n2. 新增在线支付功能', appFile: 'app/ios/tms_1.4.0.ipa', newestFlag: 0, createTime: '2025-02-28 10:00:00', updateTime: '2025-02-28 10:00:00' }
+        ];
+
+        let nextAppId = 8;
+        let currentPlatform = 1;    // 当前标签页：1安卓 2苹果
+        let editingAppId = null;
+        let deletingAppId = null;
+
+        // 弹窗表单状态
+        let formState = {
+            forceUpdateFlag: 0,
+            newestFlag: 1,
+            appFile: ''
+        };
+
+        // ========== DOM ==========
+        const tbody = document.getElementById('appTableBody');
+        const totalCountEl = document.getElementById('totalCount');
+        const androidTabCount = document.getElementById('androidTabCount');
+        const iosTabCount = document.getElementById('iosTabCount');
+        const tabItems = document.querySelectorAll('.tab-item');
+
+        const modal = document.getElementById('appModal');
+        const modalTitle = document.getElementById('modalTitle');
+        const btnAddApp = document.getElementById('btnAddApp');
+        const btnCloseModal = document.getElementById('btnCloseModal');
+        const btnCancel = document.getElementById('btnCancel');
+        const btnSave = document.getElementById('btnSave');
+        const toast = document.getElementById('toast');
+
+        const fieldVersionNo = document.getElementById('fieldVersionNo');
+        const fieldUpdateDesc = document.getElementById('fieldUpdateDesc');
+        const fileHint = document.getElementById('fileHint');
+        const btnUploadFile = document.getElementById('btnUploadFile');
+
+        const switchForce = document.getElementById('switchForce');
+        const switchNewest = document.getElementById('switchNewest');
+        const hintForce = document.getElementById('hintForce');
+        const hintNewest = document.getElementById('hintNewest');
+
+        const deleteConfirmModal = document.getElementById('deleteConfirmModal');
+        const deleteConfirmMessage = document.getElementById('deleteConfirmMessage');
+        const btnDeleteCancel = document.getElementById('btnDeleteCancel');
+        const btnDeleteConfirm = document.getElementById('btnDeleteConfirm');
+
+        // ========== 工具 ==========
+        function escapeHtml(str) {
+            if (str === null || str === undefined) return '';
+            return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        function escapeHtmlKeepBr(str) {
+            if (!str) return '';
+            return escapeHtml(str).replace(/\n/g, '<br>');
+        }
+
+        function showToast(msg, type = 'success') {
+            toast.textContent = (type === 'success' ? '✓ ' : '✕ ') + msg;
+            toast.className = 'toast show ' + type;
+            clearTimeout(toast._timer);
+            toast._timer = setTimeout(() => { toast.className = 'toast'; }, 2000);
+        }
+
+        function getPlatformName(type) {
+            return type === 1 ? '安卓' : '苹果';
+        }
+
+        // ========== 渲染表格 ==========
+        function renderTable() {
+            // 更新标签页计数
+            androidTabCount.textContent = appData.filter(a => a.platformType === 1).length;
+            iosTabCount.textContent = appData.filter(a => a.platformType === 2).length;
+
+            // 当前平台的列表（按创建时间倒序）
+            const list = appData
+                .filter(a => a.platformType === currentPlatform)
+                .sort((a, b) => new Date(b.createTime) - new Date(a.createTime));
+
+            totalCountEl.textContent = list.length;
+
+            if (list.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="9">
+                            <div class="empty-state">
+                                <div class="empty-icon">📱</div>
+                                <div class="empty-text">暂无${getPlatformName(currentPlatform)}版本的App</div>
+                                <div class="empty-hint">点击「发布新版本」按钮上传第一个版本</div>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tbody.innerHTML = list.map(item => `
+                <tr>
+                    <td>${item.id}</td>
+                    <td>
+                        <span class="platform-badge ${item.platformType === 1 ? 'platform-android' : 'platform-ios'}">
+                            ${item.platformType === 1 ? '🤖 安卓' : '🍎 苹果'}
+                        </span>
+                    </td>
+                    <td><span class="version-no">v${escapeHtml(item.versionNo)}</span></td>
+                    <td>
+                        <span class="force-badge ${item.forceUpdateFlag === 1 ? 'force-yes' : 'force-no'}">
+                            ${item.forceUpdateFlag === 1 ? '⚠ 强制更新' : '普通更新'}
+                        </span>
+                    </td>
+                    <td>
+                        ${item.newestFlag === 1
+                            ? '<span class="latest-badge">✨ 最新版</span>'
+                            : '<span class="latest-badge gray">历史版本</span>'}
+                    </td>
+                    <td>
+                        <span class="cell-desc" title="${escapeHtml(item.updateDesc || '')}">
+                            ${escapeHtml((item.updateDesc || '—').replace(/\n/g, ' '))}
+                        </span>
+                    </td>
+                    <td>
+                        <span class="cell-file" title="${escapeHtml(item.appFile || '')}">
+                            ${escapeHtml(item.appFile || '—')}
+                        </span>
+                    </td>
+                    <td><span class="cell-time">${escapeHtml(item.createTime)}</span></td>
+                    <td>
+                        <div class="action-buttons">
+                            <button class="action-btn" data-action="edit" data-id="${item.id}">编辑</button>
+                            ${item.newestFlag === 1
+                                ? `<button class="action-btn success" disabled>已是最新</button>`
+                                : `<button class="action-btn success" data-action="setNewest" data-id="${item.id}">设为最新</button>`}
+                            <button class="action-btn danger" data-action="delete" data-id="${item.id}">删除</button>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // ========== 弹窗 ==========
+        function openModal(mode, appId) {
+            editingAppId = null;
+            fieldVersionNo.value = '';
+            fieldVersionNo.classList.remove('error');
+            fieldUpdateDesc.value = '';
+            fileHint.textContent = '未选择文件';
+            formState = { forceUpdateFlag: 0, newestFlag: 1, appFile: '' };
+            updateSwitchUI();
+            document.querySelector('input[name="platformType"][value="' + currentPlatform + '"]').checked = true;
+
+            if (mode === 'edit' && appId) {
+                const item = appData.find(a => a.id === appId);
+                if (!item) return;
+                editingAppId = appId;
+                modalTitle.textContent = '编辑版本';
+                document.querySelector(`input[name="platformType"][value="${item.platformType}"]`).checked = true;
+                fieldVersionNo.value = item.versionNo;
+                fieldUpdateDesc.value = item.updateDesc || '';
+                formState = {
+                    forceUpdateFlag: item.forceUpdateFlag,
+                    newestFlag: item.newestFlag,
+                    appFile: item.appFile || ''
+                };
+                fileHint.textContent = item.appFile || '未选择文件';
+                updateSwitchUI();
+            } else {
+                modalTitle.textContent = '发布新版本';
+            }
+
+            modal.classList.add('show');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeModal() {
+            modal.classList.remove('show');
+            document.body.style.overflow = '';
+        }
+
+        function updateSwitchUI() {
+            switchForce.classList.toggle('active', formState.forceUpdateFlag === 1);
+            hintForce.textContent = formState.forceUpdateFlag === 1 ? '是' : '否';
+            switchNewest.classList.toggle('active', formState.newestFlag === 1);
+            hintNewest.textContent = formState.newestFlag === 1 ? '是' : '否';
+        }
+
+        // ========== 保存 ==========
+        function saveApp() {
+            const versionNo = fieldVersionNo.value.trim();
+            if (!versionNo) {
+                fieldVersionNo.classList.add('error');
+                fieldVersionNo.focus();
+                showToast('请输入版本号', 'error');
+                return;
+            }
+            fieldVersionNo.classList.remove('error');
+
+            // 版本号格式校验
+            if (!/^\d+(\.\d+){1,3}$/.test(versionNo)) {
+                fieldVersionNo.classList.add('error');
+                showToast('版本号格式不正确，如 1.0.0', 'error');
+                return;
+            }
+
+            const platformType = parseInt(document.querySelector('input[name="platformType"]:checked').value, 10);
+            const updateDesc = fieldUpdateDesc.value.trim();
+
+            // 同一平台下版本号不能重复
+            if (editingAppId === null) {
+                const exists = appData.some(a => a.platformType === platformType && a.versionNo === versionNo);
+                if (exists) {
+                    fieldVersionNo.classList.add('error');
+                    showToast(`该平台的版本 ${versionNo} 已存在`, 'error');
+                    return;
+                }
+            }
+
+            const now = new Date().toISOString().slice(0, 19).replace('T', ' ');
+
+            if (editingAppId !== null) {
+                // 编辑
+                const idx = appData.findIndex(a => a.id === editingAppId);
+                if (idx > -1) {
+                    const oldItem = appData[idx];
+                    // 如果改成最新版，先清掉同平台其它最新版
+                    if (formState.newestFlag === 1 && oldItem.newestFlag !== 1) {
+                        appData.forEach(a => {
+                            if (a.platformType === platformType && a.id !== editingAppId) a.newestFlag = 0;
+                        });
+                    }
+                    appData[idx] = {
+                        ...oldItem,
+                        platformType,
+                        versionNo,
+                        forceUpdateFlag: formState.forceUpdateFlag,
+                        updateDesc: updateDesc || null,
+                        appFile: formState.appFile || null,
+                        newestFlag: formState.newestFlag,
+                        updateTime: now
+                    };
+                }
+                showToast('版本更新成功');
+            } else {
+                // 新增：如果设为最新版，清掉同平台其它最新版
+                if (formState.newestFlag === 1) {
+                    appData.forEach(a => {
+                        if (a.platformType === platformType) a.newestFlag = 0;
+                    });
+                }
+                appData.push({
+                    id: nextAppId++,
+                    platformType,
+                    versionNo,
+                    forceUpdateFlag: formState.forceUpdateFlag,
+                    updateDesc: updateDesc || null,
+                    appFile: formState.appFile || null,
+                    newestFlag: formState.newestFlag,
+                    createTime: now,
+                    updateTime: now
+                });
+                showToast('新版本发布成功');
+            }
+
+            // 同步切换标签页到该平台
+            currentPlatform = platformType;
+            updateTabActive();
+
+            closeModal();
+            renderTable();
+        }
+
+        // ========== 设为最新版 ==========
+        function setNewest(appId) {
+            const item = appData.find(a => a.id === appId);
+            if (!item) return;
+            // 同平台其它版本取消最新
+            appData.forEach(a => {
+                if (a.platformType === item.platformType) a.newestFlag = 0;
+            });
+            item.newestFlag = 1;
+            item.updateTime = new Date().toISOString().slice(0, 19).replace('T', ' ');
+            showToast(`已将 v${item.versionNo} 设为${getPlatformName(item.platformType)}最新版`);
+            renderTable();
+        }
+
+        // ========== 删除 ==========
+        function openDeleteConfirm(appId) {
+            const item = appData.find(a => a.id === appId);
+            if (!item) return;
+            deletingAppId = appId;
+
+            // 如果删除的是最新版，给出额外提示
+            const newestTip = item.newestFlag === 1
+                ? `<span style="color:#f53f3f;font-size:12px;">⚠ 该版本为当前平台的最新版，删除后需手动指定其他版本为最新。</span><br>`
+                : '';
+
+            deleteConfirmMessage.innerHTML = `
+                确定要删除 <strong>${getPlatformName(item.platformType)} v${escapeHtml(item.versionNo)}</strong> 吗？<br>
+                <span style="color:#86909c;font-size:12px;">App文件：${escapeHtml(item.appFile || '—')}</span><br>
+                ${newestTip}
+                <span style="color:#f53f3f;font-size:12px;">删除后不可恢复，请谨慎操作。</span>
+            `;
+            deleteConfirmModal.classList.add('show');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeDeleteConfirm() {
+            deleteConfirmModal.classList.remove('show');
+            document.body.style.overflow = '';
+            deletingAppId = null;
+        }
+
+        function executeDelete() {
+            if (deletingAppId === null) return;
+            const idx = appData.findIndex(a => a.id === deletingAppId);
+            if (idx > -1) {
+                const item = appData[idx];
+                appData.splice(idx, 1);
+                showToast(`${getPlatformName(item.platformType)} v${item.versionNo} 已删除`);
+            }
+            closeDeleteConfirm();
+            renderTable();
+        }
+
+        // ========== 标签页切换 ==========
+        function updateTabActive() {
+            tabItems.forEach(tab => {
+                const p = parseInt(tab.dataset.platform, 10);
+                tab.classList.toggle('active', p === currentPlatform);
+            });
+        }
+
+        tabItems.forEach(tab => {
+            tab.addEventListener('click', () => {
+                currentPlatform = parseInt(tab.dataset.platform, 10);
+                updateTabActive();
+                renderTable();
+            });
+        });
+
+        // ========== 事件绑定 ==========
+        btnAddApp.addEventListener('click', () => openModal('add'));
+        btnCloseModal.addEventListener('click', closeModal);
+        btnCancel.addEventListener('click', closeModal);
+        modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+        btnSave.addEventListener('click', saveApp);
+
+        // 表格操作
+        tbody.addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-action]');
+            if (!btn) return;
+            const action = btn.dataset.action;
+            const id = parseInt(btn.dataset.id, 10);
+            if (action === 'edit') openModal('edit', id);
+            else if (action === 'delete') openDeleteConfirm(id);
+            else if (action === 'setNewest') setNewest(id);
+        });
+
+        // 开关
+        switchForce.addEventListener('click', () => {
+            formState.forceUpdateFlag = formState.forceUpdateFlag === 1 ? 0 : 1;
+            updateSwitchUI();
+        });
+        switchNewest.addEventListener('click', () => {
+            formState.newestFlag = formState.newestFlag === 1 ? 0 : 1;
+            updateSwitchUI();
+        });
+
+        // 模拟文件上传
+        btnUploadFile.addEventListener('click', () => {
+            const platformType = parseInt(document.querySelector('input[name="platformType"]:checked').value, 10);
+            const ext = platformType === 1 ? 'apk' : 'ipa';
+            const fakeFile = `app/${platformType === 1 ? 'android' : 'ios'}/tms_${Date.now()}.${ext}`;
+            formState.appFile = fakeFile;
+            fileHint.textContent = fakeFile;
+            showToast(`已选择文件：${fakeFile}`);
+        });
+
+        // 平台切换时更新文件提示
+        document.querySelectorAll('input[name="platformType"]').forEach(radio => {
+            radio.addEventListener('change', () => {
+                // 平台切换时，若已有文件且格式不匹配，清空文件
+                if (formState.appFile) {
+                    const platformType = parseInt(radio.value, 10);
+                    const ext = platformType === 1 ? '.apk' : '.ipa';
+                    if (!formState.appFile.endsWith(ext)) {
+                        formState.appFile = '';
+                        fileHint.textContent = '未选择文件';
+                    }
+                }
+            });
+        });
+
+        // 删除弹窗
+        btnDeleteCancel.addEventListener('click', closeDeleteConfirm);
+        btnDeleteConfirm.addEventListener('click', executeDelete);
+        deleteConfirmModal.addEventListener('click', (e) => {
+            if (e.target === deleteConfirmModal) closeDeleteConfirm();
+        });
+
+        // ESC
+        document.addEventListener('keydown', (e) => {
+            if (e.key !== 'Escape') return;
+            if (deleteConfirmModal.classList.contains('show')) { closeDeleteConfirm(); return; }
+            if (modal.classList.contains('show')) { closeModal(); return; }
+        });
+
+        // 初始化
+        updateTabActive();
+        renderTable();
+    </script>
+    <script>
+        // 动态渲染统一侧边栏与顶部导航（菜单数据统一维护在根目录 js/common.js）
+        renderSidebar({ active: '系统设置/移动APP.html', depth: 1 });
+        renderTopbar({ module: '系统管理', page: '移动App管理' });
+    </script>
+</body>
+</html>

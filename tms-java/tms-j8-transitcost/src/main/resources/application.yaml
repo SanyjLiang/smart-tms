@@ -1,0 +1,8 @@
+server:
+  port: ${sp.j8-transitcost}
+  servlet:
+    # 设置应用上下文路径
+    context-path: /transitcost
+spring:
+  application:
+    name: ${sn.j8-transitcost}

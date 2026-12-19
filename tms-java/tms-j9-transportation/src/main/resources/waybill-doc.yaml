@@ -1,0 +1,31 @@
+# 独立调试接口文档时，通过spring.config.location显式加载本文件。
+server:
+  address: 127.0.0.1
+  port: 20011
+  servlet:
+    context-path: /j9-transport
+
+spring:
+  application:
+    name: j9-transport
+  cloud:
+    nacos:
+      config:
+        enabled: false
+        import-check:
+          enabled: false
+      discovery:
+        enabled: false
+  jackson:
+    default-property-inclusion: non_null
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: GMT+8
+    serialization:
+      write-dates-as-timestamps: false
+
+springdoc:
+  override-with-generic-response: false
+  group-configs:
+    - group: waybill
+      display-name: 运单管理
+      paths-to-match: /waybill/**

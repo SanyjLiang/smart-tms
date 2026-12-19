@@ -1,0 +1,306 @@
+﻿test: 测试占位
+data_selection:
+  tag: 数据选择
+  shipper:
+    summary: 获取货主名称列表（条件＋分页）
+    description: 名称包含查询，空条件不限；返回分页模拟数据。
+  driver:
+    summary: 获取司机名称列表（条件＋分页）
+    description: 名称包含查询，空条件不限；返回分页模拟数据。
+  fleet:
+    summary: 获取车队名称列表（条件＋分页）
+    description: 分页查询当前企业内审核通过且未删除的车队，可按车队名称或车队长姓名筛选。未登录时 HTTP 状态为 200，响应体 code 为 401。
+  in_transit_cost_category:
+    summary: 获取在途费用类目列表（条件）
+    description: 名称包含查询，空条件不限；返回分页模拟数据。
+  query_dict_names:
+    summary: 获取字典名称列表
+  query_area_children:
+    summary: 获取指定地区子级地区名称列表
+  query_employee_names:
+    summary: 获取人员名称列表（条件）
+  driverBankInfo:
+    summary: 获取司机银行卡名称列表（条件）
+  field:
+    keyword: 名称关键字
+    keywords: 关键字
+    page_index: 页码
+    page_size: 每页数量
+    shipper_id: 货主ID
+    consignor: 货主名称
+    driver_id: 司机ID
+    driver_name: 司机姓名
+    fleet_id: 车队ID
+    fleet_name: 车队名称
+    fleet_name_filter: 车队名称或车队长姓名，支持部分匹配
+    captain_name: 车队长姓名，为空时返回空字符串
+    category_id: 费用类目ID
+    category_name: 费用类目名称
+    cost_type: 费用类型
+    pay_mode: 支付方式
+    sort: 排序
+    dictType: 字典类型编码
+    dict_key_code: 字典编码
+    dict_value_id: 字典项ID
+    value_code: 字典项编码
+    value_name: 字典项名称
+    value: 选项值
+    label: 选项名称
+    parent_code: 上级地区代码（默认 0，表示顶级）
+    area_code: 地区代码
+    area_name: 地区名称
+    sub_count: 下级地区数量
+    depth: 地区层级
+    employee_id: 人员编号
+    actual_name: 人员姓名
+    department_id: 部门编号（默认 0，表示全部）
+    enterprise_id: 企业编号（默认 1）
+    bankName: 银行名称
+    driverId: 司机id
+    accountName: 开户名
+    bankAccount: 银行帐号
+    cardNo: 银行帐号
+    bankId: 银行编号，主键
+    bankCardId: 银行编号，主键
+    bankType: 银行类型
+    bankBranchName: 支行名称
+    branchName: 支行名称
+    isDefault: 默认状态
+waybill:
+ tag: 运单
+ status:
+  waiting: 待接单
+  transporting: 运输中
+  finished: 运输完成
+  canceled: 作废
+ order-type:
+  normal: 普通
+  network: 网路
+  anlian: 安联
+ goods-unit:
+  ton: 吨
+  piece: 件
+  cubic: 立方
+ get-detail:
+  summary: 获取运单详情
+ get-voucher-list:
+  summary: 获取装/卸货记录列表
+ get-voucher-detail:
+  summary: 获取装/卸货详情
+ add-waybill:
+  summary: 新增装/卸货
+ mod-waybill:
+  summary: 修改装/卸货
+ mod-lead-seal:
+  summary: 修改铅封号
+ field:
+  waybill_id: 运单ID
+  waybill_number: 运单号
+  waybill_status: 运单状态（10待接单 20运输中 30运输完成 50作废）
+  waybill_status_name: 运单状态名称
+  order_id: 订单ID
+  order_number: 订单号
+  order_type: 运单类型（1普通 2网路 3安联）
+  order_type_name: 运单类型名称
+  lead_seal_number: 铅封号
+  container_number: 集装箱号
+  driver_id: 司机ID
+  driver_name: 司机姓名
+  driver_telephone: 司机电话
+  vehicle_id: 车辆ID
+  vehicle_number: 车牌号
+  fleet_id: 车队ID
+  fleet_name: 车队名称
+  receive_amount: 应收金额
+  payable_amount: 应付金额
+  paid_amount: 已支付金额
+  load_pound_list_quantity: 装货磅单重量
+  unload_pound_list_quantity: 卸货磅单重量
+  sign_pound_list_quantity: 签收磅单重量
+  sign_pound_list_attachment: 签收磅单重量
+  remark: 备注
+  load_time: 装货时间
+  unload_time: 卸货时间
+  create_user_name: 创建人
+  create_time: 创建时间
+  waybill_goods_id: 货物记录ID
+  goods_type: 货物类型
+  goods_name: 货物名称
+  goods_quantity: 货物数量
+  goods_unit: 货物单位（1吨 2件 3立方）
+  goods_unit_name: 货物单位名称
+  waybill_path_id: 线路记录ID
+  path_type: 线路类型（1装货地 2卸货地）
+  province_name: 省名称
+  city_name: 市名称
+  district_name: 区县名称
+  address: 详细地址
+  contact_name: 联系人
+  contact_phone: 联系电话
+  longitude: 经度
+  latitude: 纬度
+  waybill_voucher_id: 装卸货记录ID
+  voucher_id: 装卸货凭证编号
+  route_name: 路线名称
+  operate_time: 装卸货操作时间
+  voucher_type: 装卸货类型，1为装货，2为卸货
+  voucher_type_name: 装卸货类型名称
+  attachment: 装卸货凭证（逗号分隔的文件标识）
+  scene_attachment: 人车合影（逗号分隔的文件标识）
+  pound_list_attachment: 磅单（逗号分隔的文件标识）
+  attachment_count: 凭证张数
+  scene_attachment_count: 人车合影张数
+  pound_list_attachment_count: 磅单张数
+  pound_list_quantity: 单条磅重
+  location: 装卸货地点
+  adcode: 行政区划编码
+  can_edit: 是否可编辑
+  goods_list: 货物信息列表
+  path_list: 线路信息列表
+  voucher_list: 装卸货记录列表
+my:
+  tags:
+    t1: 我的
+  query-user-agreement:
+    summary: 获取用户协议
+  query-privacy-agreement:
+    summary: 获取隐私条款
+  add-feedback:
+    summary: 提交意见反馈
+  add-customer-service:
+    summary: 提交联系客服
+  field:
+    type: 协议类型
+    title: 协议标题
+    updateDate: 更新日期
+    effectiveDate: 生效日期
+    content: 协议正文（HTML）
+    configName: 参数名称
+    configKey: 参数键
+    configValue: 参数值
+    updateTime: 更新时间
+    remark: 备注
+    feedbackContent: 反馈内容（1~140字）
+    imageUrlList: 反馈图片列表
+    contactContent: 留言内容
+    phone: 客服电话
+    name: 客服名称
+    workingHours: 客服工作时间（纯展示）
+    welcomeText: 欢迎语
+    quickQuestions: 快捷问题列表（固定4条）
+    question: 快捷问题文本
+    answer: 固定答案
+    keywords: 匹配关键词
+    fallback: 兜底回复文案
+file:
+  tag: 文件服务
+  upload:
+    summary: 上传文件
+  download:
+    summary: 下载文件
+  query-by-key:
+    summary: 获取文件URL
+  field:
+    file: 文件
+    fileId: 文件ID
+    fileKey: 文件键
+    fileName: 文件名称
+    fileSize: 文件大小（字节）
+    fileType: 文件类型
+    folderType: 文件夹类型（1 为通用，2 为货主相关）
+
+notice:
+ tag: 通知公告
+ query-all:
+  summary: 获取通知公告列表（条件）
+ query-one:
+  summary: 获取通知公告详情
+ field:
+  noticeId: 公告ID
+  title: 公告标题
+  noticeTypeId: 公告类型 1为公告 2为动态
+  publishTime: 发布时间
+  author: 发布人
+  contentText: 公告正文
+  attachment: 附件引用
+  noticePushType: 端类型 1为平台端 2为司机端
+
+caroucel:
+ tag: 首页
+ query-all:
+  summary: 获取全部轮播图列表
+  description: 获取首页轮播图列表，按类型区分。
+ field:
+  type: 轮播图类型
+  picId: 图片编号
+  title: 图片标题
+  imageUrl: 图片访问地址
+  sequence: 显示顺序
+  rows: 轮播图列表
+
+oil-card:
+  query-all:
+    summary: 获取司机油卡名称列表（条件），用于司机油卡下拉选择
+  field:
+    driverId: 司机ID，必填，取持卡人 use_driver_id，例如 30001
+    enterpriseId: 企业ID，可选；不传时取登录 Token 里的企业，传 0 表示不限企业
+    oilCardId: 油卡ID，下拉项的 value
+    oilCardNo: 油卡号，下拉项的 label
+  example:
+    firstOilCardNo: "27831928293101"
+    secondOilCardNo: "6601023800188751"
+
+bracket:
+  query-all:
+    summary: 获取挂车名称列表（条件 + 分页），用于选择挂车表单数据填充
+  field:
+    keyword: 挂车号，模糊匹配
+    vehicleId: 车辆ID，指定后只返回该车可用的挂车；0 或不传表示不按车辆过滤
+    bracketId: 挂车ID
+    bracketNo: 挂车号
+    type: 挂车型号
+  example:
+    bracketNo: 川A12345
+    type: 重型集装箱半挂车
+    secondBracketNo: 豫R67890挂
+
+vehicle:
+  query-all:
+    summary: 获取车辆名称列表（条件 + 分页），用于下拉选择
+  field:
+    keyword: 车牌号，模糊匹配
+    vehicleId: 车辆ID
+    vehicleNumber: 车牌号
+  example:
+    vehicleNumber: 粤B12345
+    secondVehicleNumber: 粤B67890
+syslog:
+  field:
+    operate_log_add:
+      operate_user_id: 操作人ID
+      operate_user_name: 操作人名称
+      enterprise_id: 企业ID
+      module: 操作模块
+      content: 操作内容
+      url: 请求路径
+      method: 请求方法
+      param: 请求参数
+      success_flag: 请求结果 0失败 1成功
+      fail_reason: 失败原因（请求失败时填写）
+      ip: 请求IP地址
+      user_agent: 浏览器标识（User-Agent）
+    data_tracer:
+      business_id: 单据ID
+      business_type: 单据类型
+      business_type_desc: 单据类型对应的中文
+      operate_type: 操作类型 1保存 2更新 3删除 4审核
+      operate_type_desc: 操作类型对应的中文
+      operate_content: 操作内容
+      diff: 变更差异，统一 diff 文本，前端用 diff2html 渲染
+      operator_id: 操作人ID，服务端从凭证注入时可不传
+      operator_name: 操作人名称，服务端从凭证注入时可不传
+      operator_type: 操作人类型 1员工 2司机 3货主 4系统
+      operator_type_desc: 操作人类型描述
+      extra_data: 额外信息，JSON 串，含变更前/后对象与 objectClass
+      ip: 操作IP，服务端注入时可不传
+      user_agent: 浏览器标识，服务端注入时可不传

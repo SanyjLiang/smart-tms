@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zeroone.star.j8.transitcost.mapper.CarCostTabulationMapper">
+
+    <!-- 车辆流水表导出（费用日报组）：台账按日期 + 车牌模糊过滤 -->
+    <!-- 说明：台账表无创建人名字列（仅 create_user_type / create_user_type_desc），创建人暂输出空 -->
+    <select id="selectVehicleFlowList" resultType="com.zeroone.star.project.vo.j8.transitcost.CostDailyDetailExportVO">
+        SELECT
+            t.tabulation_id                                 AS costDailyId,
+            v.vehicle_number                                AS vehicleNumber,
+            DATE_FORMAT(t.create_time, '%Y-%m-%d')          AS dailyDate,
+            t.driver_id                                     AS driverId,
+            t.module_type                                   AS moduleType,
+            t.amount                                        AS amount,
+            t.audit_status                                  AS auditStatus,
+            t.audit_remark                                  AS auditRemark,
+            NULL                                            AS createUserName,
+            DATE_FORMAT(t.create_time, '%Y-%m-%d %H:%i:%s') AS createTime
+        FROM t_car_cost_tabulation t
+        LEFT JOIN t_vehicle v ON v.vehicle_id = t.vehicle_id
+        <where>
+            <if test="q.dailyDate != null and q.dailyDate != ''">
+                AND DATE_FORMAT(t.create_time, '%Y-%m-%d') = #{q.dailyDate}
+            </if>
+            <if test="q.vehicleNumber != null and q.vehicleNumber != ''">
+                AND v.vehicle_number LIKE CONCAT('%', #{q.vehicleNumber}, '%')
+            </if>
+        </where>
+        ORDER BY t.create_time DESC
+    </select>
+
+    <!-- 费用审核列表：条件 + 分页（企业隔离） -->
+    <select id="selectAuditPage" resultType="com.zeroone.star.project.vo.j8.transitcost.CostAuditVO">
+        SELECT
+            t.tabulation_id                                   AS tabulationId,
+            t.module_type                                     AS moduleType,
+            c.cost_type                                       AS costType,
+            c.pay_mode                                        AS payMode,
+            t.waybill_id                                      AS waybillId,
+            w.waybill_number                                  AS waybillNumber,
+            t.vehicle_id                                      AS vehicleId,
+            veh.vehicle_number                                AS vehicleNumber,
+            e.actual_name                                     AS driverName,
+            t.category_id                                     AS categoryId,
+            c.category_name                                   AS categoryName,
+            t.oil_card_id                                     AS oilCardId,
+            t.amount                                          AS amount,
+            t.audit_status                                    AS auditStatus,
+            t.audit_remark                                    AS auditRemark,
+            DATE_FORMAT(t.create_time, '%Y-%m-%d %H:%i:%s')   AS createTime
+        FROM t_car_cost_tabulation t
+        LEFT JOIN t_car_cost_category c ON c.category_id = t.category_id
+        LEFT JOIN t_waybill w ON w.waybill_id = t.waybill_id
+        LEFT JOIN t_vehicle veh ON veh.vehicle_id = t.vehicle_id
+        LEFT JOIN t_employee e ON e.employee_id = t.driver_id
+        <where>
+            t.enterprise_id = #{enterpriseId}
+            <if test="query.vehicleId != null">
+                AND t.vehicle_id = #{query.vehicleId}
+            </if>
+            <if test="query.costType != null">
+                AND c.cost_type = #{query.costType}
+            </if>
+            <if test="query.auditStatus != null">
+                AND t.audit_status = #{query.auditStatus}
+            </if>
+            <if test="query.beginDate != null and query.beginDate != ''">
+                AND t.create_time &gt;= #{query.beginDate}
+            </if>
+            <if test="query.endDate != null and query.endDate != ''">
+                AND t.create_time &lt; DATE_ADD(#{query.endDate}, INTERVAL 1 DAY)
+            </if>
+            <if test="query.waybillNumber != null and query.waybillNumber != ''">
+                AND w.waybill_number LIKE CONCAT('%', #{query.waybillNumber}, '%')
+            </if>
+            <if test="query.boxNum != null and query.boxNum != ''">
+                AND w.container_number LIKE CONCAT('%', #{query.boxNum}, '%')
+            </if>
+            <if test="query.driverId != null">
+                AND t.driver_id = #{query.driverId}
+            </if>
+            <if test="query.categoryId != null">
+                AND t.category_id = #{query.categoryId}
+            </if>
+        </where>
+        ORDER BY t.create_time DESC, t.tabulation_id DESC
+    </select>
+</mapper>

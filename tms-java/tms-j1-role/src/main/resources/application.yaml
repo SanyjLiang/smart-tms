@@ -1,0 +1,37 @@
+server:
+  port: ${sp.j1-role:10205}
+  servlet:
+    # 设置上下文路径
+    context-path: /enterprise-office/role
+spring:
+  application:
+    name: ${sn.j1-role:J1-ROLE}
+
+management:
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      group:
+        liveness:
+          include: livenessState
+        readiness:
+          include: readinessState
+#  cloud:
+#    loadbalancer:
+#      retry:
+#        enabled: true
+#        # 对同一个服务实例的最大重试次数（不包括首次调用）
+#        max-retries-on-same-service-instance: 0
+#        # 切换新实例的最大重试次数（不包括首次调用的实例）
+#        max-retries-on-next-service-instance: 1
+#    sentinel:
+#      transport:
+#        # 控制台地址
+#        dashboard: ${sentinel.dashboard}
+#      eager: true
+#
+## 开启sentinel声明式服务熔断
+#feign:
+#  sentinel:
+#    enabled: true

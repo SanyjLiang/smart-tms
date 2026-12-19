@@ -1,0 +1,410 @@
+employee:
+  tag: 数据选择
+  query-all:
+    summary: 获取人员名称列表（条件+分页）
+    description: actualName 可选，按姓名模糊匹配；企业范围取自登录身份；默认过滤已删除、已停用、已离职人员。
+  field:
+    employeeId: 员工ID
+    actualName: 员工姓名
+
+file:
+  tag: 文件处理
+  download:
+    summary: 下载文件
+  url:
+    summary: 获取文件URL
+  upload:
+    summary: 上传文件
+    description: 请求体为 multipart/form-data，二进制部件名为 file，表单字段 folder 取 1~20；单个文件不超过 50MB，文件名不超过 100 字符。服务端只保存 file_key，不保存访问地址。
+  field:
+    fileKey: 文件key
+    folder: 文件目录（1~20）
+    fileName: 文件名称（不超过 100 字符）
+    fileSize: 文件大小（字节）
+  sample:
+    file-key: 2026/11/25/tms-upload-sample.jpg
+
+notice:
+  tag: 通知公告
+  view:
+    summary: 获取通知公告详细
+  query:
+    summary: 获取通知公告列表
+  field:
+    id: 公告ID
+    title: 标题
+    type: 公告分类
+    typeName: 分类名称
+    begin: 发布开始日期
+    end: 发布截止日期
+    notView: 只看未读
+    enterprise: 所属企业
+    allVisible: 是否全员可见
+    scheduled: 是否定时发布
+    publishFlag: 发布状态
+    contentText: 纯文本内容
+    contentHtml: HTML内容
+    attachment: 附件
+    publishTime: 发布时间
+    publishDate: 发布日期
+    keywords: 关键词（标题/作者/文号/来源）
+    author: 作者
+    source: 来源
+    docNo: 文号
+    pv: 页面浏览量
+    uv: 用户浏览量
+    pushType: 推送类型
+    creator: 创建人
+    createTime: 创建时间
+    updateTime: 更新时间
+    view: 是否已读
+
+pic:
+  tag: 首页
+  list:
+    summary: 获取轮播图列表
+  field:
+    picId: 轮播图编号
+    title: 图片标题
+    remark: 备注
+    imgKey: 图片文件列表
+    fileKey: 图片文件键
+    fileUrl: 图片访问地址
+    type: 投放类型（1为平台端，2为司机端）
+
+customerService:
+  tag: 我的
+  send:
+    summary: 发送问题并获取客服回复
+  field:
+    content: 用户问题
+    reply: 回复内容
+
+mine:
+  tags:
+    t1: 我的
+  feedback:
+    summary: 提交意见反馈
+    content-example: 希望优化运单列表的加载速度。
+    description: 登录后提交反馈。图片须先上传，再填写文件键。反馈正文必填，附件默认空数组。
+  field:
+    feedbackContent: 反馈正文
+    feedbackAttachment: 已上传的图片文件键列表
+    feedbackId: 反馈编号（十进制字符串）
+    clientVersion: 客户端版本号
+    configName: 协议标题
+    configValue: 协议正文 HTML
+    updateTime: 更新日期，格式 YYYY-MM-DD
+    version: 协议版本号
+
+  user-agreement:
+    summary: 获取用户协议
+    title: 用户协议
+    content-example: <p>示例：请阅读平台的服务规则。</p>
+    description: 获取当前用户协议。客户端版本号默认 1.0.0。
+
+  privacy-agreement:
+    summary: 获取隐私条款
+    title: 隐私条款
+    content-example: <p>示例：本条款说明个人信息的处理方式。</p>
+    description: 获取当前隐私条款。协议类型由路由确定，客户端版本号默认 1.0.0。
+# Chinese dictionary of the tms module.
+# It is loaded by ServerInfo::init() from zh-dict.yaml and read by ZH_WORDS_GETTER.
+# Keys are addressed with the dot style, for example common.field.name.
+common:
+  tags:
+    t1: 数据选择
+  vehicle-name:
+    summary: 获取车辆名称列表（条件+分页）
+  trailer-name:
+    summary: 获取挂车名称列表（条件+分页）
+  fleet-name:
+    summary: 获取车队名称列表（条件+分页）
+  area-child:
+    summary: 获取指定地区子级地区名称列表
+    description: 按 parentCode 查询下级地区。parentCode 传 0 返回省份，传省级编码返回城市，传市级编码返回区县。按地区表实时查询。
+  shipper-name:
+    summary: 获取货主名称列表（条件+分页）
+  driver-name:
+    summary: 获取司机名称列表（条件+分页）
+  field:
+    id: 编号
+    name: 名称
+    name-like: 名称，支持模糊查询
+    adcode: 地区编码
+    area-name: 地区名称
+    area-level: 地区层级（1省、2市、3区县）
+    parent-code: 上级地区编码，0 表示省级
+    phone: 手机号
+    phone-like: 手机号，支持模糊查询
+  # Sample values of the interface self-test, they are used by the DTO constructors
+  sample:
+    vehicle-1: 鲁A12345
+    vehicle-2: 鲁B67890
+    vehicle-3: 京C24680
+    trailer-1: 鲁A挂001
+    trailer-2: 鲁A挂002
+    trailer-3: 冀B挂003
+    fleet-1: 一车队
+    fleet-2: 二车队
+    fleet-3: 冷链车队
+    area-province: 河南省
+    area-city: 洛阳市
+    area-district: 新安县
+    shipper-1: 速运科技有限公司
+    shipper-2: 易运科技有限公司
+    shipper-3: 中达物流股份有限公司
+    driver-1: 张翠山
+    driver-2: 谢逊
+    driver-3: 俞莲舟
+    address-load: 河南省洛阳市嵩县
+    address-unload: 广东省佛山市三水区
+
+driver_bank:
+  addsummary: 添加司机银行卡信息
+  modifysummary: 修改司机银行卡信息
+  tag: 银行卡
+  bank_id: 银行卡id
+  driver_id: 司机id
+  bank_type: 银行卡类型
+  bank_name: 银行名称
+  bank_branch_name: 支行名称
+  account_name: 开户名
+  bank_account: 银行卡号
+  bank_card_front_attachment: 附件
+  default_flag: 是否默认银行卡
+  taxpayer_id: 纳税人识别号
+  taxpayer_flag: 是否为纳税人信息
+  deleted_flag: 是否删除
+  create_user_id: 创建人id
+  create_user_name: 创建人姓名
+  create_user_type: 创建人类型
+  create_user_type_desc: 创建人类型描述
+
+cost_category:
+  tags:
+    t1: 数据选择
+  query-all:
+    summary: 按费用类型查询费用类别
+  field:
+    cost_type: 费用类型，10现金、20油费、30ETC、40尿素
+    category_name: 费用类别名称
+    category_id: 费用类别编号
+
+driver_bank_select:
+  tags:
+    t1: 数据选择
+  query-all:
+    summary: 按司机查询银行卡名称列表
+  field:
+    driver_id: 司机编号，对应 t_driver_bank.driver_id
+    bank_id: 银行卡编号，对应 t_driver_bank.bank_id
+    account_name: 开户名。列表展示为开户名/完整卡号，不是银行名称
+    bank_account: 完整银行账号，不做脱敏
+    default_flag: 是否默认卡，1是、0否。按默认卡优先查询
+
+oil_card:
+  tags:
+    t1: 数据选择
+  query-all:
+    summary: 按持卡司机查询油卡名称列表
+  field:
+    use_driver_id: 持卡司机编号，对应 t_oil_card.use_driver_id
+    oil_card_id: 油卡编号，对应 t_oil_card.oil_card_id
+    oil_card_no: 油卡号。列表展示为油卡号加上（主卡）或（副卡）
+    type: 油卡类型，1主卡、2副卡。数据库注释只写了“类型”，主副卡含义来自本次业务说明
+
+waybill-voucher-modify:
+  tag: 运单
+  summary: 修改装/卸货
+  description: 按凭证 ID 修改装卸凭证。至少提供一个修改字段，省略的字段保留原值。更新结果实时写入数据库。
+  field:
+    waybill_voucher_id: 装卸凭证 ID，正整数
+    type: 凭证类型，1 装货、2 卸货、101 装箱、102 卸箱
+    attachment: 凭证文件键，多个用英文逗号分隔
+    scene_attachment: 人车合影文件键，多个用英文逗号分隔
+    pound_list_attachment: 磅单文件键，多个用英文逗号分隔
+    location: 装卸地点
+    longitude: 经度，范围 -180 至 180
+    latitude: 纬度，范围 -90 至 90
+
+waybill-seal-number:
+  tag: 运单
+  summary: 修改铅封号
+  description: 按运单 ID 修改铅封号。更新结果实时写入数据库。
+  field:
+    waybill_id: 运单 ID，正整数
+    lead_seal_number: 新的铅封号，不能为空或纯空白
+
+dictionary-name:
+  tag: 数据选择
+  summary: 获取字典名称列表
+  description: 无需请求参数，返回字典类别 ID、编码和名称。从字典表实时查询。
+  field:
+    dict_key_id: 字典类别 ID，以字符串传输
+    key_code: 字典类别编码
+    key_name: 字典类别名称
+  example:
+    waybill-status: 运单状态
+
+waybill:
+  tag: 运单
+  detail:
+    summary: 获取运单详情
+    waybillId: 运单ID（正整数，最大为9223372036854775807）
+  field:
+    goodsType: 货物类型编码
+    goodsTypeName: 货物类型名称（按货物类型编码查字典）
+    goodsName: 货物名称
+    goodsUnit: 货物单位编码
+    goodsUnitName: 货物单位名称（按货物单位编码转换）
+    goodsQuantity: 货物量（十进制字符串，最多3位小数）
+    pathType: 线路节点类型（1提箱，2装货，3卸货，4还箱）
+    address: 地址
+    contactName: 联系人
+    waybillId: 运单ID（十进制字符串）
+    waybillNumber: 运单号
+    waybillStatus: 运单状态（10待接单，20运输中，30运输完成，50作废）
+    leadSealNumber: 铅封号
+    orderNo: 订单号
+    fleetName: 车队名称
+    driverName: 司机姓名
+    vehicleNumber: 车牌号
+    payableAmount: 应付总金额（十进制字符串，最多4位小数）
+    remark: 备注
+    goodsList: 货物列表
+    pathList: 运单所属订单的线路节点列表
+  voucher:
+    tags:
+      t1: 运单
+    list:
+      summary: 获取装卸货记录列表
+    detail:
+      summary: 获取装卸货
+    add:
+      summary: 新增装卸货
+    voucher-type:
+      1: 装货
+      2: 卸货
+      101: 装箱
+      102: 卸箱
+    creator-type:
+      1: 平台用户
+      2: 司机
+    field:
+      waybill_id: 运单ID（必填，如 1001）
+      waybill_voucher_id: 装卸货记录ID（如 9001）
+      type: 凭证类型（1装货 2卸货 101装箱 102卸箱）
+      type_query: 凭证类型（1装货 2卸货 101装箱 102卸箱），不传则查询全部类型
+      type_name: 凭证类型名称
+      attachment: 凭证附件，多张用英文逗号分隔，最多6张
+      scene_attachment: 人车合影，多张用英文逗号分隔，最多6张
+      pound_list_attachment: 磅单，多张用英文逗号分隔，最多6张
+      pound_list_quantity: 磅重
+      location: 位置
+      longitude: 经度
+      latitude: 纬度
+      adcode: 地区编码
+      create_user_id: 创建人ID
+      create_user_name: 创建人名称
+      create_user_type: 创建人类型（1平台用户 2司机）
+      create_user_type_desc: 创建人类型描述
+      create_time: 上传时间
+
+bankcard:
+  tag: 银行卡
+  query-list:
+    summary: 获取司机银行卡列表
+  query-one:
+    summary: 获取银行卡详情
+  field:
+    bankCardId: 银行卡编号
+    driverId: 司机编号
+    accountName: 开户名
+    bankAccount: 银行账号
+    bankName: 银行名称
+    branchName: 支行名称
+    isDefault: 是否默认
+    isTaxpayerInfo: 是否为纳税人信息
+    cardFrontImg: 银行卡正面图片
+    list: 银行卡列表
+
+# Driver profile interfaces of the mobile side.
+driver:
+  tag: 司机
+  query:
+    summary: 获取司机资料
+  update:
+    summary: 修改司机资料
+  field:
+    id: 司机ID
+    telephone: 司机手机号
+    driver_name: 司机姓名
+    photo: 司机大头照
+    id_card_front_pic: 司机身份证（人像面）
+    id_card_back_pic: 司机身份证（国徽面）
+    driving_license: 司机身份证号
+    home_address: 司机身份证地址
+    id_card_effective_start_date: 司机身份证有效期开始时间
+    id_card_effective_end_date: 司机身份证有效期结束日期
+    id_card_endless_flag: 司机身份证是否长期有效
+    driving_license_front_pic: 司机驾驶证正本图
+    driving_license_back_pic: 司机驾驶证副本图
+    driving_license_no: 司机驾驶证号
+    vehicle_class: 司机驾驶证准驾车型
+    issuing_organizations: 司机驾驶证发证机关
+    license_first_get_date: 司机驾驶证首次签发日期
+    valid_period_from: 司机驾驶证有效开始日期
+    valid_period_to: 司机驾驶证有效结束日期
+    driving_license_endless_flag: 司机驾驶证是否长期有效
+    qualification_certificate_pic: 司机从业资格证图
+    qualification_certificate: 司机从业资格证号
+    qualification_certificate_start_date: 司机从业资格证有效期开始日期
+    qualification_certificate_end_date: 司机从业资格证有效期结束日期
+    tax_name: 税务登记人姓名
+    tax_id_card: 税务登记人身份证号
+    tax_phone: 税务登记人手机号
+    tax_address: 税务登记人地址
+    tax_id_card_front_attachment: 税务登记人身份证正面
+
+# Driver waybill interfaces of the mobile side: list, accept and complete.
+driver-waybill:
+  tag: 运单
+  query-all:
+    summary: 获取司机端运单列表（条件+分页）
+    description: 司机身份取自登录态，服务端固定按 driver_id 过滤；默认按 waybill_id 倒序；keyword 匹配运单号、订单号、箱号、铅封号。
+  accept:
+    summary: 接受运单
+    description: 待接单（10）的运单由当前司机接单后置为运输中（20）。状态变更实时写入数据库。
+  complete:
+    summary: 完成运单
+    description: 运输中（20）的运单在装卸货完成后置为运输完成（30），同时写入 receive_goods_time。状态变更实时写入数据库。
+  status:
+    10: 待接单
+    20: 运输中
+    30: 运输完成
+    50: 作废
+  expense-status:
+    1: 未申请
+    2: 已支付
+  field:
+    waybillId: 运单ID（十进制字符串）
+    waybillNumber: 运单号
+    waybillStatus: 运单状态（10待接单、20运输中、30运输完成、50作废）
+    statusName: 运单状态名称
+    shipperName: 货主名称
+    driverName: 司机姓名
+    driverPhone: 司机手机号
+    vehicleNumber: 车牌号
+    loadAddress: 装货地址
+    unloadAddress: 卸货地址
+    expenseStatus: 应付结算状态（1未申请、2已支付）
+    expenseStatusName: 应付结算状态名称
+    keyword: 搜索关键词（运单号、订单号、箱号、铅封号）
+    createTime: 创建时间
+    receiveGoodsTime: 完成运输时间
+  sample:
+    waybill-number: TYD202610220005
+    waybill-number-2: TYD202610200011
+    create-time: 2026-11-22 09:15:00
+    create-time-2: 2026-11-20 14:20:00

@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>零壹TMS · 分配</title>
+    <link rel="stylesheet" href="../../../css/drawer.css">
+    <link rel="stylesheet" href="../../../css/datepicker.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background: #f7f7f7;
+            overflow-x: hidden;
+        }
+
+        /* 页面容器：始终铺满屏宽（手机/浏览器设备模拟/桌面预览） */
+        .page {
+            max-width: 100%;
+            margin: 0 auto;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background: #f7f7f7;
+            box-shadow: none;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* 顶部导航栏 */
+        .nav-bar {
+            flex-shrink: 0;
+            height: 46px;
+            background: #2d7aff;
+            display: flex;
+            align-items: center;
+            padding: 0 10px;
+        }
+
+        .nav-bar .back-btn {
+            flex-shrink: 0;
+            width: 28px;
+            height: 28px;
+            border: none;
+            background: transparent;
+            color: #fff;
+            font-size: 26px;
+            line-height: 1;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .nav-bar .nav-title {
+            flex: 1;
+            text-align: center;
+            color: #fff;
+            font-size: 17px;
+            font-weight: 600;
+        }
+
+        .nav-bar .nav-holder {
+            width: 28px;
+            flex-shrink: 0;
+        }
+
+        /* 内容滚动区 */
+        .content {
+            flex: 1;
+            overflow-y: auto;
+            overflow-x: hidden;
+            -webkit-overflow-scrolling: touch;
+            padding: 12px 0 20px;
+        }
+
+        .section-card {
+            background: #fff;
+            border-radius: 10px;
+            margin: 0 12px 12px;
+            overflow: hidden;
+        }
+
+        .section-head {
+            display: flex;
+            align-items: center;
+            padding: 16px 14px 6px;
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .section-bar {
+            width: 4px;
+            height: 16px;
+            background: #2d7aff;
+            border-radius: 2px;
+            margin-right: 8px;
+        }
+
+        .section-title {
+            font-size: 16px;
+            font-weight: 700;
+            color: #222;
+            white-space: nowrap;
+        }
+
+        /* 折叠指示：右侧旋转箭头（收起朝右、展开朝下），与在途费用一致 */
+        .section-head .section-toggle {
+            margin-left: auto;
+            border: none;
+            background: transparent;
+            padding: 0;
+            font-size: 0;
+            cursor: pointer;
+            user-select: none;
+            display: inline-flex;
+            align-items: center;
+        }
+
+        .section-toggle::after {
+            content: '';
+            width: 8px;
+            height: 8px;
+            border-top: 1.6px solid #bbb;
+            border-right: 1.6px solid #bbb;
+            transform: rotate(45deg);
+            transition: transform .2s;
+        }
+
+        .section-toggle.open::after {
+            transform: rotate(135deg);
+        }
+
+        .collapse-body {
+            display: none;
+        }
+
+        .collapse-body.open {
+            display: block;
+        }
+
+        /* 表单行 */
+        .form-row {
+            display: flex;
+            align-items: center;
+            min-height: 50px;
+            padding: 12px 14px 12px 18px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .form-row:last-child {
+            border-bottom: none;
+        }
+
+        .form-row.area-row {
+            align-items: flex-start;
+            padding-top: 14px;
+        }
+
+        .form-label {
+            position: relative;
+            width: auto;
+            min-width: 84px;
+            flex-shrink: 0;
+            margin-right: 14px;
+            white-space: nowrap;
+            font-size: 15px;
+            color: #222;
+            line-height: 1.4;
+        }
+
+        .form-label .req {
+            position: absolute;
+            left: -10px;
+            top: 0;
+            color: #f5222d;
+        }
+
+        .form-body {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+        }
+
+        .form-value {
+            font-size: 15px;
+            color: #222;
+            text-align: right;
+            word-break: break-all;
+        }
+
+        .form-value.placeholder {
+            color: #bbb;
+        }
+
+        .form-arrow {
+            color: #ccc;
+            font-size: 16px;
+            margin-left: 6px;
+        }
+
+        .form-input {
+            flex: 1;
+            min-width: 0;
+            border: none;
+            outline: none;
+            background: transparent;
+            font-size: 15px;
+            color: #222;
+            text-align: right;
+            font-family: inherit;
+        }
+
+        .form-input::placeholder {
+            color: #bbb;
+            text-align: right;
+        }
+
+        .form-value .red {
+            color: #f5222d;
+        }
+
+        /* 备注文本域 */
+        .textarea-wrap {
+            flex: 1;
+            min-width: 0;
+            position: relative;
+        }
+
+        .form-textarea {
+            display: block;
+            width: 100%;
+            border: 1px solid #ebedf0;
+            border-radius: 4px;
+            padding: 8px 10px 22px;
+            font-size: 14px;
+            color: #222;
+            outline: none;
+            resize: none;
+            min-height: 72px;
+            font-family: inherit;
+        }
+
+        .form-textarea::placeholder {
+            color: #bbb;
+        }
+
+        .char-count {
+            position: absolute;
+            right: 10px;
+            bottom: 6px;
+            font-size: 12px;
+            color: #999;
+            background: #fff;
+            padding: 0 2px;
+        }
+
+        /* 提交按钮 */
+        .submit-btn {
+            display: block;
+            width: calc(100% - 24px);
+            height: 46px;
+            margin: 8px 12px 20px;
+            background: #2d7aff;
+            color: #fff;
+            font-size: 16px;
+            font-weight: 500;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(45, 122, 255, 0.25);
+        }
+
+        .submit-btn:active {
+            background: #1e6ef5;
+        }
+
+        /* 轻提示 */
+        .toast {
+            position: fixed;
+            left: 50%;
+            top: 45%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.75);
+            color: #fff;
+            font-size: 13px;
+            padding: 10px 18px;
+            border-radius: 6px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s;
+            z-index: 999;
+            max-width: 80vw;
+            text-align: center;
+        }
+
+        .toast.show {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+    <div class="page">
+        <!-- 顶部导航栏 -->
+        <div class="nav-bar">
+            <button class="back-btn" id="backBtn" type="button" title="返回">&lt;</button>
+            <div class="nav-title">分配</div>
+            <div class="nav-holder"></div>
+        </div>
+
+        <!-- 内容滚动区 -->
+        <div class="content">
+            <!-- 基本信息 -->
+            <div class="section-card">
+                <div class="section-head">
+                    <span class="section-bar"></span>
+                    <span class="section-title">基本信息</span>
+                    <button class="section-toggle" type="button">展开</button>
+                </div>
+                <div class="collapse-body open">
+                    <div class="form-row" data-date="1" data-month="1" data-picker="业务时间" data-field="bizMonth">
+                        <div class="form-label"><span class="req">*</span>业务时间</div>
+                        <div class="form-body">
+                            <span class="form-value placeholder">请选择业务时间</span>
+                            <span class="form-arrow">&gt;</span>
+                        </div>
+                    </div>
+                    <div class="form-row" data-drawer="settle" data-picker="结算方式" data-field="settle">
+                        <div class="form-label"><span class="req">*</span>结算方式</div>
+                        <div class="form-body">
+                            <span class="form-value placeholder">请选择结算方式</span>
+                            <span class="form-arrow">&gt;</span>
+                        </div>
+                    </div>
+                    <div class="form-row" data-drawer="transMode" data-picker="运输方式" data-field="transMode">
+                        <div class="form-label"><span class="req">*</span>运输方式</div>
+                        <div class="form-body">
+                            <span class="form-value placeholder">请选择运输方式</span>
+                            <span class="form-arrow">&gt;</span>
+                        </div>
+                    </div>
+                    <div class="form-row" data-picker="车队" data-field="fleet" data-picker-url="../picker/picker-fleet.html">
+                        <div class="form-label">车队</div>
+                        <div class="form-body">
+                            <span class="form-value placeholder">请选择车队</span>
+                            <span class="form-arrow">&gt;</span>
+                        </div>
+                    </div>
+                    <div class="form-row" data-picker="司机" data-field="driver" data-picker-url="../picker/picker-driver.html">
+                        <div class="form-label"><span class="req">*</span>司机</div>
+                        <div class="form-body">
+                            <span class="form-value placeholder">请选择司机</span>
+                            <span class="form-arrow">&gt;</span>
+                        </div>
+                    </div>
+                    <div class="form-row" data-picker="车辆" data-field="vehicle" data-picker-url="../picker/picker-vehicle.html">
+                        <div class="form-label"><span class="req">*</span>车辆</div>
+                        <div class="form-body">
+                            <span class="form-value placeholder">请选择车辆</span>
+                            <span class="form-arrow">&gt;</span>
+                        </div>
+                    </div>
+                    <div class="form-row" data-date="1" data-picker="装货时间" data-field="loadTime">
+                        <div class="form-label"><span class="req">*</span>装货时间</div>
+                        <div class="form-body">
+                            <span class="form-value placeholder">请选择装货时间</span>
+                            <span class="form-arrow">&gt;</span>
+                        </div>
+                    </div>
+                    <div class="form-row" data-date="1" data-picker="卸货时间" data-field="unloadTime">
+                        <div class="form-label"><span class="req">*</span>卸货时间</div>
+                        <div class="form-body">
+                            <span class="form-value placeholder">请选择卸货时间</span>
+                            <span class="form-arrow">&gt;</span>
+                        </div>
+                    </div>
+                    <div class="form-row" data-field="freight">
+                        <div class="form-label"><span class="req">*</span>运费</div>
+                        <div class="form-body">
+                            <input class="form-input" id="freight" type="text" data-number="1" placeholder="请输入运费">
+                        </div>
+                    </div>
+                    <div class="form-row" data-field="oilCard">
+                        <div class="form-label"><span class="req">*</span>油卡</div>
+                        <div class="form-body">
+                            <input class="form-input" id="oilCard" type="text" data-number="1" value="0" placeholder="请输入应付油卡金额">
+                        </div>
+                    </div>
+                    <div class="form-row" data-field="receipt">
+                        <div class="form-label"><span class="req">*</span>收款</div>
+                        <div class="form-body">
+                            <input class="form-input" id="receipt" type="text" data-number="1" placeholder="请输入收款">
+                        </div>
+                    </div>
+                    <div class="form-row area-row">
+                        <div class="form-label">备注</div>
+                        <div class="textarea-wrap">
+                            <textarea class="form-textarea" id="remark1" maxlength="140" placeholder="请输入备注"></textarea>
+                            <span class="char-count"><span id="remark1Count">0</span>/140</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 货物信息（标题为货物名称） -->
+            <div class="section-card">
+                <div class="section-head">
+                    <span class="section-bar"></span>
+                    <span class="section-title" id="goodsTitle">货物信息</span>
+                    <button class="section-toggle" type="button">展开</button>
+                </div>
+                <div class="collapse-body open">
+                    <div class="form-row" data-field="goodsUnit">
+                        <div class="form-label">货物单位</div>
+                        <div class="form-body">
+                            <span class="form-value placeholder">—</span>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-label">总量/剩余</div>
+                        <div class="form-body">
+                            <span class="form-value" id="totalRemain">—</span>
+                        </div>
+                    </div>
+                    <div class="form-row" data-field="orderQty">
+                        <div class="form-label"><span class="req">*</span>本单货物量</div>
+                        <div class="form-body">
+                            <input class="form-input" id="orderQty" type="text" data-number="1" value="0">
+                        </div>
+                    </div>
+                    <div class="form-row area-row">
+                        <div class="form-label">备注</div>
+                        <div class="textarea-wrap">
+                            <textarea class="form-textarea" id="remark2" maxlength="140" placeholder="请输入备注"></textarea>
+                            <span class="char-count"><span id="remark2Count">0</span>/140</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 提交 -->
+            <button class="submit-btn" id="submitBtn" type="button">提交</button>
+        </div>
+
+        <!-- 轻提示 -->
+        <div class="toast" id="toast"></div>
+    </div>
+
+    <script src="../../../js/drawer.js"></script>
+    <script src="../../../js/datepicker.js"></script>
+
+    <script>
+        // ==================== 原型说明 ====================
+        // 本页为移动端 H5 平台端「分配（派车）」原型（pages/platform/order/order-assign.html）
+        // 入口：订单列表点击「分配」→ 写入 sessionStorage['tms_order_assign'] 后跳本页
+        // 区块：基本信息（业务/结算/运输方式、车队/司机/车辆、装卸时间、运费/油卡/收款/备注）
+        //       + 货物信息（标题为货物名称，含单位/总量剩余/本单货物量/备注）+ 提交
+        // 交互：结算方式/运输方式/车队/司机/车辆 弹底部抽屉；业务时间(月)/装卸时间 弹日期滚轮；
+        //       运费/油卡/收款/本单货物量 仅数字；提交前校验必填
+        //       基本信息/货物信息两区块支持点击分区头部折叠/展开（箭头指示，与在途费用一致）
+
+        var ASSIGN_KEY = 'tms_order_assign';
+
+        function esc(s) {
+            return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        }
+
+        function loadOrder() {
+            try {
+                var raw = sessionStorage.getItem(ASSIGN_KEY);
+                return raw ? JSON.parse(raw) : null;
+            } catch (err) {
+                return null;
+            }
+        }
+
+        // ==================== DOM ====================
+        var $toast = document.getElementById('toast');
+
+        // ==================== 轻提示 ====================
+        var toastTimer = null;
+        function showToast(msg) {
+            $toast.textContent = msg;
+            $toast.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(function () {
+                $toast.classList.remove('show');
+            }, 2000);
+        }
+
+        // ==================== 回填工具 ====================
+        function setValue(field, value) {
+            var row = document.querySelector('[data-field="' + field + '"]');
+            if (!row) {
+                return;
+            }
+            var $val = row.querySelector('.form-value');
+            if ($val && value) {
+                $val.textContent = value;
+                $val.classList.remove('placeholder');
+            }
+        }
+
+        function setInput(id, value) {
+            var el = document.getElementById(id);
+            if (el && value) {
+                el.value = value;
+            }
+        }
+
+        // ==================== 选择器（抽屉 / 日期滚轮 / 跳转 picker 页） ====================
+        document.querySelector('.content').addEventListener('click', function (e) {
+            var row = e.target.closest('[data-drawer],[data-date],[data-picker-url]');
+            if (!row) {
+                return;
+            }
+            // 车队/司机/车辆：跳转独立 picker 页，先存快照再导航
+            var url = row.getAttribute('data-picker-url');
+            if (url) {
+                saveFormState();
+                window.location.href = url;
+                return;
+            }
+            var $val = row.querySelector('.form-value');
+            var cur = $val && !$val.classList.contains('placeholder') ? $val.textContent : null;
+
+            if (row.hasAttribute('data-date')) {
+                TmsDatepicker.open({
+                    title: '请选择' + row.getAttribute('data-picker'),
+                    value: cur,
+                    mode: row.getAttribute('data-month') === '1' ? 'month' : 'datetime',
+                    onConfirm: function (v) {
+                        if ($val) {
+                            $val.textContent = v;
+                            $val.classList.remove('placeholder');
+                        }
+                    }
+                });
+                return;
+            }
+            var drawer = row.getAttribute('data-drawer');
+            if (drawer) {
+                TmsDrawer.open(drawer, function (v) {
+                    if ($val) {
+                        $val.textContent = v;
+                        $val.classList.remove('placeholder');
+                    }
+                });
+            }
+        });
+
+        // ==================== 数字输入过滤 ====================
+        function sanitizeNumber(v) {
+            v = v.replace(/[^\d.]/g, '');
+            var dot = v.indexOf('.');
+            if (dot >= 0) {
+                v = v.slice(0, dot + 1) + v.slice(dot + 1).replace(/\./g, '');
+            }
+            return v;
+        }
+
+        document.querySelector('.content').addEventListener('input', function (e) {
+            var el = e.target;
+            if (!el || el.tagName !== 'INPUT' || !el.hasAttribute('data-number')) {
+                return;
+            }
+            var num = sanitizeNumber(el.value);
+            if (num !== el.value) {
+                el.value = num;
+            }
+        });
+
+        // ==================== 备注字数统计 ====================
+        function bindCount(inputId, countId) {
+            var $i = document.getElementById(inputId);
+            var $c = document.getElementById(countId);
+            $i.addEventListener('input', function () {
+                $c.textContent = this.value.length;
+            });
+        }
+        bindCount('remark1', 'remark1Count');
+        bindCount('remark2', 'remark2Count');
+
+        function syncCounts() {
+            var r1 = document.getElementById('remark1');
+            var r2 = document.getElementById('remark2');
+            if (r1) { document.getElementById('remark1Count').textContent = r1.value.length; }
+            if (r2) { document.getElementById('remark2Count').textContent = r2.value.length; }
+        }
+
+        // ==================== 表单快照（跨 picker 跳转保留已填数据） ====================
+        // file:// 下跳 picker 页是整页导航，history.back() 回来时页面重新加载，已填内容会丢失。
+        // 方案：跳转前按 DOM 顺序快照值节点，回来后先恢复再套用 picker 新选值。
+        var FORM_STATE_KEY = 'tms_form_state_assign';
+
+        function snapshotNodes() {
+            return document.querySelectorAll('.content input, .content textarea, .content .form-value');
+        }
+
+        function isSnap(n) {
+            // 总量/剩余为派生值（含红色样式），不参与快照
+            return n.id !== 'totalRemain';
+        }
+
+        function saveFormState() {
+            var nodes = snapshotNodes();
+            var arr = [];
+            for (var i = 0; i < nodes.length; i++) {
+                var n = nodes[i];
+                if (!isSnap(n)) { continue; }
+                if (n.classList.contains('form-value')) {
+                    arr.push(n.classList.contains('placeholder') ? '' : n.textContent);
+                } else {
+                    arr.push(n.value);
+                }
+            }
+            try { sessionStorage.setItem(FORM_STATE_KEY, JSON.stringify(arr)); } catch (err) { /* ignore */ }
+        }
+
+        function restoreFormState() {
+            var raw;
+            try { raw = sessionStorage.getItem(FORM_STATE_KEY); } catch (err) { return; }
+            if (!raw) { return; }
+            try { sessionStorage.removeItem(FORM_STATE_KEY); } catch (err) { /* ignore */ }
+            var arr;
+            try { arr = JSON.parse(raw); } catch (err) { return; }
+            var nodes = snapshotNodes();
+            var k = 0;
+            for (var i = 0; i < nodes.length && k < arr.length; i++) {
+                var n = nodes[i];
+                if (!isSnap(n)) { continue; }
+                if (n.classList.contains('form-value')) {
+                    if (arr[k]) {
+                        n.textContent = arr[k];
+                        n.classList.remove('placeholder');
+                    }
+                } else {
+                    n.value = arr[k];
+                }
+                k++;
+            }
+            syncCounts();
+        }
+
+        // ==================== picker 回传 ====================
+        function applyPickerResult(e) {
+            if (e && e.persisted) {
+                // 命中 bfcache：DOM 未丢，仅清理可能残留的快照
+                try { sessionStorage.removeItem(FORM_STATE_KEY); } catch (err) { /* ignore */ }
+                return;
+            }
+            restoreFormState();
+            var raw;
+            try { raw = sessionStorage.getItem('tms_picker_result'); } catch (err) { return; }
+            if (!raw) { return; }
+            try { sessionStorage.removeItem('tms_picker_result'); } catch (err) { /* ignore */ }
+            var r;
+            try { r = JSON.parse(raw); } catch (err) { return; }
+            if (r && r.field) {
+                setValue(r.field, r.value);
+            }
+        }
+        window.addEventListener('pageshow', applyPickerResult);
+
+        // ==================== 初始化：预填当前订单 ====================
+        var order = loadOrder();
+        // 剩余数量（本单货物量输入判定用）：无订单数据时为 null 不限制
+        var goodsRemain = null;
+        if (order) {
+            var d = order.detail || {};
+            if (order.loadTime) {
+                setValue('bizMonth', order.loadTime.slice(0, 7));
+                setValue('loadTime', order.loadTime);
+            }
+            if (order.unloadTime) {
+                setValue('unloadTime', order.unloadTime);
+            }
+            setValue('settle', '到付');
+            setValue('transMode', '长途');
+            setInput('freight', d.pricePay);
+            setInput('receipt', d.priceRecv);
+            // 货物区
+            document.getElementById('goodsTitle').textContent = d.goodsName || '货物信息';
+            setValue('goodsUnit', d.goodsUnit);
+            var qty = d.goodsQty || '0';
+            var remain = d.goodsRemain || qty;
+            goodsRemain = Number(remain) || 0;
+            document.getElementById('totalRemain').innerHTML = esc(qty) + '/<span class="red">' + esc(remain) + '</span>';
+        }
+
+        // ==================== 本单货物量输入判定 ====================
+        // 不能超过剩余数量：超出时轻提示并自动截断为剩余数量
+        document.getElementById('orderQty').addEventListener('input', function () {
+            if (goodsRemain === null || this.value === '') {
+                return;
+            }
+            if (Number(this.value) > goodsRemain) {
+                showToast('本单货物量不能超过剩余数量');
+                this.value = goodsRemain;
+            }
+        });
+
+        // ==================== 分区折叠/展开（点击头部，与在途费用一致） ====================
+        function syncToggleArrows() {
+            document.querySelectorAll('.section-toggle').forEach(function (btn) {
+                var card = btn.closest('.section-card');
+                var body = card ? card.querySelector('.collapse-body') : null;
+                btn.classList.toggle('open', !!(body && body.classList.contains('open')));
+            });
+        }
+
+        document.querySelector('.content').addEventListener('click', function (e) {
+            var head = e.target.closest('.section-head');
+            if (!head) {
+                return;
+            }
+            // 头部内除箭头外的操作元素不触发折叠（防误触）
+            var ctrl = e.target.closest('button, a, input, select, textarea');
+            if (ctrl && !ctrl.classList.contains('section-toggle')) {
+                return;
+            }
+            var btn = head.querySelector('.section-toggle');
+            var card = head.closest('.section-card');
+            var body = card ? card.querySelector('.collapse-body') : null;
+            if (!body) {
+                return;
+            }
+            var open = body.classList.toggle('open');
+            if (btn) {
+                btn.classList.toggle('open', open);
+            }
+        });
+
+        syncToggleArrows();
+
+        // ==================== 返回 ====================
+        document.getElementById('backBtn').addEventListener('click', function () {
+            history.back();
+        });
+
+        // ==================== 提交校验 ====================
+        function pickerFilled(field) {
+            var row = document.querySelector('[data-field="' + field + '"]');
+            if (!row) {
+                return false;
+            }
+            var v = row.querySelector('.form-value');
+            return v && !v.classList.contains('placeholder');
+        }
+
+        document.getElementById('submitBtn').addEventListener('click', function () {
+            var requiredPickers = ['bizMonth', 'settle', 'transMode', 'driver', 'vehicle', 'loadTime', 'unloadTime'];
+            var labelMap = { bizMonth: '业务时间', settle: '结算方式', transMode: '运输方式', driver: '司机', vehicle: '车辆', loadTime: '装货时间', unloadTime: '卸货时间' };
+            for (var i = 0; i < requiredPickers.length; i++) {
+                if (!pickerFilled(requiredPickers[i])) {
+                    showToast('请选择' + labelMap[requiredPickers[i]]);
+                    return;
+                }
+            }
+            if (!document.getElementById('freight').value.trim()) {
+                showToast('请输入运费');
+                return;
+            }
+            if (!document.getElementById('oilCard').value.trim()) {
+                showToast('请输入油卡金额');
+                return;
+            }
+            if (!document.getElementById('receipt').value.trim()) {
+                showToast('请输入收款');
+                return;
+            }
+            if (!document.getElementById('orderQty').value.trim()) {
+                showToast('请输入本单货物量');
+                return;
+            }
+            // 提交兜底校验：本单货物量不超过剩余数量
+            if (goodsRemain !== null && Number(document.getElementById('orderQty').value.trim()) > goodsRemain) {
+                showToast('本单货物量不能超过剩余数量');
+                return;
+            }
+            try {
+                sessionStorage.removeItem(ASSIGN_KEY);
+            } catch (err) { /* ignore */ }
+            showToast('（原型）分配成功');
+            setTimeout(function () {
+                history.back();
+            }, 800);
+        });
+    </script>
+</body>
+</html>

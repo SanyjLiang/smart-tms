@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="bn-art" viewBox="0 0 180 150" fill="none">
+                            <circle cx="127" cy="22" r="46" fill="#fff" opacity="0.08"/>
+                            <path d="M11 120h150" stroke="#fff" stroke-width="3" stroke-dasharray="2 9" stroke-linecap="round" opacity="0.7"/>
+                            <g transform="translate(57 30)" fill="#fff" opacity="0.95">
+                                <path d="M40 0l40 20v56L40 96 0 76V20L40 0zm0 7.6L16 22l24 14.4L64 22 40 7.6z" transform="scale(0.72)"/>
+                                <path d="M12 22l20 11v25l-20-11V22z" transform="scale(0.72)" opacity="0.9"/>
+                            </g>
+                        </svg>

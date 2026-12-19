@@ -1,0 +1,300 @@
+test: 测试占位
+
+notice:
+  tag: 通知公告
+  query-all:
+    summary: 获取通知公告列表
+    description: 按端类型查询当前登录身份可见的通知公告，端类型须与登录身份对应。
+  query-one:
+    summary: 获取通知公告详情
+    description: 根据登录身份和公告编号查询可见公告的详情。
+  error:
+    user-type: 仅平台员工和司机可查看通知公告
+    notice-push-type: 端类型须为 1（平台端）或 2（司机端）
+    notice-push-type-forbidden: 当前登录身份不能查询指定端的通知公告
+    notice-id: 公告编号必须大于 0
+    identity: 当前登录身份缺少查询通知公告所需的信息
+    not-found: 未找到通知公告
+    query-failed: 通知公告查询失败
+  field:
+    notice-push-type: 端类型，必填，1 平台端，2 司机端
+    notice-id: 通知公告编号，必填
+    notice-type-id: 公告类型编号
+    title: 标题
+    publish-time: 发布时间，带时区的 ISO 8601 字符串
+    author: 发布人
+    content-text: 纯文本正文内容
+    attachment: 附件信息
+    content-paragraphs: 按展示顺序排列的纯文本正文段落，供移动端详情页逐段渲染
+  example:
+    title: 春季运输安全检查通知
+    driver-title: 司机出车安全检查通知
+    author: 运营部
+    content-introduction: 请在发车前完成车辆安全检查。
+    content-first-item: 1. 检查轮胎、制动和灯光。
+
+profile:
+  tags:
+    t1: 我的
+  framework-note: 从系统配置读取当前配置内容。
+  user-agreement:
+    summary: 获取用户协议
+  privacy-policy:
+    summary: 获取隐私条款
+  add-feedback:
+    summary: 提交意见反馈
+    description: 提交意见反馈内容和可选图片列表，保存成功后返回反馈编号。
+    example: 建议优化车辆搜索体验
+  customer-service:
+    summary: 提交联系客服留言
+    description: 提交联系客服留言内容，保存成功后返回留言编号。
+    example: 请问如何修改运单铅封号？
+  field:
+    agreement-type: 协议类型
+    agreement-content: 用户协议正文
+    privacy-content: 隐私条款正文
+    telephone-numbers: 客服电话号码配置内容
+    feedback-content: 意见反馈内容，必填，最多 140 个字符
+    feedback-image-list: 反馈图片地址列表，最多 6 张
+    feedback-attachment: 反馈附件引用信息，最多 500 个字符
+    contact-content: 留言内容，必填，最多 500 个字符
+    feedback-id: 反馈编号
+
+home:
+  tag: 首页
+  carousel-list:
+    summary: 获取轮播图列表
+  field:
+    carousel-type: 轮播图投放类型，选填，1 平台端，2 司机端，默认 1
+    pic-id: 图片编号
+    title: 图片标题
+    image-url: 图片访问地址
+    sequence: 显示顺序
+    carousel-list: 轮播图列表
+  error:
+    carousel-type: 轮播图类型必须为 1（平台端）或 2（司机端）
+  example:
+    platform-1: 智能调度
+    platform-2: 在途可视
+    platform-3: 费用透明
+    driver-1: 运单在手
+    driver-2: 随手上报
+    driver-3: 平安同行
+
+waybill:
+  tag: 运单
+  detail:
+    summary: 获取运单详情
+  load-unload-record-list:
+    summary: 获取装卸货记录列表
+  load-unload-detail:
+    summary: 获取装卸货详情
+  cargo-write:
+    add: 新增装/卸货
+    modify: 修改装/卸货
+    seal: 修改铅封号
+    description: 校验运单归属和运输状态后，事务保存装卸凭证与运单信息，铅封号由运单主表更新。
+    operate-time: 装卸货操作时间，格式 YYYY-MM-DD HH:mm:ss
+    scene-attachment: 人车合影附件引用
+    pound-list-attachment: 磅单附件引用
+    pound-list-quantity: 磅单重量，最多三位小数的十进制字符串
+    adcode: 地区编码
+    lead-seal-number: 新铅封号，最长 1000 字符
+    example-location: 仓库 A
+  field:
+    waybill-id: 运单编号
+    waybill-number: 运单号
+    waybill-status: 运单状态
+    route-name: 运输路线名称
+    lead-seal-number: 铅封号
+    driver-name: 司机姓名
+    vehicle-number: 车牌号
+    voucher-id: 装卸货凭证编号
+    load-unload-type: 装卸货类型，1为装货，2为卸货
+    location: 装卸货地点
+    longitude: 经度
+    latitude: 纬度
+    attachment: 装卸货附件引用
+    pound-weight: 磅单重量
+    operate-time: 装卸货操作时间
+    record-list: 装卸货记录列表
+    previous-lead-seal-number: 原铅封号，用于乐观锁校验
+    update-time: 更新时间
+
+namelist:
+  query-oil-card-names:
+    summary: 获取司机油卡名称列表
+  query-driver-bank-names:
+    summary: 获取司机银行卡名称列表
+  query-employee-names:
+    summary: 获取人员名称列表
+  field:
+    use_driver_id: 持卡司机ID
+    driver_id: 司机ID
+    department_id: 部门ID
+    enterprise_id: 所属企业ID
+    keyword: 搜索关键字
+    type: 油卡类型
+    disabled_flag: 禁用状态
+    deleted_flag: 删除状态
+    leave_flag: 离职状态
+    oil_card_id: 油卡ID
+    oil_card_no: 油卡号
+    brand: 油卡品牌
+    balance: 油卡余额
+    bank_id: 银行卡ID
+    bank_name: 银行名称
+    bank_branch_name: 支行名称
+    account_name: 开户名
+    bank_account: 银行账号
+    default_flag: 是否默认卡
+    employee_id: 员工ID
+    actual_name: 员工姓名
+    department_name: 部门名称
+
+file:
+  tag: 文件处理
+  upload:
+    summary: 上传文件
+    description: 使用 multipart/form-data 提交文件与目录类型 folderType，上传至 FastDFS 并返回文件元数据。
+  query-url:
+    summary: 获取文件 URL
+    description: 传入文件键 fileKey，获取 FastDFS Nginx 访问地址。
+  download:
+    summary: 下载文件
+    description: 传入文件键 fileKey，从 FastDFS 下载文件二进制内容，文件名由 Content-Disposition 响应头提供。
+    response: 文件二进制内容
+  field:
+    file: 文件本体，必填，最多 20 MB。支持 jpg、jpeg、png、pdf、doc、docx、xls、xlsx
+    business-type: 关联的业务类型，必填，例如 VEHICLE
+    business-id: 关联的业务主键，必填，示例为 2001
+    file-usage: 文件用途，必填，例如 VEHICLE_PHOTO
+    file-type: 文件类型（小写扩展名）
+    folder-type: 文件夹类型，必填，1 图片，2 附件/文件
+    visibility: 可见性，选填。1 公开，2 登录可见，3 私有，默认 3
+    file-id: 文件编号
+    file-id-param: 文件编号，必填，无默认值，联调样例为 1001
+    file-key: 文件引用键，可直接用作车辆和挂车附件的 fileKey
+    file-name: 文件名称
+    file-size: 文件大小，单位字节
+    url: 相对于服务根地址的下载路径
+    expire-time: URL 过期时间，联调固定返回 0，表示没有单独的 URL 有效期
+  error:
+    missing-file: 请上传非空文件
+    extension: 文件类型不支持，请检查文件扩展名
+    fields: 请检查业务类型、业务编号、文件用途、文件分类及可选字段
+    multipart: 上传表单格式错误或文件超出大小限制
+    file-id: 文件 ID 必须为正整数
+    file-key: 文件键无效
+    sample-not-found: 当前联调接口只提供编号 1001 的样例文件
+
+selection:
+  tag: 数据选择
+  dict: 获取字典名称列表
+  area: 获取指定地区子级地区名称列表
+  shipper: 获取货主名称列表
+  driver: 获取司机名称列表
+  vehicle: 获取车辆名称列表
+  bracket: 获取挂车名称列表
+  fleet: 获取车队名称列表
+  category: 获取在途费用类目列表
+  page-index: 页码，从 1 开始，默认 1
+  page-size: 每页条数，默认 10
+  example:
+    vehicle-number: 豫A12345
+    bracket-no: 豫A1234挂
+    bracket-type: 重型集装箱半挂车
+    fleet-name: 示例一号车队
+    captain-name: 示例车队长
+    category-name: 高速费
+  error:
+    query-parameter: 查询参数不存在、重复或无效
+    pagination: 页码和每页条数必须为有效的正整数，每个参数只能传一次
+    driver-id: 司机 ID 须为有效的正整数，留空表示不限司机
+    dict-key-code: 字典类型编码不能为空
+    area-parent-code: 地区编码必须为非负整数
+    query-encoding: 查询参数编码格式错误
+    enterprise-required: 登录凭证缺少有效的所属企业信息
+    service-unavailable: 查询服务暂不可用，请稍后重试
+vehicle:
+  field:
+    driverId: 司机 ID，默认为空字符串，表示不限司机
+    driverName: 司机姓名，支持模糊查询，留空表示不限司机
+    vehicleId: 车辆 ID
+    vehicleNumber: 车牌号，作为查询条件时默认为空字符串
+fleet:
+  field:
+    fleetId: 车队 ID
+    fleetName: 车队名称
+    captainName: 车队长名称
+    keyword: 车队名称或车队长，默认为空字符串
+bracket:
+  field:
+    bracketId: 挂车 ID
+    bracketNo: 挂车车牌号，作为查询条件时默认为空字符串
+    vehicleId: 车辆 ID，用于编辑车辆时保留其当前已绑定的挂车
+    type: 挂车型号
+car-cost-category:
+  invalid-filters: 费用类型和支付方式必须为有效整数
+  field:
+    keywords: 费用类目名称模糊查询关键字
+    costType: 费用类型，10 现金，20 油费，30 ETC，40 尿素
+    categoryId: 费用类目 ID
+    categoryName: 费用类目名称
+    payMode: 支付方式，1 现金，2 油卡，3 ETC 卡
+    sort: 排序号
+dict:
+  field:
+    keyCode: 字典类型编码，必填，例如 vehicleType、vehicleEnergyType
+    keyword: 字典项名称模糊查询关键字
+    dictValueId: 字典项唯一标识
+    valueCode: 字典项编码
+    valueName: 字典项名称
+    sort: 排序号
+  example:
+    heavy-tractor: 重型牵引车
+    heavy-semi-tractor: 重型半挂牵引车
+    gasoline: 汽油
+    electric: 电
+area:
+  field:
+    parentCode: 地区编码，传 0 获取所有顶级地区，默认 0
+    areaNameQuery: 地区名称模糊查询关键词，选填；命中非顶级地区时按层级返回
+    areaCode: 地区编码
+    parentCodeItem: 父级地区编码，顶级地区为 0
+    areaName: 地区名称
+    childCount: 该地区全部直属子级个数（模糊查询时仍表示完整直属子级数，可能大于 children 长度）
+    children: 子级地区列表；普通按编码查询时为空数组，模糊查询命中非顶级地区时仅返回命中路径
+  example:
+    beijing: 北京市
+    tianjin: 天津市
+    hebei: 河北省
+    dongcheng: 东城区
+    xicheng: 西城区
+    heping: 和平区
+    shijiazhuang: 石家庄市
+    changan: 长安区
+    fuzzy-keyword: 东城
+shipper:
+  field:
+    keyword: 货主名称关键词，选填，默认为空字符串
+    shipperId: 货主 ID
+    consignor: 货主名称
+    shortName: 货主简称
+  example:
+    east-name: 华东示例物流有限公司
+    east-short: 华东物流
+    south-name: 华南示例物流有限公司
+    south-short: 华南物流
+    trade-name: 示例商贸有限公司
+    trade-short: 示例商贸
+driver:
+  field:
+    keyword: 司机姓名或手机号关键词，选填，默认为空字符串
+    driverId: 司机 ID
+    driverName: 司机姓名
+    telephone: 司机手机号
+  example:
+    driver-a: 示例司机甲
+    driver-b: 示例司机乙
+    driver-c: 示例司机丙

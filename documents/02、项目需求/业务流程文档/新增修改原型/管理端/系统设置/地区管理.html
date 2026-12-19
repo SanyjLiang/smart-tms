@@ -1,0 +1,1746 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>零壹TMS · 地区管理</title>
+    <link rel="stylesheet" href="css/common.css">
+    <style>
+        .content-area {
+            flex: 1;
+            padding: 16px;
+            overflow: hidden;
+            display: flex;
+        }
+
+        /* ========== 地区管理双栏布局 ========== */
+        .area-layout {
+            flex: 1;
+            display: flex;
+            gap: 12px;
+            min-height: 0;
+        }
+
+        .area-panel {
+            background: #fff;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        .area-panel-tree {
+            width: 340px;
+            flex-shrink: 0;
+        }
+
+        .area-panel-list {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .panel-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 16px;
+            border-bottom: 1px solid #e8eaec;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .panel-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: #1f2329;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            min-width: 0;
+        }
+
+        .panel-title .title-text {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .panel-title .count-badge {
+            font-size: 11px;
+            color: #1a68e8;
+            background: #e8f3ff;
+            padding: 1px 8px;
+            border-radius: 10px;
+            font-weight: 500;
+            flex-shrink: 0;
+        }
+
+        .panel-search {
+            padding: 12px 16px 8px;
+            border-bottom: 1px solid #f2f3f5;
+            flex-shrink: 0;
+        }
+
+        .panel-search input {
+            width: 100%;
+            padding: 7px 12px;
+            border: 1px solid #d9d9d9;
+            border-radius: 4px;
+            font-size: 13px;
+            outline: none;
+            color: #1f2329;
+            transition: border-color 0.15s;
+        }
+
+        .panel-search input:focus {
+            border-color: #1a68e8;
+        }
+
+        .panel-search input::placeholder {
+            color: #c9cdd4;
+        }
+
+        .panel-body {
+            flex: 1;
+            overflow-y: auto;
+            padding: 8px 0;
+            min-height: 0;
+        }
+
+        /* ===== 通用分页条 ===== */
+        .panel-pagination {
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 12px;
+            border-top: 1px solid #e8eaec;
+            background: #fafbfc;
+            font-size: 12px;
+            color: #4e5969;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .panel-pagination .page-info {
+            white-space: nowrap;
+            color: #86909c;
+        }
+
+        .panel-pagination .page-controls {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .page-nav-btn {
+            min-width: 24px;
+            height: 24px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid #d9d9d9;
+            border-radius: 3px;
+            background: #fff;
+            cursor: pointer;
+            font-size: 12px;
+            color: #4e5969;
+            padding: 0 6px;
+            transition: all 0.15s;
+            user-select: none;
+        }
+
+        .page-nav-btn:hover:not(:disabled):not(.disabled) {
+            border-color: #1a68e8;
+            color: #1a68e8;
+        }
+
+        .page-nav-btn:disabled,
+        .page-nav-btn.disabled {
+            color: #c9cdd4;
+            background: #f7f8fa;
+            cursor: not-allowed;
+        }
+
+        .page-nav-btn.active {
+            background: #1a68e8;
+            border-color: #1a68e8;
+            color: #fff;
+        }
+
+        .page-size-select {
+            height: 24px;
+            padding: 0 4px;
+            border: 1px solid #d9d9d9;
+            border-radius: 3px;
+            background: #fff;
+            font-size: 12px;
+            color: #4e5969;
+            cursor: pointer;
+            outline: none;
+        }
+
+        .page-size-select:focus {
+            border-color: #1a68e8;
+        }
+
+        /* ========== 左侧树形导航 ========== */
+        .tree-node {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 7px 12px;
+            cursor: pointer;
+            transition: background 0.12s;
+            border-left: 3px solid transparent;
+            user-select: none;
+            font-size: 13px;
+            color: #1f2329;
+        }
+
+        .tree-node:hover {
+            background: #f7f9fc;
+        }
+
+        .tree-node.active {
+            background: #e8f3ff;
+            border-left-color: #1a68e8;
+            color: #1a68e8;
+            font-weight: 500;
+        }
+
+        .tree-node .node-toggle {
+            width: 16px;
+            height: 16px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            color: #86909c;
+            flex-shrink: 0;
+            transition: transform 0.15s;
+        }
+
+        .tree-node .node-toggle.expanded {
+            transform: rotate(90deg);
+        }
+
+        .tree-node .node-toggle.hidden {
+            visibility: hidden;
+        }
+
+        .tree-node .node-icon {
+            font-size: 13px;
+            flex-shrink: 0;
+        }
+
+        .tree-node .node-label {
+            flex: 1;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .tree-node .node-count {
+            font-size: 11px;
+            color: #86909c;
+            background: #f2f3f5;
+            padding: 1px 6px;
+            border-radius: 10px;
+            font-weight: 500;
+            flex-shrink: 0;
+        }
+
+        .tree-node.active .node-count {
+            background: #d6e7ff;
+            color: #1a68e8;
+        }
+
+        /* 末级节点标签 */
+        .tree-node .node-leaf-tag {
+            font-size: 10px;
+            color: #86909c;
+            background: #f2f3f5;
+            padding: 1px 5px;
+            border-radius: 3px;
+            font-weight: 500;
+            flex-shrink: 0;
+        }
+
+        .tree-node.active .node-leaf-tag {
+            background: #d6e7ff;
+            color: #1a68e8;
+        }
+
+        .tree-empty {
+            padding: 40px 20px;
+            text-align: center;
+            color: #86909c;
+            font-size: 13px;
+        }
+
+        /* ========== 右侧表格 ========== */
+        .data-table-wrapper {
+            overflow-x: auto;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        .data-table thead th {
+            background: #f7f8fa;
+            color: #4e5969;
+            font-weight: 500;
+            text-align: left;
+            padding: 10px 14px;
+            border-bottom: 1px solid #e8eaec;
+            white-space: nowrap;
+            position: sticky;
+            top: 0;
+            z-index: 1;
+        }
+
+        .data-table tbody td {
+            padding: 12px 14px;
+            border-bottom: 1px solid #f0f2f5;
+            color: #1f2329;
+            vertical-align: middle;
+        }
+
+        .data-table tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        .data-table tbody tr:hover {
+            background: #f7f9fc;
+        }
+
+        .cell-code {
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+            font-size: 12.5px;
+            color: #4e5969;
+            background: #f7f8fa;
+            padding: 2px 8px;
+            border-radius: 3px;
+            display: inline-block;
+            max-width: 200px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            vertical-align: middle;
+        }
+
+        .cell-name {
+            font-weight: 500;
+            color: #1f2329;
+        }
+
+        .cell-fullname {
+            color: #4e5969;
+            font-size: 12.5px;
+        }
+
+        /* ⭐ 层级徽章：新增 depth-4 */
+        .depth-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            font-size: 11.5px;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-weight: 500;
+            white-space: nowrap;
+        }
+
+        .depth-1 {
+            background: #e8f3ff;
+            color: #1a68e8;
+        }
+
+        .depth-2 {
+            background: #e8ffea;
+            color: #00b42a;
+        }
+
+        .depth-3 {
+            background: #fff7e8;
+            color: #ff7d00;
+        }
+
+        .depth-4 {
+            background: #f5e8ff;
+            color: #8e44d0;
+        }
+
+        .action-buttons {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            white-space: nowrap;
+        }
+
+        .action-btn {
+            background: transparent;
+            border: none;
+            font-size: 13px;
+            color: #1a68e8;
+            cursor: pointer;
+            padding: 0;
+            transition: color 0.15s;
+        }
+
+        .action-btn:hover:not(:disabled) {
+            color: #1557c0;
+        }
+
+        .action-btn.danger {
+            color: #f53f3f;
+        }
+
+        .action-btn.danger:hover:not(:disabled) {
+            color: #cb2634;
+        }
+
+        .action-btn:disabled,
+        .action-btn.disabled {
+            color: #c9cdd4;
+            cursor: not-allowed;
+            pointer-events: none;
+        }
+
+        /* 空状态 */
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 60px 20px;
+            color: #86909c;
+            text-align: center;
+        }
+
+        .empty-state .empty-icon {
+            font-size: 42px;
+            margin-bottom: 12px;
+            opacity: 0.4;
+        }
+
+        .empty-state .empty-text {
+            font-size: 13px;
+            margin-bottom: 4px;
+        }
+
+        .empty-state .empty-hint {
+            font-size: 12px;
+            color: #c9cdd4;
+        }
+
+        .btn-primary-sm {
+            background: #1a68e8;
+            color: #fff;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 4px;
+            font-size: 12.5px;
+            font-weight: 500;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            transition: background 0.15s;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .btn-primary-sm:hover:not(:disabled) {
+            background: #1557c0;
+        }
+
+        .btn-primary-sm:disabled {
+            background: #c9cdd4;
+            cursor: not-allowed;
+        }
+
+        /* ========== 弹窗 ========== */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.45);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            padding: 24px;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.2s ease, visibility 0.2s;
+        }
+
+        .modal-overlay.show {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal-card {
+            width: 100%;
+            max-width: 560px;
+            background: #ffffff;
+            border-radius: 8px;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.15);
+            max-height: 90vh;
+            overflow-y: auto;
+            transform: scale(0.96) translateY(10px);
+            transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .modal-overlay.show .modal-card {
+            transform: scale(1) translateY(0);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 24px;
+            border-bottom: 1px solid #e8eaec;
+        }
+
+        .modal-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #1f2329;
+        }
+
+        .modal-close {
+            width: 28px;
+            height: 28px;
+            background: transparent;
+            border: none;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #86909c;
+            font-size: 18px;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .modal-close:hover {
+            background: #f2f3f5;
+            color: #4e5969;
+        }
+
+        .modal-body {
+            padding: 24px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 18px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .form-label {
+            font-size: 13px;
+            font-weight: 500;
+            color: #1f2329;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .required-star {
+            color: #f53f3f;
+            font-size: 14px;
+            line-height: 1;
+        }
+
+        .form-input, .form-textarea {
+            padding: 8px 12px;
+            border: 1px solid #d9d9d9;
+            border-radius: 4px;
+            font-size: 13px;
+            background: #ffffff;
+            color: #1f2329;
+            outline: none;
+            width: 100%;
+            transition: border-color 0.15s, box-shadow 0.15s;
+        }
+
+        .form-input:focus, .form-textarea:focus {
+            border-color: #1a68e8;
+            box-shadow: 0 0 0 2px rgba(26, 104, 232, 0.1);
+        }
+
+        .form-input::placeholder, .form-textarea::placeholder {
+            color: #c9cdd4;
+        }
+
+        .form-input.error, .form-textarea.error {
+            border-color: #f53f3f;
+            box-shadow: 0 0 0 2px rgba(245, 63, 63, 0.1);
+        }
+
+        .form-input[readonly] {
+            background: #f7f8fa;
+            color: #86909c;
+            cursor: not-allowed;
+        }
+
+        .field-hint {
+            font-size: 12px;
+            color: #86909c;
+            margin-top: 2px;
+        }
+
+        /* 上级地区只读展示 */
+        .parent-display {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 12px;
+            background: #f7f8fa;
+            border: 1px solid #e8eaec;
+            border-radius: 4px;
+            font-size: 13px;
+            color: #1f2329;
+            min-height: 36px;
+        }
+
+        .parent-display .parent-icon {
+            font-size: 14px;
+            flex-shrink: 0;
+        }
+
+        .parent-display .parent-name {
+            font-weight: 500;
+            color: #1f2329;
+        }
+
+        .parent-display .parent-code {
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+            font-size: 11.5px;
+            color: #86909c;
+            background: #ffffff;
+            padding: 1px 6px;
+            border-radius: 3px;
+            border: 1px solid #e8eaec;
+        }
+
+        .parent-display .parent-tag {
+            font-size: 11px;
+            padding: 1px 6px;
+            border-radius: 3px;
+            font-weight: 500;
+            margin-left: auto;
+            flex-shrink: 0;
+        }
+
+        .parent-display .parent-tag.depth-1 {
+            background: #e8f3ff;
+            color: #1a68e8;
+        }
+
+        .parent-display .parent-tag.depth-2 {
+            background: #e8ffea;
+            color: #00b42a;
+        }
+
+        .parent-display .parent-tag.depth-3 {
+            background: #fff7e8;
+            color: #ff7d00;
+        }
+
+        .parent-display .parent-tag.depth-4 {
+            background: #f5e8ff;
+            color: #8e44d0;
+        }
+
+        .parent-display .parent-tag.root {
+            background: #f2f3f5;
+            color: #4e5969;
+        }
+
+        /* 层级展示 */
+        .depth-display {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 12px;
+            background: #f7f8fa;
+            border: 1px solid #e8eaec;
+            border-radius: 4px;
+            font-size: 13px;
+            color: #4e5969;
+            min-height: 36px;
+        }
+
+        .depth-display .depth-tag {
+            font-size: 11.5px;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-weight: 500;
+        }
+
+        .modal-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            padding: 14px 24px;
+            border-top: 1px solid #e8eaec;
+            background: #fafbfc;
+            border-radius: 0 0 8px 8px;
+        }
+
+        .btn-outline {
+            background: #ffffff;
+            border: 1px solid #d9d9d9;
+            color: #4e5969;
+            padding: 7px 18px;
+            border-radius: 4px;
+            font-weight: 500;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .btn-outline:hover {
+            border-color: #1a68e8;
+            color: #1a68e8;
+        }
+
+        .btn-solid {
+            background: #1a68e8;
+            border: none;
+            color: white;
+            padding: 7px 22px;
+            border-radius: 4px;
+            font-weight: 500;
+            font-size: 13px;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+
+        .btn-solid:hover {
+            background: #1557c0;
+        }
+
+        /* 删除确认 */
+        .confirm-modal {
+            width: 100%;
+            max-width: 420px;
+            background: #ffffff;
+            border-radius: 8px;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.15);
+            transform: scale(0.96) translateY(10px);
+            transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+            overflow: hidden;
+        }
+
+        .modal-overlay.show .confirm-modal {
+            transform: scale(1) translateY(0);
+        }
+
+        .confirm-body {
+            padding: 28px 28px 20px;
+            display: flex;
+            gap: 16px;
+            align-items: flex-start;
+        }
+
+        .confirm-icon {
+            width: 44px;
+            height: 44px;
+            flex-shrink: 0;
+            border-radius: 50%;
+            background: #fff1f0;
+            color: #f53f3f;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+        }
+
+        .confirm-content {
+            flex: 1;
+            padding-top: 2px;
+        }
+
+        .confirm-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #1f2329;
+            margin-bottom: 8px;
+        }
+
+        .confirm-message {
+            font-size: 13px;
+            color: #4e5969;
+            line-height: 1.6;
+            word-break: break-all;
+        }
+
+        .confirm-message strong {
+            color: #1f2329;
+            font-weight: 600;
+        }
+
+        .confirm-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            padding: 12px 28px 20px;
+        }
+
+        .btn-danger {
+            background: #f53f3f;
+            border: none;
+            color: white;
+            padding: 7px 22px;
+            border-radius: 4px;
+            font-weight: 500;
+            font-size: 13px;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+
+        .btn-danger:hover {
+            background: #cb2634;
+        }
+
+        @media (max-width: 900px) {
+            .area-layout { flex-direction: column; }
+            .area-panel-tree { width: 100%; max-height: 400px; }
+        }
+    </style>
+</head>
+<body>
+    <!-- ========== 侧边栏 ========== -->
+    <aside class="sidebar"></aside>
+
+    <!-- ========== 主内容 ========== -->
+    <div class="main-wrapper">
+        <header class="top-header"></header>
+
+        <div class="content-area">
+            <div class="area-layout">
+                <!-- ===== 左侧：地区树 ===== -->
+                <div class="area-panel area-panel-tree">
+                    <div class="panel-header">
+                        <div class="panel-title">
+                            🌲 <span class="title-text">地区树</span>
+                        </div>
+                        <div style="display: flex; gap: 6px;">
+                            <button class="btn-primary-sm" id="btnAddTopArea" title="新增顶级地区">+ 新增</button>
+                            <button class="btn-primary-sm" id="btnExpandAll" title="展开/收起全部" style="background: #f2f3f5; color: #4e5969;">⤢</button>
+                        </div>
+                    </div>
+                    <div class="panel-search">
+                        <input type="text" id="treeSearchInput" placeholder="搜索地区名称">
+                    </div>
+                    <div class="panel-body" id="treeBody"></div>
+                </div>
+
+                <!-- ===== 右侧：子级地区列表 ===== -->
+                <div class="area-panel area-panel-list">
+                    <div class="panel-header">
+                        <div class="panel-title">
+                            📋 <span class="title-text" id="currentAreaLabel">子级地区</span>
+                            <span class="count-badge" id="areaCount">0</span>
+                        </div>
+                        <button class="btn-primary-sm" id="btnAddArea" disabled>+ 新增下级</button>
+                    </div>
+
+                    <div class="panel-body" id="areaListBody">
+                        <div class="empty-state">
+                            <div class="empty-icon">🌍</div>
+                            <div class="empty-text">请从左侧选择一个地区</div>
+                            <div class="empty-hint">选择后可查看和管理其下级地区</div>
+                        </div>
+                    </div>
+
+                    <!-- 右侧分页条 -->
+                    <div class="panel-pagination" id="areaPagination" style="display: none;">
+                        <span class="page-info" id="areaPageInfo">0 条</span>
+                        <div class="page-controls">
+                            <button class="page-nav-btn" id="areaPrevBtn" title="上一页">‹</button>
+                            <span id="areaPageNumbers" style="display:flex; gap:4px;"></span>
+                            <button class="page-nav-btn" id="areaNextBtn" title="下一页">›</button>
+                            <select class="page-size-select" id="areaPageSize">
+                                <option value="5">5/页</option>
+                                <option value="10" selected>10/页</option>
+                                <option value="20">20/页</option>
+                                <option value="50">50/页</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== 地区弹窗 ========== -->
+    <div class="modal-overlay" id="areaModal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <div class="modal-title" id="areaModalTitle">新增地区</div>
+                <button class="modal-close" id="btnAreaCloseModal">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <div class="form-label">上级地区</div>
+                        <div class="parent-display" id="parentDisplay"></div>
+                    </div>
+
+                    <div class="form-group">
+                        <div class="form-label">地区层级</div>
+                        <div class="depth-display" id="depthDisplay">
+                            <span class="depth-tag depth-1" id="depthTag">1 · 省级</span>
+                            <span style="color:#86909c; font-size:12px;">（根据上级地区自动推算）</span>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <div class="form-label"><span class="required-star">*</span> 地区编码</div>
+                        <input class="form-input" id="areaFieldCode" type="number" placeholder="请输入地区编码（数字）" maxlength="10">
+                        <div class="field-hint" id="codeHint">地区编码为唯一标识，如：110000</div>
+                    </div>
+
+                    <div class="form-group">
+                        <div class="form-label"><span class="required-star">*</span> 地区名称</div>
+                        <input class="form-input" id="areaFieldName" type="text" placeholder="请输入地区名称（如：北京市）" maxlength="20">
+                    </div>
+
+                    <div class="form-group">
+                        <div class="form-label"><span class="required-star">*</span> 地区全称</div>
+                        <input class="form-input" id="areaFieldFullName" type="text" placeholder="请输入地区全称（如：北京市）" maxlength="50">
+                        <div class="field-hint">建议填写完整行政名称，便于业务展示</div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-outline" id="btnAreaCancel">取消</button>
+                <button class="btn-solid" id="btnAreaSave">确认保存</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== 删除确认弹窗 ========== -->
+    <div class="modal-overlay" id="deleteConfirmModal">
+        <div class="confirm-modal">
+            <div class="confirm-body">
+                <div class="confirm-icon">!</div>
+                <div class="confirm-content">
+                    <div class="confirm-title">确认删除</div>
+                    <div class="confirm-message" id="deleteConfirmMessage">确定要删除吗？</div>
+                </div>
+            </div>
+            <div class="confirm-actions">
+                <button class="btn-outline" id="btnDeleteCancel">取消</button>
+                <button class="btn-danger" id="btnDeleteConfirm">确认删除</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script src="../js/common.js"></script>
+    <script>
+        // ========== 数据（对应 t_area 表，支持 4 级） ==========
+        let areaData = [
+            // ===== 省级 (depth=1) =====
+            { areaCode: 110000, parentCode: 0,      areaName: '北京市',   fullName: '北京市',           depth: 1 },
+            { areaCode: 120000, parentCode: 0,      areaName: '天津市',   fullName: '天津市',           depth: 1 },
+            { areaCode: 130000, parentCode: 0,      areaName: '河北省',   fullName: '河北省',           depth: 1 },
+            { areaCode: 140000, parentCode: 0,      areaName: '山西省',   fullName: '山西省',           depth: 1 },
+            { areaCode: 310000, parentCode: 0,      areaName: '上海市',   fullName: '上海市',           depth: 1 },
+            { areaCode: 320000, parentCode: 0,      areaName: '江苏省',   fullName: '江苏省',           depth: 1 },
+            { areaCode: 330000, parentCode: 0,      areaName: '浙江省',   fullName: '浙江省',           depth: 1 },
+            { areaCode: 410000, parentCode: 0,      areaName: '河南省',   fullName: '河南省',           depth: 1 },
+            { areaCode: 440000, parentCode: 0,      areaName: '广东省',   fullName: '广东省',           depth: 1 },
+            { areaCode: 510000, parentCode: 0,      areaName: '四川省',   fullName: '四川省',           depth: 1 },
+
+            // ===== 北京市 (depth=2) =====
+            { areaCode: 110100, parentCode: 110000, areaName: '北京市',   fullName: '北京市',           depth: 2 },
+            // 北京市 - 区级 (depth=3)
+            { areaCode: 110101, parentCode: 110100, areaName: '东城区',   fullName: '北京市东城区',      depth: 3 },
+            { areaCode: 110102, parentCode: 110100, areaName: '西城区',   fullName: '北京市西城区',      depth: 3 },
+            { areaCode: 110105, parentCode: 110100, areaName: '朝阳区',   fullName: '北京市朝阳区',      depth: 3 },
+            { areaCode: 110106, parentCode: 110100, areaName: '丰台区',   fullName: '北京市丰台区',      depth: 3 },
+            { areaCode: 110108, parentCode: 110100, areaName: '海淀区',   fullName: '北京市海淀区',      depth: 3 },
+            // 北京市 - 街道级 (depth=4) ⭐
+            { areaCode: 110101001, parentCode: 110101, areaName: '东华门街道', fullName: '北京市东城区东华门街道', depth: 4 },
+            { areaCode: 110101002, parentCode: 110101, areaName: '景山街道',   fullName: '北京市东城区景山街道',   depth: 4 },
+            { areaCode: 110101003, parentCode: 110101, areaName: '交道口街道', fullName: '北京市东城区交道口街道', depth: 4 },
+            { areaCode: 110108001, parentCode: 110108, areaName: '万寿路街道', fullName: '北京市海淀区万寿路街道', depth: 4 },
+            { areaCode: 110108002, parentCode: 110108, areaName: '羊坊店街道', fullName: '北京市海淀区羊坊店街道', depth: 4 },
+            { areaCode: 110108003, parentCode: 110108, areaName: '甘家口街道', fullName: '北京市海淀区甘家口街道', depth: 4 },
+
+            // ===== 河北省 (depth=2) =====
+            { areaCode: 130100, parentCode: 130000, areaName: '石家庄市', fullName: '河北省石家庄市',    depth: 2 },
+            { areaCode: 130200, parentCode: 130000, areaName: '唐山市',   fullName: '河北省唐山市',      depth: 2 },
+            { areaCode: 130600, parentCode: 130000, areaName: '保定市',   fullName: '河北省保定市',      depth: 2 },
+            // 石家庄市 - 区级 (depth=3)
+            { areaCode: 130102, parentCode: 130100, areaName: '长安区',   fullName: '河北省石家庄市长安区', depth: 3 },
+            { areaCode: 130104, parentCode: 130100, areaName: '桥西区',   fullName: '河北省石家庄市桥西区', depth: 3 },
+            { areaCode: 130105, parentCode: 130100, areaName: '新华区',   fullName: '河北省石家庄市新华区', depth: 3 },
+            // 石家庄市 - 街道级 (depth=4) ⭐
+            { areaCode: 130102001, parentCode: 130102, areaName: '建北街道', fullName: '河北省石家庄市长安区建北街道', depth: 4 },
+            { areaCode: 130102002, parentCode: 130102, areaName: '青园街道', fullName: '河北省石家庄市长安区青园街道', depth: 4 },
+            { areaCode: 130104001, parentCode: 130104, areaName: '东里街道', fullName: '河北省石家庄市桥西区东里街道', depth: 4 },
+            { areaCode: 130104002, parentCode: 130104, areaName: '中山街道', fullName: '河北省石家庄市桥西区中山街道', depth: 4 },
+
+            // ===== 江苏省 (depth=2) =====
+            { areaCode: 320100, parentCode: 320000, areaName: '南京市',   fullName: '江苏省南京市',      depth: 2 },
+            { areaCode: 320200, parentCode: 320000, areaName: '无锡市',   fullName: '江苏省无锡市',      depth: 2 },
+            { areaCode: 320500, parentCode: 320000, areaName: '苏州市',   fullName: '江苏省苏州市',      depth: 2 },
+            // 南京市 - 区级 (depth=3)
+            { areaCode: 320102, parentCode: 320100, areaName: '玄武区',   fullName: '江苏省南京市玄武区', depth: 3 },
+            { areaCode: 320104, parentCode: 320100, areaName: '秦淮区',   fullName: '江苏省南京市秦淮区', depth: 3 },
+            { areaCode: 320105, parentCode: 320100, areaName: '建邺区',   fullName: '江苏省南京市建邺区', depth: 3 },
+            // 南京市 - 街道级 (depth=4) ⭐
+            { areaCode: 320102001, parentCode: 320102, areaName: '梅园新村街道', fullName: '江苏省南京市玄武区梅园新村街道', depth: 4 },
+            { areaCode: 320102002, parentCode: 320102, areaName: '新街口街道',   fullName: '江苏省南京市玄武区新街口街道',   depth: 4 },
+            { areaCode: 320104001, parentCode: 320104, areaName: '秦虹街道',     fullName: '江苏省南京市秦淮区秦虹街道',     depth: 4 },
+            { areaCode: 320105001, parentCode: 320105, areaName: '莫愁湖街道',   fullName: '江苏省南京市建邺区莫愁湖街道',   depth: 4 },
+
+            // ===== 浙江省 (depth=2) =====
+            { areaCode: 330100, parentCode: 330000, areaName: '杭州市',   fullName: '浙江省杭州市',      depth: 2 },
+            { areaCode: 330200, parentCode: 330000, areaName: '宁波市',   fullName: '浙江省宁波市',      depth: 2 },
+            { areaCode: 330300, parentCode: 330000, areaName: '温州市',   fullName: '浙江省温州市',      depth: 2 },
+            // 杭州市 - 区级 (depth=3)
+            { areaCode: 330102, parentCode: 330100, areaName: '上城区',   fullName: '浙江省杭州市上城区', depth: 3 },
+            { areaCode: 330105, parentCode: 330100, areaName: '拱墅区',   fullName: '浙江省杭州市拱墅区', depth: 3 },
+            { areaCode: 330106, parentCode: 330100, areaName: '西湖区',   fullName: '浙江省杭州市西湖区', depth: 3 },
+            { areaCode: 330108, parentCode: 330100, areaName: '滨江区',   fullName: '浙江省杭州市滨江区', depth: 3 },
+            { areaCode: 330110, parentCode: 330100, areaName: '余杭区',   fullName: '浙江省杭州市余杭区', depth: 3 },
+            // 杭州市 - 街道级 (depth=4) ⭐
+            { areaCode: 330106001, parentCode: 330106, areaName: '西湖街道',   fullName: '浙江省杭州市西湖区西湖街道',   depth: 4 },
+            { areaCode: 330106002, parentCode: 330106, areaName: '灵隐街道',   fullName: '浙江省杭州市西湖区灵隐街道',   depth: 4 },
+            { areaCode: 330108001, parentCode: 330108, areaName: '西兴街道',   fullName: '浙江省杭州市滨江区西兴街道',   depth: 4 },
+            { areaCode: 330108002, parentCode: 330108, areaName: '长河街道',   fullName: '浙江省杭州市滨江区长河街道',   depth: 4 },
+
+            // ===== 广东省 (depth=2) =====
+            { areaCode: 440100, parentCode: 440000, areaName: '广州市',   fullName: '广东省广州市',      depth: 2 },
+            { areaCode: 440300, parentCode: 440000, areaName: '深圳市',   fullName: '广东省深圳市',      depth: 2 },
+            { areaCode: 440600, parentCode: 440000, areaName: '佛山市',   fullName: '广东省佛山市',      depth: 2 },
+            // 广州市 - 区级 (depth=3)
+            { areaCode: 440103, parentCode: 440100, areaName: '荔湾区',   fullName: '广东省广州市荔湾区', depth: 3 },
+            { areaCode: 440104, parentCode: 440100, areaName: '越秀区',   fullName: '广东省广州市越秀区', depth: 3 },
+            { areaCode: 440106, parentCode: 440100, areaName: '天河区',   fullName: '广东省广州市天河区', depth: 3 },
+            // 深圳市 - 区级 (depth=3)
+            { areaCode: 440304, parentCode: 440300, areaName: '福田区',   fullName: '广东省深圳市福田区', depth: 3 },
+            { areaCode: 440305, parentCode: 440300, areaName: '南山区',   fullName: '广东省深圳市南山区', depth: 3 },
+            { areaCode: 440306, parentCode: 440300, areaName: '宝安区',   fullName: '广东省深圳市宝安区', depth: 3 },
+            // 广州市 - 街道级 (depth=4) ⭐
+            { areaCode: 440106001, parentCode: 440106, areaName: '五山街道', fullName: '广东省广州市天河区五山街道', depth: 4 },
+            { areaCode: 440106002, parentCode: 440106, areaName: '员村街道', fullName: '广东省广州市天河区员村街道', depth: 4 },
+            // 深圳市 - 街道级 (depth=4) ⭐
+            { areaCode: 440304001, parentCode: 440304, areaName: '南园街道', fullName: '广东省深圳市福田区南园街道', depth: 4 },
+            { areaCode: 440304002, parentCode: 440304, areaName: '园岭街道', fullName: '广东省深圳市福田区园岭街道', depth: 4 },
+            { areaCode: 440305001, parentCode: 440305, areaName: '南头街道', fullName: '广东省深圳市南山区南头街道', depth: 4 },
+
+            // ===== 四川省 (depth=2) =====
+            { areaCode: 510100, parentCode: 510000, areaName: '成都市',   fullName: '四川省成都市',      depth: 2 },
+            { areaCode: 510400, parentCode: 510000, areaName: '攀枝花市', fullName: '四川省攀枝花市',    depth: 2 },
+            { areaCode: 510700, parentCode: 510000, areaName: '绵阳市',   fullName: '四川省绵阳市',      depth: 2 },
+            // 成都市 - 区级 (depth=3)
+            { areaCode: 510104, parentCode: 510100, areaName: '锦江区',   fullName: '四川省成都市锦江区', depth: 3 },
+            { areaCode: 510105, parentCode: 510100, areaName: '青羊区',   fullName: '四川省成都市青羊区', depth: 3 },
+            { areaCode: 510106, parentCode: 510100, areaName: '金牛区',   fullName: '四川省成都市金牛区', depth: 3 },
+            { areaCode: 510107, parentCode: 510100, areaName: '武侯区',   fullName: '四川省成都市武侯区', depth: 3 },
+            { areaCode: 510108, parentCode: 510100, areaName: '成华区',   fullName: '四川省成都市成华区', depth: 3 },
+            { areaCode: 510112, parentCode: 510100, areaName: '龙泉驿区', fullName: '四川省成都市龙泉驿区', depth: 3 },
+            { areaCode: 510113, parentCode: 510100, areaName: '青白江区', fullName: '四川省成都市青白江区', depth: 3 },
+            { areaCode: 510114, parentCode: 510100, areaName: '新都区',   fullName: '四川省成都市新都区', depth: 3 },
+            { areaCode: 510115, parentCode: 510100, areaName: '温江区',   fullName: '四川省成都市温江区', depth: 3 },
+            // 成都市 - 街道级 (depth=4) ⭐
+            { areaCode: 510104001, parentCode: 510104, areaName: '书院街街道', fullName: '四川省成都市锦江区书院街街道', depth: 4 },
+            { areaCode: 510104002, parentCode: 510104, areaName: '春熙路街道', fullName: '四川省成都市锦江区春熙路街道', depth: 4 },
+            { areaCode: 510105001, parentCode: 510105, areaName: '草市街街道', fullName: '四川省成都市青羊区草市街街道', depth: 4 },
+            { areaCode: 510105002, parentCode: 510105, areaName: '西御河街道', fullName: '四川省成都市青羊区西御河街道', depth: 4 },
+            { areaCode: 510107001, parentCode: 510107, areaName: '浆洗街街道', fullName: '四川省成都市武侯区浆洗街街道', depth: 4 },
+            { areaCode: 510107002, parentCode: 510107, areaName: '望江路街道', fullName: '四川省成都市武侯区望江路街道', depth: 4 },
+            { areaCode: 510108001, parentCode: 510108, areaName: '猛追湾街道', fullName: '四川省成都市成华区猛追湾街道', depth: 4 },
+            { areaCode: 510108002, parentCode: 510108, areaName: '双桥子街道', fullName: '四川省成都市成华区双桥子街道', depth: 4 }
+        ];
+
+        // ⭐ 地区最大层级：省(1) / 市(2) / 区县(3) / 街道乡镇(4)
+        const MAX_DEPTH = 4;
+
+        let activeAreaCode = null;
+        let editingAreaCode = null;
+        let deletingAreaCode = null;
+        let expandedIds = new Set([0]);
+        let selectedParentCode = 0;
+
+        let areaPage = 1;
+        let areaPageSize = 10;
+
+        // ========== DOM ==========
+        const treeBody = document.getElementById('treeBody');
+        const treeSearchInput = document.getElementById('treeSearchInput');
+        const areaListBody = document.getElementById('areaListBody');
+        const areaCountEl = document.getElementById('areaCount');
+        const currentAreaLabel = document.getElementById('currentAreaLabel');
+        const btnAddArea = document.getElementById('btnAddArea');
+        const btnAddTopArea = document.getElementById('btnAddTopArea');
+        const btnExpandAll = document.getElementById('btnExpandAll');
+        const toast = document.getElementById('toast');
+
+        const areaPagination = document.getElementById('areaPagination');
+        const areaPageInfo = document.getElementById('areaPageInfo');
+        const areaPrevBtn = document.getElementById('areaPrevBtn');
+        const areaNextBtn = document.getElementById('areaNextBtn');
+        const areaPageNumbers = document.getElementById('areaPageNumbers');
+        const areaPageSizeSelect = document.getElementById('areaPageSize');
+
+        const areaModal = document.getElementById('areaModal');
+        const areaModalTitle = document.getElementById('areaModalTitle');
+        const btnAreaCloseModal = document.getElementById('btnAreaCloseModal');
+        const btnAreaCancel = document.getElementById('btnAreaCancel');
+        const btnAreaSave = document.getElementById('btnAreaSave');
+        const areaFieldCode = document.getElementById('areaFieldCode');
+        const areaFieldName = document.getElementById('areaFieldName');
+        const areaFieldFullName = document.getElementById('areaFieldFullName');
+        const depthTag = document.getElementById('depthTag');
+        const codeHint = document.getElementById('codeHint');
+        const parentDisplay = document.getElementById('parentDisplay');
+
+        const deleteConfirmModal = document.getElementById('deleteConfirmModal');
+        const deleteConfirmMessage = document.getElementById('deleteConfirmMessage');
+        const btnDeleteCancel = document.getElementById('btnDeleteCancel');
+        const btnDeleteConfirm = document.getElementById('btnDeleteConfirm');
+
+        // ========== 工具 ==========
+        function escapeHtml(str) {
+            if (str === null || str === undefined) return '';
+            return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        function showToast(msg, type = 'success') {
+            toast.textContent = (type === 'success' ? '✓ ' : '✕ ') + msg;
+            toast.className = 'toast show ' + type;
+            clearTimeout(toast._timer);
+            toast._timer = setTimeout(() => { toast.className = 'toast'; }, 2000);
+        }
+
+        function getAreaByCode(code) {
+            return areaData.find(a => a.areaCode === code);
+        }
+
+        function getChildren(parentCode) {
+            return areaData
+                .filter(a => a.parentCode === parentCode)
+                .sort((a, b) => a.areaCode - b.areaCode);
+        }
+
+        // ⭐ 层级名称：支持 4 级
+        function getDepthName(depth) {
+            if (depth === 1) return '省级';
+            if (depth === 2) return '市级';
+            if (depth === 3) return '区县级';
+            if (depth === 4) return '街道乡镇';
+            return `第${depth}级`;
+        }
+
+        function getDepthClass(depth) {
+            if (depth === 1) return 'depth-1';
+            if (depth === 2) return 'depth-2';
+            if (depth === 3) return 'depth-3';
+            return 'depth-4';
+        }
+
+        // ⭐ 层级图标：支持 4 级
+        function getAreaIcon(depth) {
+            if (depth === 1) return '🏛️';
+            if (depth === 2) return '🏙️';
+            if (depth === 3) return '🏘️';
+            return '🏡';   // 街道/乡镇
+        }
+
+        // 判断是否可新增下级（未达最大层级）
+        function canAddChild(areaCode) {
+            if (!areaCode) return false;
+            const item = getAreaByCode(areaCode);
+            if (!item) return false;
+            return item.depth < MAX_DEPTH;
+        }
+
+        // ========== 通用分页渲染 ==========
+        function renderPagination(opts) {
+            const { total, page, pageSize, infoEl, prevBtn, nextBtn, numbersEl } = opts;
+            const totalPages = Math.max(1, Math.ceil(total / pageSize));
+            const start = (page - 1) * pageSize;
+            const pageCount = Math.min(pageSize, total - start);
+
+            if (total === 0) {
+                infoEl.textContent = '0 条';
+                prevBtn.disabled = true;
+                nextBtn.disabled = true;
+                prevBtn.classList.add('disabled');
+                nextBtn.classList.add('disabled');
+                numbersEl.innerHTML = '';
+                return;
+            }
+
+            infoEl.textContent = `${start + 1}-${start + pageCount} / 共 ${total} 条`;
+            prevBtn.disabled = page <= 1;
+            nextBtn.disabled = page >= totalPages;
+            prevBtn.classList.toggle('disabled', page <= 1);
+            nextBtn.classList.toggle('disabled', page >= totalPages);
+
+            const pages = [];
+            const maxVisible = 5;
+            let startPage = Math.max(1, page - Math.floor(maxVisible / 2));
+            let endPage = Math.min(totalPages, startPage + maxVisible - 1);
+            if (endPage - startPage + 1 < maxVisible) {
+                startPage = Math.max(1, endPage - maxVisible + 1);
+            }
+            if (startPage > 1) {
+                pages.push(1);
+                if (startPage > 2) pages.push('...');
+            }
+            for (let i = startPage; i <= endPage; i++) pages.push(i);
+            if (endPage < totalPages) {
+                if (endPage < totalPages - 1) pages.push('...');
+                pages.push(totalPages);
+            }
+
+            numbersEl.innerHTML = pages.map(p => {
+                if (p === '...') {
+                    return `<span style="color:#c9cdd4; padding:0 2px; font-size:12px;">···</span>`;
+                }
+                const active = p === page ? 'active' : '';
+                return `<button class="page-nav-btn ${active}" data-page="${p}">${p}</button>`;
+            }).join('');
+        }
+
+        // ========== 左侧树渲染 ==========
+        function renderTree() {
+            const kw = treeSearchInput.value.trim().toLowerCase();
+            let visibleCodes = null;
+            if (kw) {
+                visibleCodes = new Set();
+                const matches = areaData.filter(a =>
+                    a.areaName.toLowerCase().includes(kw) ||
+                    a.fullName.toLowerCase().includes(kw) ||
+                    String(a.areaCode).includes(kw)
+                );
+                matches.forEach(m => {
+                    let cur = m;
+                    while (cur) {
+                        visibleCodes.add(cur.areaCode);
+                        cur = getAreaByCode(cur.parentCode);
+                    }
+                });
+                matches.forEach(m => {
+                    let cur = getAreaByCode(m.parentCode);
+                    while (cur) {
+                        expandedIds.add(cur.areaCode);
+                        cur = getAreaByCode(cur.parentCode);
+                    }
+                });
+            }
+
+            treeBody.innerHTML = '';
+
+            function renderNodes(parentCode, depth) {
+                const children = getChildren(parentCode);
+                children.forEach(node => {
+                    if (visibleCodes && !visibleCodes.has(node.areaCode)) return;
+
+                    const hasChildren = getChildren(node.areaCode).length > 0;
+                    const isExpanded = expandedIds.has(node.areaCode);
+                    const isActive = node.areaCode === activeAreaCode;
+                    const childCount = getChildren(node.areaCode).length;
+                    // ⭐ 是否已达到最大层级
+                    const isLeaf = node.depth >= MAX_DEPTH;
+
+                    const el = document.createElement('div');
+                    el.className = 'tree-node' + (isActive ? ' active' : '');
+                    el.dataset.code = node.areaCode;
+                    el.dataset.hasChildren = hasChildren ? '1' : '0';
+                    el.dataset.isLeaf = isLeaf ? '1' : '0';
+                    el.style.paddingLeft = `${12 + depth * 16}px`;
+                    el.innerHTML = `
+                        <span class="node-toggle ${hasChildren ? (isExpanded ? 'expanded' : '') : 'hidden'}">▶</span>
+                        <span class="node-icon">${getAreaIcon(node.depth)}</span>
+                        <span class="node-label" title="${escapeHtml(node.fullName)}">${escapeHtml(node.areaName)}</span>
+                        ${isLeaf ? `<span class="node-leaf-tag">末级</span>` : (childCount > 0 ? `<span class="node-count">${childCount}</span>` : '')}
+                    `;
+                    treeBody.appendChild(el);
+
+                    if (hasChildren && isExpanded) {
+                        renderNodes(node.areaCode, depth + 1);
+                    }
+                });
+            }
+
+            renderNodes(0, 0);
+
+            if (!treeBody.children.length) {
+                treeBody.innerHTML = `<div class="tree-empty">${kw ? '未找到匹配的地区' : '暂无地区数据'}</div>`;
+            }
+        }
+
+        // ========== 右侧列表渲染 ==========
+        function renderAreaList() {
+            const active = getAreaByCode(activeAreaCode);
+            if (!active) {
+                currentAreaLabel.textContent = '子级地区';
+                areaCountEl.textContent = '0';
+                btnAddArea.disabled = true;
+                btnAddArea.title = '';
+                areaPagination.style.display = 'none';
+                areaListBody.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-icon">🌍</div>
+                        <div class="empty-text">请从左侧选择一个地区</div>
+                        <div class="empty-hint">选择后可查看和管理其下级地区</div>
+                    </div>
+                `;
+                return;
+            }
+
+            currentAreaLabel.textContent = `子级地区 · ${active.areaName}`;
+            const activeCanAdd = canAddChild(active.areaCode);
+            btnAddArea.disabled = !activeCanAdd;
+            btnAddArea.title = activeCanAdd ? '' : `已达最大层级（${MAX_DEPTH}级），无法继续新增`;
+            areaPagination.style.display = 'flex';
+
+            const children = getChildren(active.areaCode);
+            const total = children.length;
+            const totalPages = Math.max(1, Math.ceil(total / areaPageSize));
+
+            if (areaPage > totalPages) areaPage = totalPages;
+            if (areaPage < 1) areaPage = 1;
+
+            areaCountEl.textContent = total;
+
+            const start = (areaPage - 1) * areaPageSize;
+            const pageData = children.slice(start, start + areaPageSize);
+
+            if (total === 0) {
+                const isLeaf = !activeCanAdd;
+                areaListBody.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-icon">${isLeaf ? '🔒' : '🏘️'}</div>
+                        <div class="empty-text">${isLeaf ? '该地区已是最后一级' : '该地区下暂无下级地区'}</div>
+                        <div class="empty-hint">${isLeaf ? `地区层级最多 ${MAX_DEPTH} 级（省/市/区县/街道乡镇），无法继续新增` : '点击右上角「新增下级」按钮添加'}</div>
+                    </div>
+                `;
+            } else {
+                areaListBody.innerHTML = `
+                    <div class="data-table-wrapper">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th style="width: 140px;">地区编码</th>
+                                    <th style="width: 140px;">地区名称</th>
+                                    <th>地区全称</th>
+                                    <th style="width: 110px;">层级</th>
+                                    <th style="width: 90px;">下级数</th>
+                                    <th style="width: 180px;">操作</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${pageData.map(c => {
+                                    const grandCount = getChildren(c.areaCode).length;
+                                    const rowCanAdd = canAddChild(c.areaCode);
+                                    return `
+                                        <tr>
+                                            <td><span class="cell-code">${c.areaCode}</span></td>
+                                            <td><span class="cell-name">${escapeHtml(c.areaName)}</span></td>
+                                            <td><span class="cell-fullname">${escapeHtml(c.fullName)}</span></td>
+                                            <td><span class="depth-badge ${getDepthClass(c.depth)}">${getDepthName(c.depth)}</span></td>
+                                            <td>${grandCount > 0 ? grandCount : '—'}</td>
+                                            <td>
+                                                <div class="action-buttons">
+                                                    <button class="action-btn" data-action="edit" data-code="${c.areaCode}">编辑</button>
+                                                    ${rowCanAdd
+                                                        ? `<button class="action-btn" data-action="addChild" data-code="${c.areaCode}">新增下级</button>`
+                                                        : `<button class="action-btn disabled" disabled title="已达最大层级，无法继续新增">新增下级</button>`}
+                                                    <button class="action-btn danger" data-action="delete" data-code="${c.areaCode}">删除</button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    `;
+                                }).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                `;
+            }
+
+            renderPagination({
+                total,
+                page: areaPage,
+                pageSize: areaPageSize,
+                infoEl: areaPageInfo,
+                prevBtn: areaPrevBtn,
+                nextBtn: areaNextBtn,
+                numbersEl: areaPageNumbers
+            });
+        }
+
+        // ========== 父级只读展示 ==========
+        function renderParentDisplay() {
+            if (selectedParentCode === 0) {
+                parentDisplay.innerHTML = `
+                    <span class="parent-icon">🌐</span>
+                    <span class="parent-name">顶级地区（省份）</span>
+                    <span class="parent-tag root">根</span>
+                `;
+            } else {
+                const item = getAreaByCode(selectedParentCode);
+                if (item) {
+                    parentDisplay.innerHTML = `
+                        <span class="parent-icon">${getAreaIcon(item.depth)}</span>
+                        <span class="parent-name">${escapeHtml(item.areaName)}</span>
+                        <span class="parent-code">${item.areaCode}</span>
+                        <span class="parent-tag ${getDepthClass(item.depth)}">${getDepthName(item.depth)}</span>
+                    `;
+                } else {
+                    parentDisplay.innerHTML = `
+                        <span class="parent-icon">🌐</span>
+                        <span class="parent-name">顶级地区（省份）</span>
+                        <span class="parent-tag root">根</span>
+                    `;
+                    selectedParentCode = 0;
+                }
+            }
+            updateDepthDisplay();
+        }
+
+        function updateDepthDisplay() {
+            const newDepth = selectedParentCode === 0 ? 1 : (getAreaByCode(selectedParentCode)?.depth || 0) + 1;
+            if (newDepth > MAX_DEPTH) {
+                depthTag.textContent = `超出支持范围（最大 ${MAX_DEPTH} 级）`;
+                depthTag.className = 'depth-tag';
+                depthTag.style.background = '#fff1f0';
+                depthTag.style.color = '#f53f3f';
+            } else {
+                depthTag.textContent = `${newDepth} · ${getDepthName(newDepth)}`;
+                depthTag.className = `depth-tag ${getDepthClass(newDepth)}`;
+                depthTag.style.background = '';
+                depthTag.style.color = '';
+            }
+        }
+
+        // ========== 弹窗 ==========
+        function openAreaModal(mode, areaCode) {
+            editingAreaCode = null;
+            areaFieldCode.value = '';
+            areaFieldCode.classList.remove('error');
+            areaFieldCode.removeAttribute('readonly');
+            areaFieldName.value = '';
+            areaFieldName.classList.remove('error');
+            areaFieldFullName.value = '';
+            areaFieldFullName.classList.remove('error');
+            codeHint.textContent = '地区编码为唯一标识，如：110000';
+
+            selectedParentCode = 0;
+
+            if (mode === 'edit' && areaCode) {
+                const item = getAreaByCode(areaCode);
+                if (!item) return;
+                editingAreaCode = areaCode;
+                areaModalTitle.textContent = '编辑地区';
+                areaFieldCode.value = item.areaCode;
+                areaFieldCode.setAttribute('readonly', 'readonly');
+                codeHint.textContent = '地区编码为唯一标识，编辑时不可修改';
+                areaFieldName.value = item.areaName;
+                areaFieldFullName.value = item.fullName;
+                selectedParentCode = item.parentCode;
+            } else if (mode === 'addChild' && areaCode) {
+                const parent = getAreaByCode(areaCode);
+                if (!parent) return;
+                if (parent.depth >= MAX_DEPTH) {
+                    showToast(`该地区已是最后一级（${getDepthName(parent.depth)}），无法继续新增`, 'error');
+                    return;
+                }
+                selectedParentCode = parent.areaCode;
+                let cur = parent;
+                while (cur) {
+                    expandedIds.add(cur.areaCode);
+                    cur = getAreaByCode(cur.parentCode);
+                }
+                areaModalTitle.textContent = `新增下级地区（父：${parent.areaName}）`;
+            } else if (mode === 'addTop') {
+                selectedParentCode = 0;
+                areaModalTitle.textContent = '新增顶级地区';
+            } else {
+                if (activeAreaCode) {
+                    if (!canAddChild(activeAreaCode)) {
+                        showToast(`该地区已是最后一级（${getDepthName(getAreaByCode(activeAreaCode).depth)}），无法继续新增`, 'error');
+                        return;
+                    }
+                    selectedParentCode = activeAreaCode;
+                    areaModalTitle.textContent = `新增下级地区（父：${getAreaByCode(activeAreaCode).areaName}）`;
+                } else {
+                    areaModalTitle.textContent = '新增地区';
+                }
+            }
+
+            renderParentDisplay();
+            areaModal.classList.add('show');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeAreaModal() {
+            areaModal.classList.remove('show');
+            document.body.style.overflow = '';
+        }
+
+        // ========== 保存 ==========
+        function saveArea() {
+            const codeStr = areaFieldCode.value.trim();
+            const areaName = areaFieldName.value.trim();
+            const fullName = areaFieldFullName.value.trim();
+
+            let hasError = false;
+            if (!codeStr) { areaFieldCode.classList.add('error'); hasError = true; } else { areaFieldCode.classList.remove('error'); }
+            if (!areaName) { areaFieldName.classList.add('error'); hasError = true; } else { areaFieldName.classList.remove('error'); }
+            if (!fullName) { areaFieldFullName.classList.add('error'); hasError = true; } else { areaFieldFullName.classList.remove('error'); }
+
+            if (hasError) { showToast('请填写所有必填项', 'error'); return; }
+
+            const code = parseInt(codeStr, 10);
+            if (isNaN(code) || code <= 0) {
+                areaFieldCode.classList.add('error');
+                showToast('地区编码必须为正整数', 'error');
+                return;
+            }
+
+            const newDepth = selectedParentCode === 0 ? 1 : (getAreaByCode(selectedParentCode)?.depth || 0) + 1;
+            if (newDepth > MAX_DEPTH) {
+                showToast(`最多支持 ${MAX_DEPTH} 级地区，无法继续新增`, 'error');
+                return;
+            }
+
+            if (editingAreaCode === null) {
+                if (areaData.some(a => a.areaCode === code)) {
+                    areaFieldCode.classList.add('error');
+                    showToast('该地区编码已存在，请更换', 'error');
+                    return;
+                }
+            }
+
+            if (editingAreaCode !== null) {
+                const idx = areaData.findIndex(a => a.areaCode === editingAreaCode);
+                if (idx > -1) {
+                    areaData[idx] = {
+                        ...areaData[idx],
+                        areaName,
+                        fullName
+                    };
+                }
+                showToast('地区更新成功');
+            } else {
+                areaData.push({
+                    areaCode: code,
+                    parentCode: selectedParentCode,
+                    areaName,
+                    fullName,
+                    depth: newDepth
+                });
+                expandedIds.add(selectedParentCode);
+                showToast('地区新增成功');
+                if (activeAreaCode === selectedParentCode) {
+                    const total = getChildren(activeAreaCode).length;
+                    areaPage = Math.max(1, Math.ceil(total / areaPageSize));
+                }
+            }
+
+            closeAreaModal();
+            renderTree();
+            renderAreaList();
+        }
+
+        // ========== 删除 ==========
+        function openDeleteConfirm(areaCode) {
+            const item = getAreaByCode(areaCode);
+            if (!item) return;
+            deletingAreaCode = areaCode;
+
+            const childCount = getChildren(areaCode).length;
+            deleteConfirmMessage.innerHTML = `
+                确定要删除地区 <strong>「${escapeHtml(item.fullName)}」</strong> 吗？<br>
+                <span style="color:#86909c;font-size:12px;">编码：${item.areaCode} · 层级：${getDepthName(item.depth)}</span><br>
+                ${childCount > 0 ? `<span style="color:#f53f3f;font-size:12px;">⚠ 该地区下还有 ${childCount} 个下级地区，需先删除下级地区。</span><br>` : ''}
+                <span style="color:#f53f3f;font-size:12px;">删除后不可恢复，请谨慎操作。</span>
+            `;
+            deleteConfirmModal.classList.add('show');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeDeleteConfirm() {
+            deleteConfirmModal.classList.remove('show');
+            document.body.style.overflow = '';
+            deletingAreaCode = null;
+        }
+
+        function executeDelete() {
+            if (deletingAreaCode === null) return;
+
+            const children = getChildren(deletingAreaCode);
+            if (children.length > 0) {
+                showToast('存在下级地区，请先删除下级', 'error');
+                closeDeleteConfirm();
+                return;
+            }
+
+            const idx = areaData.findIndex(a => a.areaCode === deletingAreaCode);
+            if (idx > -1) {
+                const item = areaData[idx];
+                areaData.splice(idx, 1);
+                if (activeAreaCode === deletingAreaCode) activeAreaCode = null;
+                showToast(`地区「${item.areaName}」已删除`);
+            }
+            closeDeleteConfirm();
+
+            if (activeAreaCode) {
+                const total = getChildren(activeAreaCode).length;
+                const totalPages = Math.max(1, Math.ceil(total / areaPageSize));
+                if (areaPage > totalPages) areaPage = totalPages;
+            }
+
+            renderTree();
+            renderAreaList();
+        }
+
+        // ========== 事件绑定 ==========
+        treeBody.addEventListener('click', (e) => {
+            const node = e.target.closest('.tree-node');
+            if (!node) return;
+            const code = parseInt(node.dataset.code, 10);
+            const hasChildren = node.dataset.hasChildren === '1';
+
+            if (e.target.closest('.node-toggle') && hasChildren) {
+                e.stopPropagation();
+                if (expandedIds.has(code)) {
+                    expandedIds.delete(code);
+                } else {
+                    expandedIds.add(code);
+                }
+                renderTree();
+                return;
+            }
+
+            activeAreaCode = code;
+            areaPage = 1;
+            if (hasChildren) {
+                if (expandedIds.has(code)) {
+                    expandedIds.delete(code);
+                } else {
+                    expandedIds.add(code);
+                }
+            }
+            renderTree();
+            renderAreaList();
+        });
+
+        treeSearchInput.addEventListener('input', renderTree);
+
+        btnExpandAll.addEventListener('click', () => {
+            const parentCodes = new Set();
+            areaData.forEach(a => {
+                if (a.parentCode !== 0) parentCodes.add(a.parentCode);
+            });
+
+            let allExpanded = true;
+            parentCodes.forEach(code => {
+                if (!expandedIds.has(code)) allExpanded = false;
+            });
+
+            if (allExpanded) {
+                expandedIds = new Set([0]);
+            } else {
+                expandedIds = new Set([0, ...parentCodes]);
+            }
+            renderTree();
+        });
+
+        btnAddTopArea.addEventListener('click', () => openAreaModal('addTop'));
+
+        areaListBody.addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-action]');
+            if (!btn) return;
+            if (btn.disabled || btn.classList.contains('disabled')) return;
+            const action = btn.dataset.action;
+            const code = parseInt(btn.dataset.code, 10);
+            if (action === 'edit') openAreaModal('edit', code);
+            else if (action === 'addChild') openAreaModal('addChild', code);
+            else if (action === 'delete') openDeleteConfirm(code);
+        });
+
+        btnAddArea.addEventListener('click', () => {
+            if (!activeAreaCode) { showToast('请先选择地区', 'error'); return; }
+            if (!canAddChild(activeAreaCode)) {
+                showToast(`该地区已是最后一级，无法继续新增`, 'error');
+                return;
+            }
+            openAreaModal('addChild', activeAreaCode);
+        });
+
+        areaPrevBtn.addEventListener('click', () => {
+            if (areaPage > 1) { areaPage--; renderAreaList(); }
+        });
+        areaNextBtn.addEventListener('click', () => {
+            const total = getChildren(activeAreaCode).length;
+            const totalPages = Math.max(1, Math.ceil(total / areaPageSize));
+            if (areaPage < totalPages) { areaPage++; renderAreaList(); }
+        });
+        areaPageNumbers.addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-page]');
+            if (!btn) return;
+            const p = parseInt(btn.dataset.page, 10);
+            if (!isNaN(p) && p !== areaPage) { areaPage = p; renderAreaList(); }
+        });
+        areaPageSizeSelect.addEventListener('change', (e) => {
+            areaPageSize = parseInt(e.target.value, 10) || 10;
+            areaPage = 1;
+            renderAreaList();
+        });
+
+        btnAreaCloseModal.addEventListener('click', closeAreaModal);
+        btnAreaCancel.addEventListener('click', closeAreaModal);
+        areaModal.addEventListener('click', (e) => { if (e.target === areaModal) closeAreaModal(); });
+        btnAreaSave.addEventListener('click', saveArea);
+
+        btnDeleteCancel.addEventListener('click', closeDeleteConfirm);
+        btnDeleteConfirm.addEventListener('click', executeDelete);
+        deleteConfirmModal.addEventListener('click', (e) => {
+            if (e.target === deleteConfirmModal) closeDeleteConfirm();
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key !== 'Escape') return;
+            if (deleteConfirmModal.classList.contains('show')) { closeDeleteConfirm(); return; }
+            if (areaModal.classList.contains('show')) { closeAreaModal(); return; }
+        });
+
+        // 初始化
+        renderTree();
+        renderAreaList();
+    </script>
+    <script>
+        // 动态渲染统一侧边栏与顶部导航（菜单数据统一维护在根目录 js/common.js）
+        renderSidebar({ active: '系统设置/地区管理.html', depth: 1 });
+        renderTopbar({ module: '系统管理', page: '地区管理' });
+    </script>
+</body>
+</html>

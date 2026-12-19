@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>零壹TMS · 司机详情</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background: #f7f7f7;
+            overflow-x: hidden;
+        }
+
+        /* 页面容器：始终铺满屏宽（手机/浏览器设备模拟/桌面预览） */
+        .page {
+            max-width: 100%;
+            margin: 0 auto;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background: #f7f7f7;
+            box-shadow: none;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* 顶部导航栏 */
+        .nav-bar {
+            flex-shrink: 0;
+            height: 46px;
+            background: #2d7aff;
+            display: flex;
+            align-items: center;
+            padding: 0 10px;
+        }
+
+        .nav-bar .back-btn {
+            flex-shrink: 0;
+            width: 28px;
+            height: 28px;
+            border: none;
+            background: transparent;
+            color: #fff;
+            font-size: 26px;
+            line-height: 1;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .nav-bar .nav-title {
+            flex: 1;
+            text-align: center;
+            color: #fff;
+            font-size: 17px;
+            font-weight: 600;
+        }
+
+        .nav-bar .nav-holder {
+            width: 28px;
+            flex-shrink: 0;
+        }
+
+        /* 内容滚动区 */
+        .content {
+            flex: 1;
+            overflow-y: auto;
+            overflow-x: hidden;
+            -webkit-overflow-scrolling: touch;
+            padding: 12px 0 20px;
+        }
+
+        .card {
+            background: #fff;
+            margin: 0 12px 12px;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .sec-head {
+            display: flex;
+            align-items: center;
+            padding: 14px;
+            background: #f6f9ff;
+        }
+
+        .sec-bar {
+            width: 4px;
+            height: 16px;
+            background: #2d7aff;
+            border-radius: 2px;
+            margin-right: 8px;
+        }
+
+        .sec-title {
+            font-size: 16px;
+            font-weight: 700;
+            color: #222;
+        }
+
+        /* 只读信息行 */
+        .d-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px;
+            border-top: 1px solid #f2f2f2;
+            font-size: 15px;
+            min-height: 48px;
+        }
+
+        .d-label {
+            color: #333;
+            flex-shrink: 0;
+            margin-right: 16px;
+        }
+
+        .d-value {
+            color: #222;
+            font-weight: 700;
+            text-align: right;
+            word-break: break-all;
+        }
+
+        .badge {
+            display: inline-block;
+            font-size: 12px;
+            font-weight: 400;
+            color: #2faf6f;
+            background: #e6f7ee;
+            border: 1px solid #b7e6cc;
+            border-radius: 4px;
+            padding: 1px 6px;
+            margin-left: 8px;
+            vertical-align: middle;
+        }
+
+        /* 图片占位行 */
+        .img-box {
+            width: 40px;
+            height: 40px;
+            border-radius: 4px;
+            background: #f2f3f5;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .img-box svg {
+            width: 20px;
+            height: 20px;
+        }
+
+        /* 轻提示 */
+        .toast {
+            position: fixed;
+            left: 50%;
+            top: 45%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.75);
+            color: #fff;
+            font-size: 13px;
+            padding: 10px 18px;
+            border-radius: 6px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s;
+            z-index: 999;
+            max-width: 80vw;
+            text-align: center;
+        }
+
+        .toast.show {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+    <div class="page">
+        <!-- 顶部导航栏 -->
+        <div class="nav-bar">
+            <button class="back-btn" id="backBtn" type="button" title="返回">&lt;</button>
+            <div class="nav-title">司机详情</div>
+            <div class="nav-holder"></div>
+        </div>
+
+        <!-- 内容滚动区 -->
+        <div class="content" id="content">
+            <!-- 基本信息 -->
+            <div class="card">
+                <div class="sec-head">
+                    <span class="sec-bar"></span>
+                    <span class="sec-title">基本信息</span>
+                </div>
+                <div id="secBasic"></div>
+            </div>
+
+            <!-- 身份证信息 -->
+            <div class="card">
+                <div class="sec-head">
+                    <span class="sec-bar"></span>
+                    <span class="sec-title">身份证信息</span>
+                </div>
+                <div id="secIdCard"></div>
+            </div>
+
+            <!-- 驾驶证信息 -->
+            <div class="card">
+                <div class="sec-head">
+                    <span class="sec-bar"></span>
+                    <span class="sec-title">驾驶证信息</span>
+                </div>
+                <div id="secLicense"></div>
+            </div>
+
+            <!-- 从业资格证信息 -->
+            <div class="card">
+                <div class="sec-head">
+                    <span class="sec-bar"></span>
+                    <span class="sec-title">从业资格证信息</span>
+                </div>
+                <div id="secQualification"></div>
+            </div>
+
+            <!-- 税务登记人 -->
+            <div class="card">
+                <div class="sec-head">
+                    <span class="sec-bar"></span>
+                    <span class="sec-title">税务登记人</span>
+                </div>
+                <div id="secTax"></div>
+            </div>
+
+            <!-- 银行卡信息 -->
+            <div class="card">
+                <div class="sec-head">
+                    <span class="sec-bar"></span>
+                    <span class="sec-title">银行卡信息</span>
+                </div>
+                <div id="secBank"></div>
+            </div>
+        </div>
+
+        <!-- 轻提示 -->
+        <div class="toast" id="toast"></div>
+    </div>
+
+    <script>
+        // ==================== 原型说明 ====================
+        // 本页为移动端 H5 平台端「司机详情」原型（pages/platform/driver/driver-detail.html）
+        // 入口：司机列表点击卡片主体（非操作栏）→ 写入 sessionStorage['tms_driver_view'] 后跳本页
+        // 结构：只读分区卡片（基本信息/身份证信息/驾驶证信息/从业资格证信息/税务登记人/银行卡信息）
+        // 说明：列表可提供的字段（电话/审核状态/经营方式/关联车辆/姓名/身份证号/准驾车型/创建日期）回填，
+        //       其余明细字段原型中留空或按合理默认展示
+
+        var VIEW_KEY = 'tms_driver_view';
+
+        function esc(s) {
+            return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        }
+
+        function loadDriver() {
+            try {
+                var raw = sessionStorage.getItem(VIEW_KEY);
+                return raw ? JSON.parse(raw) : null;
+            } catch (err) {
+                return null;
+            }
+        }
+
+        // ==================== 渲染 ====================
+        function rowHtml(label, value, opts) {
+            opts = opts || {};
+            var v = '<span class="d-value">' + esc(value)
+                + (opts.badge ? '<span class="badge">' + esc(opts.badge) + '</span>' : '')
+                + '</span>';
+            return '<div class="d-row"><span class="d-label">' + esc(label) + '</span>' + v + '</div>';
+        }
+
+        // 图片占位行（右侧灰底图标）
+        var IMG_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="#bbb" stroke-width="1.6">'
+            + '<rect x="3" y="4" width="18" height="16" rx="2"/>'
+            + '<circle cx="8.5" cy="9.5" r="1.8"/>'
+            + '<path d="M4 18l5-5 3 3 4-4 4 4" stroke-linejoin="round"/>'
+            + '</svg>';
+
+        function imgRowHtml(label) {
+            return '<div class="d-row"><span class="d-label">' + esc(label) + '</span>'
+                + '<span class="img-box">' + IMG_SVG + '</span></div>';
+        }
+
+        function render(driver) {
+            var d = driver || {};
+
+            // 基本信息
+            var basic = '';
+            basic += rowHtml('司机电话', d.phone, { badge: d.audit || '' });
+            basic += rowHtml('经营方式', d.operateMode || '');
+            basic += rowHtml('所属公司', d.company || '');
+            basic += rowHtml('速记码', d.shortCode || '');
+            basic += rowHtml('关联车辆', d.vehicles || '');
+            basic += rowHtml('负责人', d.manager || '');
+            basic += rowHtml('状态', d.status || '启用');
+            basic += rowHtml('创建人', d.creator || '1024lab');
+            basic += rowHtml('创建时间', d.createTime || (d.createDate ? d.createDate + ' 01:37:49' : ''));
+            basic += rowHtml('备注', d.remark || '');
+            basic += imgRowHtml('司机大头照');
+            document.getElementById('secBasic').innerHTML = basic;
+
+            // 身份证信息
+            var idc = '';
+            idc += rowHtml('司机姓名', d.fullName || d.name || '');
+            idc += rowHtml('身份证号码', d.idCard || '');
+            idc += rowHtml('身份证地址', d.idAddress || '');
+            idc += rowHtml('身份证有效期开始时间', d.idValidFrom || '');
+            idc += rowHtml('身份证有效期结束时间', d.idValidTo || '');
+            idc += imgRowHtml('正面照');
+            idc += imgRowHtml('反面照');
+            document.getElementById('secIdCard').innerHTML = idc;
+
+            // 驾驶证信息
+            var lic = '';
+            lic += rowHtml('驾驶证号', d.licenseNo || '');
+            lic += rowHtml('准驾车型', d.licenseType || '');
+            lic += rowHtml('发证机关', d.licenseAuthority || '');
+            lic += rowHtml('首次驾照签发日期', d.licenseIssueDate || '');
+            lic += rowHtml('驾驶证有效期开始时间', d.licenseValidFrom || '');
+            lic += rowHtml('驾驶证有效期结束时间', d.licenseValidTo || '');
+            lic += imgRowHtml('驾驶证正本图');
+            lic += imgRowHtml('驾驶证副本图');
+            document.getElementById('secLicense').innerHTML = lic;
+
+            // 从业资格证信息
+            var qua = '';
+            qua += rowHtml('从业资格证号', d.qualNo || '');
+            qua += rowHtml('从业资格证有效期开始日期', d.qualValidFrom || '');
+            qua += rowHtml('从业资格证有效期结束日期', d.qualValidTo || '');
+            qua += imgRowHtml('从业资格证件图');
+            document.getElementById('secQualification').innerHTML = qua;
+
+            // 税务登记人
+            var tax = '';
+            tax += rowHtml('姓名', d.taxName || '');
+            tax += rowHtml('纳税人身份证号', d.taxIdCard || '');
+            tax += rowHtml('纳税人手机号', d.taxPhone || '');
+            tax += rowHtml('纳税人地址', d.taxAddress || '');
+            tax += imgRowHtml('纳税人身份证正面');
+            document.getElementById('secTax').innerHTML = tax;
+
+            // 银行卡信息
+            var bank = '';
+            bank += rowHtml('开户名', d.bankHolder || d.fullName || d.name || '');
+            bank += rowHtml('银行账号', d.bankAccount || '');
+            bank += rowHtml('银行名称', d.bankName || '');
+            bank += rowHtml('支行名称', d.bankBranch || '');
+            bank += rowHtml('是否默认', d.bankDefault || '否');
+            bank += rowHtml('是否为纳税人信息', d.bankIsTax || '否');
+            bank += imgRowHtml('银行卡正面');
+            document.getElementById('secBank').innerHTML = bank;
+        }
+
+        render(loadDriver());
+
+        // ==================== 交互 ====================
+        // 返回上一页
+        document.getElementById('backBtn').addEventListener('click', function () {
+            history.back();
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zeroone.star.oilcard.mapper.TEtcMapper">
+
+    <select id="queryByPage" resultType="com.zeroone.star.project.vo.j7.oil.etcm.EtcmVO">
+        SELECT oc.etc_id, oc.etc_no, d.driver_name, v.vehicle_number, oc.disabled_flag, e.actual_name, oc.create_time
+        FROM t_etc oc
+                 LEFT JOIN t_driver d ON d.driver_id = oc.user_id
+                 LEFT JOIN t_vehicle v ON v.vehicle_id = oc.use_vehicle_id
+                 LEFT JOIN t_employee e ON e.employee_id = oc.create_user_id
+        <where>
+            <if test="queryForm.disabledFlag != null">
+                AND oc.disabled_flag = #{queryForm.disabledFlag}
+            </if>
+            <if test="queryForm.etcId != null and queryForm.etcId != ''">
+                AND oc.etc_id = #{queryForm.etcId}
+            </if>
+            <if test="queryForm.keyWords != null and queryForm.keyWords != ''">
+                AND (INSTR(oc.etc_no,#{queryForm.keyWords}) OR INSTR(e.actual_name,#{queryForm.keyWords}))
+            </if>
+            <if test="queryForm.createTimeStart != null">
+                and DATE_FORMAT(oc.create_time, '%Y-%m-%d') &gt;= #{queryForm.createTimeStart}
+            </if>
+            <if test="queryForm.createTimeEnd != null">
+                and DATE_FORMAT(oc.create_time, '%Y-%m-%d') &lt;= #{queryForm.createTimeEnd}
+            </if>
+        </where>
+
+        ORDER BY oc.create_time DESC
+    </select>
+</mapper>

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zeroone.star.employee.mapper.RoleMapper">
+
+    <resultMap id="BaseResultMap" type="com.zeroone.star.employee.entity.Role">
+            <id property="roleId" column="role_id" />
+            <result property="enterpriseId" column="enterprise_id" />
+            <result property="roleCode" column="role_code" />
+            <result property="roleName" column="role_name" />
+            <result property="systemFlag" column="system_flag" />
+            <result property="remark" column="remark" />
+            <result property="updateTime" column="update_time" />
+            <result property="createTime" column="create_time" />
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        role_id,enterprise_id,role_code,role_name,system_flag,remark,
+        update_time,create_time
+    </sql>
+</mapper>

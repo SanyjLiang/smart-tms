@@ -1,0 +1,1193 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>零壹TMS · 新建订单</title>
+    <link rel="stylesheet" href="../../../css/drawer.css">
+    <link rel="stylesheet" href="../../../css/datepicker.css">
+    <link rel="stylesheet" href="../../../css/regionpicker.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background: #f7f7f7;
+            overflow-x: hidden;
+        }
+
+        /* 页面容器：始终铺满屏宽（手机/浏览器设备模拟/桌面预览） */
+        .page {
+            max-width: 100%;
+            margin: 0 auto;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background: #f7f7f7;
+            box-shadow: none;
+            position: relative;
+            overflow: hidden; /* 裁剪关闭态浮层（translateY 到下方），避免溢出撑出窗口滚动条后被滚回视野 */
+        }
+
+        /* 顶部导航栏 */
+        .nav-bar {
+            flex-shrink: 0;
+            height: 46px;
+            background: #2d7aff;
+            display: flex;
+            align-items: center;
+            padding: 0 10px;
+        }
+
+        .nav-bar .back-btn {
+            width: 32px;
+            height: 32px;
+            border: none;
+            background: transparent;
+            color: #fff;
+            font-size: 26px;
+            line-height: 1;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .nav-bar .nav-title {
+            flex: 1;
+            text-align: center;
+            color: #fff;
+            font-size: 17px;
+            font-weight: 600;
+            margin-right: 32px; /* 抵消返回按钮宽度，标题真正居中 */
+        }
+
+        /* 内容滚动区 */
+        .content {
+            flex: 1;
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding: 12px;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        /* ===== 区块卡片 ===== */
+        .section-card {
+            background: #fff;
+            border-radius: 10px;
+            margin-bottom: 12px;
+            overflow: hidden;
+        }
+
+        .section-head {
+            display: flex;
+            align-items: center;
+            padding: 16px 14px 6px;
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .section-head .section-bar {
+            width: 4px;
+            height: 18px;
+            background: #2d7aff;
+            border-radius: 2px;
+            margin-right: 8px;
+        }
+
+        .section-head .section-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: #222;
+            white-space: nowrap;
+        }
+
+        .section-head .section-actions {
+            margin-left: auto;
+            display: flex;
+            gap: 14px;
+        }
+
+        .link-btn {
+            color: #2d7aff;
+            font-size: 15px;
+            cursor: pointer;
+            user-select: none;
+            background: transparent;
+            border: none;
+            padding: 0;
+            white-space: nowrap;
+        }
+
+        /* 折叠指示：用箭头符号替代「展开/收起」文字（与在途费用一致，收起朝右、展开朝下） */
+        .section-toggle {
+            font-size: 0;
+            display: inline-flex;
+            align-items: center;
+        }
+
+        .section-toggle::after {
+            content: '';
+            width: 8px;
+            height: 8px;
+            border-top: 1.6px solid #bbb;
+            border-right: 1.6px solid #bbb;
+            transform: rotate(45deg);
+            transition: transform .2s;
+        }
+
+        .section-toggle.open::after {
+            transform: rotate(135deg);
+        }
+
+        /* ===== 表单行 ===== */
+        .form-row {
+            display: flex;
+            align-items: center;
+            min-height: 48px;
+            padding: 12px 14px 12px 18px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .form-row:last-child {
+            border-bottom: none;
+        }
+
+        .form-row .form-label {
+            position: relative;
+            width: auto;
+            min-width: 84px;
+            flex-shrink: 0;
+            margin-right: 14px;
+            white-space: nowrap;
+            font-size: 15px;
+            color: #222;
+            line-height: 1.4;
+        }
+
+        .form-row .form-label .req {
+            position: absolute;
+            left: -10px;
+            top: 0;
+            color: #f5222d;
+        }
+
+        .form-row .form-body {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            align-items: center;
+        }
+
+        .form-row .form-value {
+            flex: 1;
+            font-size: 15px;
+            color: #222;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .form-row .form-value.placeholder {
+            color: #bbb;
+        }
+
+        .form-row .form-input {
+            flex: 1;
+            border: none;
+            outline: none;
+            background: transparent;
+            font-size: 15px;
+            color: #222;
+            min-width: 0;
+        }
+
+        .form-row .form-input::placeholder {
+            color: #bbb;
+        }
+
+        .form-row .form-input:disabled {
+            background: #f5f6f8;
+            color: #bbb;
+            border-radius: 4px;
+            padding: 6px 8px;
+        }
+
+        .form-row .form-arrow {
+            flex-shrink: 0;
+            color: #bbb;
+            font-size: 18px;
+            margin-left: 4px;
+            line-height: 1;
+        }
+
+        /* 备注 textarea 行 */
+        .form-row.area-row {
+            align-items: flex-start;
+            padding-top: 14px;
+        }
+
+        .form-row.area-row .form-textarea {
+            display: block;
+            width: 100%;
+            border: 1px solid #ebedf0;
+            border-radius: 4px;
+            padding: 8px 10px 22px;
+            font-size: 14px;
+            color: #222;
+            outline: none;
+            resize: none;
+            min-height: 72px;
+            font-family: inherit;
+        }
+
+        .form-row.area-row .form-textarea::placeholder {
+            color: #bbb;
+        }
+
+        .textarea-wrap {
+            flex: 1;
+            min-width: 0;
+            position: relative;
+        }
+
+        .textarea-wrap .char-count {
+            position: absolute;
+            right: 10px;
+            bottom: 6px;
+            font-size: 12px;
+            color: #999;
+            background: #fff;
+            padding: 0 2px;
+        }
+
+        /* 折叠区（其他基本信息） */
+        .collapse-body {
+            display: none;
+        }
+
+        .collapse-body.open {
+            display: block;
+        }
+
+        /* ===== 路线地址卡 ===== */
+        .addr-card {
+            background: #fff;
+            border-radius: 10px;
+            margin-bottom: 12px;
+            overflow: hidden;
+        }
+
+        .addr-card .addr-remove {
+            padding: 12px 14px 0;
+        }
+
+        /* ===== 提交按钮 ===== */
+        .submit-btn {
+            display: block;
+            width: 100%;
+            height: 46px;
+            background: #2d7aff;
+            color: #fff;
+            font-size: 16px;
+            font-weight: 500;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            margin: 8px 0 20px;
+            box-shadow: 0 4px 12px rgba(45, 122, 255, 0.25);
+        }
+
+        .submit-btn:active {
+            background: #1e6ef5;
+        }
+
+        /* 轻提示 */
+        .toast {
+            position: fixed;
+            left: 50%;
+            top: 45%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.75);
+            color: #fff;
+            font-size: 13px;
+            padding: 10px 18px;
+            border-radius: 6px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s;
+            z-index: 999;
+            max-width: 80vw;
+            text-align: center;
+        }
+
+        .toast.show {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+    <div class="page">
+        <!-- 顶部导航栏 -->
+        <div class="nav-bar">
+            <button class="back-btn" id="backBtn" type="button" title="返回">&lt;</button>
+            <div class="nav-title">新建订单</div>
+        </div>
+
+        <!-- 内容滚动区 -->
+        <div class="content">
+            <!-- 基本信息 -->
+            <div class="section-card">
+                <div class="section-head">
+                    <span class="section-bar"></span>
+                    <span class="section-title">基本信息</span>
+                    <div class="section-actions">
+                        <button class="link-btn section-toggle" type="button">收起</button>
+                    </div>
+                </div>
+                <div class="collapse-body open">
+                <div class="form-row" data-picker="货主" data-field="shipper" data-picker-url="../picker/picker-shipper.html">
+                    <div class="form-label"><span class="req">*</span>货主</div>
+                    <div class="form-body">
+                        <span class="form-value placeholder">请选择货主</span>
+                        <span class="form-arrow">&gt;</span>
+                    </div>
+                </div>
+                <div class="form-row" data-picker="本单调度员" data-field="dispatcher" data-drawer="dispatcher">
+                    <div class="form-label"><span class="req">*</span>本单调度员</div>
+                    <div class="form-body">
+                        <span class="form-value placeholder">请选择本单调度员</span>
+                        <span class="form-arrow">&gt;</span>
+                    </div>
+                </div>
+                <div class="form-row" data-picker="运输类型" data-field="transportType" data-drawer="transportType">
+                    <div class="form-label"><span class="req">*</span>运输类型</div>
+                    <div class="form-body">
+                        <span class="form-value">集装箱运输</span>
+                        <span class="form-arrow">&gt;</span>
+                    </div>
+                </div>
+                <div class="form-row" data-picker="业务类型" data-field="businessType" data-drawer="businessType">
+                    <div class="form-label"><span class="req">*</span>业务类型</div>
+                    <div class="form-body">
+                        <span class="form-value placeholder">请选择业务类型</span>
+                        <span class="form-arrow">&gt;</span>
+                    </div>
+                </div>
+                <div class="form-row" data-picker="柜型" data-field="containerType" data-drawer="containerType">
+                    <div class="form-label"><span class="req">*</span>柜型</div>
+                    <div class="form-body">
+                        <span class="form-value placeholder">请选择柜型</span>
+                        <span class="form-arrow">&gt;</span>
+                    </div>
+                </div>
+                <div class="form-row" data-picker="装货时间" data-field="loadTime" data-date="1">
+                    <div class="form-label"><span class="req">*</span>装货时间</div>
+                    <div class="form-body">
+                        <span class="form-value placeholder">请选择装货时间</span>
+                        <span class="form-arrow">&gt;</span>
+                    </div>
+                </div>
+                <div class="form-row" data-picker="卸货时间" data-field="unloadTime" data-date="1">
+                    <div class="form-label"><span class="req">*</span>卸货时间</div>
+                    <div class="form-body">
+                        <span class="form-value placeholder">请选卸货时间</span>
+                        <span class="form-arrow">&gt;</span>
+                    </div>
+                </div>
+                <div class="form-row area-row" data-field="remark">
+                    <div class="form-label">备注</div>
+                    <div class="textarea-wrap">
+                        <textarea class="form-textarea" id="remark" maxlength="140" placeholder="请输入备注"></textarea>
+                        <span class="char-count"><span id="remarkCount">0</span>/140</span>
+                    </div>
+                </div>
+                </div>
+            </div>
+
+            <!-- 其他基本信息（可折叠） -->
+            <div class="section-card">
+                <div class="section-head">
+                    <span class="section-bar"></span>
+                    <span class="section-title">其他基本信息</span>
+                    <div class="section-actions">
+                        <button class="link-btn section-toggle" id="otherToggle" type="button">展开</button>
+                    </div>
+                </div>
+                <div class="collapse-body" id="otherBody">
+                    <div class="form-row" data-picker="最迟提箱时间" data-field="lastContainerTime" data-date="1">
+                        <div class="form-label">最迟提箱时间</div>
+                        <div class="form-body">
+                            <span class="form-value placeholder">请选择最迟提箱时间</span>
+                            <span class="form-arrow">&gt;</span>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-label">客户联系人</div>
+                        <div class="form-body">
+                            <input class="form-input" type="text" placeholder="请输入客户联系人">
+                        </div>
+                    </div>
+                    <div class="form-row" data-field="customerOrderNo">
+                        <div class="form-label">客户订单号</div>
+                        <div class="form-body">
+                            <input class="form-input" type="text" placeholder="请输入客户订单号">
+                        </div>
+                    </div>
+                    <div class="form-row" data-picker="所属区域" data-field="region" data-drawer="region">
+                        <div class="form-label">所属区域</div>
+                        <div class="form-body">
+                            <span class="form-value placeholder">请选择所属区域</span>
+                            <span class="form-arrow">&gt;</span>
+                        </div>
+                    </div>
+                    <div class="form-row" data-field="distance">
+                        <div class="form-label">运输距离</div>
+                        <div class="form-body">
+                            <input class="form-input" type="number" min="0" value="0">
+                        </div>
+                    </div>
+                    <div class="form-row" data-field="taxRate">
+                        <div class="form-label">税点(%)</div>
+                        <div class="form-body">
+                            <input class="form-input" type="number" min="0" value="9">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 路线信息 -->
+            <div class="section-card">
+                <div class="section-head">
+                    <span class="section-bar"></span>
+                    <span class="section-title">路线信息</span>
+                    <div class="section-actions">
+                        <button class="link-btn" id="addLoad" type="button" style="display: none;">+装货地址</button>
+                        <button class="link-btn" id="addUnload" type="button" style="display: none;">+卸货地址</button>
+                        <button class="link-btn section-toggle" type="button" data-target="addrList">展开</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="collapse-body" id="addrList"></div>
+
+            <!-- 货物信息 -->
+            <div class="section-card">
+                <div class="section-head">
+                    <span class="section-bar"></span>
+                    <span class="section-title">货物信息</span>
+                    <div class="section-actions">
+                        <button class="link-btn section-toggle" type="button">收起</button>
+                    </div>
+                </div>
+                <div class="collapse-body open">
+                <div class="form-row" data-picker="货物名称" data-field="goodsName" data-picker-url="../picker/picker-goods.html">
+                    <div class="form-label">货物名称</div>
+                    <div class="form-body">
+                        <span class="form-value placeholder">请选择货物名称</span>
+                        <span class="form-arrow">&gt;</span>
+                    </div>
+                </div>
+                <div class="form-row" data-field="goodsType">
+                    <div class="form-label">货物类型</div>
+                    <div class="form-body">
+                        <input class="form-input" type="text" placeholder="请选择货物类型" disabled>
+                    </div>
+                </div>
+                <div class="form-row" data-picker="货物单位" data-field="goodsUnit" data-drawer="goodsUnit">
+                    <div class="form-label">货物单位</div>
+                    <div class="form-body">
+                        <span class="form-value placeholder">请选择货物单位</span>
+                        <span class="form-arrow">&gt;</span>
+                    </div>
+                </div>
+                <div class="form-row" data-field="goodsQty">
+                    <div class="form-label">货物量</div>
+                    <div class="form-body">
+                        <input class="form-input" type="text" data-number="1" placeholder="请输入货物量">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-label">备注</div>
+                    <div class="form-body">
+                        <input class="form-input" type="text" placeholder="请输入备注">
+                    </div>
+                </div>
+                </div>
+            </div>
+
+            <!-- 运价信息 -->
+            <div class="section-card">
+                <div class="section-head">
+                    <span class="section-bar"></span>
+                    <span class="section-title">运价信息</span>
+                    <div class="section-actions">
+                        <button class="link-btn section-toggle" type="button">收起</button>
+                    </div>
+                </div>
+                <div class="collapse-body open">
+                <div class="form-row" data-field="priceRecv">
+                    <div class="form-label"><span class="req">*</span>应收运价</div>
+                    <div class="form-body">
+                        <input class="form-input" id="priceRecv" type="text" data-number="1" placeholder="请输入单趟应收运价(元/车)">
+                    </div>
+                </div>
+                <div class="form-row" data-field="pricePay">
+                    <div class="form-label"><span class="req">*</span>应付运价</div>
+                    <div class="form-body">
+                        <input class="form-input" id="pricePay" type="text" data-number="1" placeholder="请输入单趟应付运价(元/车)">
+                    </div>
+                </div>
+                </div>
+            </div>
+
+            <!-- 提交 -->
+            <button class="submit-btn" id="submitBtn" type="button">提交</button>
+        </div>
+
+        <!-- 轻提示 -->
+        <div class="toast" id="toast"></div>
+    </div>
+
+    <script src="../../../js/drawer.js"></script>
+    <script src="../../../js/datepicker.js"></script>
+    <script src="../../../js/regionpicker.js"></script>
+
+    <script>
+        // ==================== 原型说明 ====================
+        // 本页为移动端 H5 平台端「新建订单」原型（pages/platform/order/order-create.html）
+        // 复制 / 编辑 场景共用本页结构（后续通过 URL 参数区分预填数据）
+        // 区块：基本信息 / 其他基本信息（可折叠） / 路线信息（动态增删地址卡；
+        //       运输类型为集装箱时额外固定显示提箱地点 / 还箱地点，柜型行也仅集装箱时显示） /
+        //       货物信息 / 运价信息 / 提交
+        // 交互：货主跳 picker 页；调度员/运输类型/业务类型/柜型/所属区域 弹底部抽屉；
+        //       时间类弹日期滚轮；地址行弹省市区联动滚轮；联系电话仅数字；
+        //       所有分组均支持展开/收起（主分组默认展开，其他基本信息默认收起）；提交前校验必填
+
+        // ==================== 状态 ====================
+        var addrSeq = 0;
+        var addrList = []; // { id, kind: 'load' | 'unload' }
+        var editMode = false; // 编辑模式：由订单列表「编辑」进入，标题改「编辑订单」并预填
+
+        // 初始：1 装 1 卸
+        addrList.push({ id: ++addrSeq, kind: 'load' });
+        addrList.push({ id: ++addrSeq, kind: 'unload' });
+
+        // 运输类型是否为集装箱：决定柜型行的显示/必填，及路线信息是否额外显示「提箱地点 / 还箱地点」
+        // 依据当前运输类型行的值初始化（默认预填「集装箱运输」）
+        var $transportVal = document.querySelector('[data-field="transportType"] .form-value');
+        var isContainer = !$transportVal || $transportVal.textContent.indexOf('集装箱') >= 0;
+
+        // 柜型行显隐：普货运输等非集装箱时隐藏且不参与必填校验
+        var $containerRow = document.querySelector('[data-field="containerType"]');
+        function syncContainerRow() {
+            if ($containerRow) {
+                $containerRow.style.display = isContainer ? '' : 'none';
+            }
+        }
+        syncContainerRow();
+
+        // ==================== DOM ====================
+        var $addrList = document.getElementById('addrList');
+        var $toast = document.getElementById('toast');
+
+        // ==================== 轻提示 ====================
+        var toastTimer = null;
+        function showToast(msg) {
+            $toast.textContent = msg;
+            $toast.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(function () {
+                $toast.classList.remove('show');
+            }, 2000);
+        }
+
+        // ==================== 地址卡渲染 ====================
+        // 一张地点卡的内部四行：地区选择行 + 详细地址 + 联系人 + 联系电话
+        // removable=true 时带「移除」按钮（仅普通装/卸货地址可移除）
+        function addrCardInner(label, removable) {
+            var html = '';
+            if (removable) {
+                html += '<div class="addr-remove"><button class="link-btn" data-act="remove" type="button">移除</button></div>';
+            }
+            html += '<div class="form-row" data-picker="' + label + '" data-region="1">'
+                + '<div class="form-label"><span class="req">*</span>' + label + '</div>'
+                + '<div class="form-body">'
+                + '<span class="form-value placeholder">请选择</span>'
+                + '<span class="form-arrow">&gt;</span>'
+                + '</div>'
+                + '</div>'
+                + '<div class="form-row">'
+                + '<div class="form-label">详细地址</div>'
+                + '<div class="form-body"><input class="form-input" type="text" placeholder="请输入详细地址"></div>'
+                + '</div>'
+                + '<div class="form-row">'
+                + '<div class="form-label">联系人</div>'
+                + '<div class="form-body"><input class="form-input" type="text" placeholder="请输入联系人"></div>'
+                + '</div>'
+                + '<div class="form-row">'
+                + '<div class="form-label">联系电话</div>'
+                + '<div class="form-body"><input class="form-input" type="tel" placeholder="请输入联系电话"></div>'
+                + '</div>';
+            return html;
+        }
+
+        function renderAddrList() {
+            var html = '';
+            // 集装箱运输：提箱地点（固定，置于最前）
+            if (isContainer) {
+                html += '<div class="addr-card" data-fixed="pickup">' + addrCardInner('提箱地点', false) + '</div>';
+            }
+            // 装货 / 卸货地址（可增删）
+            for (var i = 0; i < addrList.length; i++) {
+                var a = addrList[i];
+                var label = a.kind === 'load' ? '装货地址' : '卸货地址';
+                html += '<div class="addr-card" data-id="' + a.id + '">' + addrCardInner(label, true) + '</div>';
+            }
+            // 集装箱运输：还箱地点（固定，置于最后）
+            if (isContainer) {
+                html += '<div class="addr-card" data-fixed="return">' + addrCardInner('还箱地点', false) + '</div>';
+            }
+            $addrList.innerHTML = html;
+        }
+
+        renderAddrList();
+
+        // ==================== 返回 ====================
+        document.getElementById('backBtn').addEventListener('click', function () {
+            history.back();
+        });
+
+        // ==================== 备注字数统计 ====================
+        var $remark = document.getElementById('remark');
+        var $remarkCount = document.getElementById('remarkCount');
+        $remark.addEventListener('input', function () {
+            $remarkCount.textContent = this.value.length;
+        });
+
+        // ==================== 分组 展开/收起（通用） ====================
+        // 用箭头符号指示展开/收起（替代文字，与在途费用一致），初始化时按各分区当前状态同步箭头方向
+        function syncToggleArrows() {
+            document.querySelectorAll('.section-toggle').forEach(function (btn) {
+                var body;
+                var tid = btn.getAttribute('data-target');
+                if (tid) {
+                    body = document.getElementById(tid);
+                } else {
+                    var card = btn.closest('.section-card');
+                    body = card ? card.querySelector('.collapse-body') : null;
+                }
+                btn.classList.toggle('open', !!(body && body.classList.contains('open')));
+            });
+        }
+        // 点击整个 section-head 即可展开/收起（与在途费用一致）：
+        //   对应 .section-toggle 有 data-target 时按 id 定位目标（如路线信息，地址列表在卡片外）；
+        //   否则取同一 .section-card 内的 .collapse-body
+        document.querySelector('.content').addEventListener('click', function (e) {
+            var head = e.target.closest('.section-head');
+            if (!head) {
+                return;
+            }
+            // 头部内除「展开/收起」外的操作按钮（如「+装货地址」）不触发折叠
+            var ctrl = e.target.closest('button, a, input, select, textarea');
+            if (ctrl && !ctrl.classList.contains('section-toggle')) {
+                return;
+            }
+            var btn = head.querySelector('.section-toggle');
+            if (!btn) {
+                return;
+            }
+            var body;
+            var targetId = btn.getAttribute('data-target');
+            if (targetId) {
+                body = document.getElementById(targetId);
+            } else {
+                var card = head.closest('.section-card');
+                body = card ? card.querySelector('.collapse-body') : null;
+            }
+            if (!body) {
+                return;
+            }
+            var open = body.classList.toggle('open');
+            btn.classList.toggle('open', open);
+            // 路线信息收起时，隐藏「+装货地址 / +卸货地址」两个添加按钮
+            if (body.id === 'addrList') {
+                document.getElementById('addLoad').style.display = open ? '' : 'none';
+                document.getElementById('addUnload').style.display = open ? '' : 'none';
+            }
+        });
+        syncToggleArrows();
+
+        // ==================== 电话号码仅允许数字 ====================
+        // 委托监听 input 事件，覆盖动态渲染的地址卡联系电话（type="tel"）
+        // data-number 的输入框（货物量 / 运价）：允许数字 + 最多一个小数点
+        function sanitizeNumber(v) {
+            v = v.replace(/[^\d.]/g, '');
+            var dot = v.indexOf('.');
+            if (dot >= 0) {
+                v = v.slice(0, dot + 1) + v.slice(dot + 1).replace(/\./g, '');
+            }
+            return v;
+        }
+
+        document.querySelector('.content').addEventListener('input', function (e) {
+            var el = e.target;
+            if (!el || el.tagName !== 'INPUT') {
+                return;
+            }
+            if (el.type === 'tel' || el.hasAttribute('data-digit')) {
+                var digits = el.value.replace(/\D/g, '');
+                if (digits !== el.value) {
+                    el.value = digits;
+                }
+            } else if (el.hasAttribute('data-number')) {
+                var num = sanitizeNumber(el.value);
+                if (num !== el.value) {
+                    el.value = num;
+                }
+            }
+        });
+
+        // ==================== 添加 / 移除 地址 ====================
+        document.getElementById('addLoad').addEventListener('click', function () {
+            addrList.push({ id: ++addrSeq, kind: 'load' });
+            renderAddrList();
+        });
+        document.getElementById('addUnload').addEventListener('click', function () {
+            addrList.push({ id: ++addrSeq, kind: 'unload' });
+            renderAddrList();
+        });
+        $addrList.addEventListener('click', function (e) {
+            var btn = e.target.closest('[data-act="remove"]');
+            if (!btn) {
+                return;
+            }
+            var card = e.target.closest('.addr-card');
+            var id = Number(card.getAttribute('data-id'));
+            for (var i = 0; i < addrList.length; i++) {
+                if (addrList[i].id === id) {
+                    addrList.splice(i, 1);
+                    break;
+                }
+            }
+            renderAddrList();
+        });
+
+        // ==================== 下拉选择行 ====================
+        // 有 data-date 的行：弹出日期时间选择器（TmsDatepicker）
+        // 有 data-region 的行：弹出省/市/区三级联动滚轮（TmsRegionPicker）
+        // 有 data-drawer 的行：弹出通用底部抽屉（TmsDrawer，字段配置见 js/drawer.js）
+        // 有 data-picker-url 的行：真实跳转到对应 picker 页（通过 sessionStorage 回传）
+        // 其他行：原型中统一 toast 提示
+        document.querySelector('.content').addEventListener('click', function (e) {
+            var picker = e.target.closest('[data-picker]');
+            if (!picker) {
+                return;
+            }
+            var $val = picker.querySelector('.form-value');
+            if (picker.hasAttribute('data-date')) {
+                TmsDatepicker.open({
+                    title: '请选择' + picker.getAttribute('data-picker'),
+                    value: $val && !$val.classList.contains('placeholder') ? $val.textContent : null,
+                    onConfirm: function (value) {
+                        if ($val) {
+                            $val.textContent = value;
+                            $val.classList.remove('placeholder');
+                        }
+                    }
+                });
+                return;
+            }
+            if (picker.hasAttribute('data-region')) {
+                TmsRegionPicker.open({
+                    value: $val && !$val.classList.contains('placeholder') ? $val.textContent : null,
+                    onConfirm: function (value) {
+                        if ($val) {
+                            $val.textContent = value;
+                            $val.classList.remove('placeholder');
+                        }
+                    }
+                });
+                return;
+            }
+            var drawer = picker.getAttribute('data-drawer');
+            if (drawer) {
+                TmsDrawer.open(drawer, function (value) {
+                    if ($val) {
+                        $val.textContent = value;
+                        $val.classList.remove('placeholder');
+                    }
+                    // 运输类型变化时，重算是否集装箱并刷新路线信息（提箱/还箱的显隐）与柜型行显隐
+                    if (drawer === 'transportType') {
+                        isContainer = value.indexOf('集装箱') >= 0;
+                        renderAddrList();
+                        syncContainerRow();
+                    }
+                });
+                return;
+            }
+            var url = picker.getAttribute('data-picker-url');
+            if (url) {
+                saveFormState();
+                window.location.href = url;
+                return;
+            }
+            showToast('（原型）选择' + picker.getAttribute('data-picker'));
+        });
+
+        // ==================== 接收 picker 页回传的结果 ====================
+        // 约定：picker 页写入 sessionStorage 的 tms_picker_result = { field, value, extra? }
+        //   extra 为可选的「其他字段→值」映射（如选货物同时带出货物类型）
+        // 回填优先 .form-value（只读展示行），否则 input/textarea（可输入行）
+        function fillField(field, value) {
+            var row = document.querySelector('[data-field="' + field + '"]');
+            if (!row) {
+                return;
+            }
+            var $val = row.querySelector('.form-value');
+            if ($val) {
+                if (!value) {
+                    return;
+                }
+                $val.textContent = value;
+                $val.classList.remove('placeholder');
+                return;
+            }
+            var input = row.querySelector('input, textarea');
+            if (input) {
+                input.value = value || '';
+            }
+        }
+
+        function applyPickerResult() {
+            var raw = null;
+            try {
+                raw = sessionStorage.getItem('tms_picker_result');
+            } catch (err) {
+                return;
+            }
+            if (!raw) {
+                return;
+            }
+            try {
+                sessionStorage.removeItem('tms_picker_result');
+            } catch (err) { /* ignore */ }
+            var result;
+            try {
+                result = JSON.parse(raw);
+            } catch (err) {
+                return;
+            }
+            if (result.field) {
+                fillField(result.field, result.value);
+            }
+            if (result.extra) {
+                for (var k in result.extra) {
+                    if (result.extra.hasOwnProperty(k)) {
+                        fillField(k, result.extra[k]);
+                    }
+                }
+            }
+        }
+
+        // ==================== 编辑模式：预填当前订单 ====================
+        // 订单列表「编辑」把整条订单写入 sessionStorage 的 tms_order_edit 后跳转本页。
+        // 本页结构与新建完全一致，仅：改标题为「编辑订单」+ 按订单数据回填各字段与路线地址卡。
+        var EDIT_KEY = 'tms_order_edit';
+        var COPY_KEY = 'tms_order_copy'; // 复制：预填当前订单但保持新建模式
+
+        function loadEditOrder() {
+            try {
+                var raw = sessionStorage.getItem(EDIT_KEY);
+                return raw ? JSON.parse(raw) : null;
+            } catch (err) {
+                return null;
+            }
+        }
+
+        function loadCopyOrder() {
+            try {
+                var raw = sessionStorage.getItem(COPY_KEY);
+                return raw ? JSON.parse(raw) : null;
+            } catch (err) {
+                return null;
+            }
+        }
+
+        function setEditTitle() {
+            var nt = document.querySelector('.nav-title');
+            if (nt) {
+                nt.textContent = '编辑订单';
+            }
+            document.title = '零壹TMS · 编辑订单';
+            var sb = document.getElementById('submitBtn');
+            if (sb) {
+                sb.textContent = '保存';
+            }
+        }
+
+        // 回填单张地址卡：地区 + 详细地址/联系人/联系电话（卡内固定 3 个输入框，按序取）
+        function fillAddrCard(card, d) {
+            if (!card || !d) {
+                return;
+            }
+            var $region = card.querySelector('[data-region] .form-value');
+            if ($region && d.region) {
+                $region.textContent = d.region;
+                $region.classList.remove('placeholder');
+            }
+            var inputs = card.querySelectorAll('.form-body input');
+            if (inputs[0] && d.detail) {
+                inputs[0].value = d.detail;
+            }
+            if (inputs[1] && d.contact) {
+                inputs[1].value = d.contact;
+            }
+            if (inputs[2] && d.phone) {
+                inputs[2].value = d.phone;
+            }
+        }
+
+        // 按订单 routes 重建地址卡并回填（集装箱时额外填提箱/还箱固定卡）
+        function fillRoutes(routes) {
+            if (!routes) {
+                return;
+            }
+            var items = [];
+            var i;
+            if (routes.loads) {
+                for (i = 0; i < routes.loads.length; i++) {
+                    items.push({ kind: 'load', d: routes.loads[i] });
+                }
+            }
+            if (routes.unloads) {
+                for (i = 0; i < routes.unloads.length; i++) {
+                    items.push({ kind: 'unload', d: routes.unloads[i] });
+                }
+            }
+            addrList = [];
+            addrSeq = 0;
+            for (i = 0; i < items.length; i++) {
+                addrList.push({ id: ++addrSeq, kind: items[i].kind });
+            }
+            renderAddrList();
+            for (i = 0; i < items.length; i++) {
+                fillAddrCard(document.querySelector('#addrList .addr-card[data-id="' + addrList[i].id + '"]'), items[i].d);
+            }
+            if (isContainer) {
+                fillAddrCard(document.querySelector('#addrList .addr-card[data-fixed="pickup"]'), routes.pickup);
+                fillAddrCard(document.querySelector('#addrList .addr-card[data-fixed="return"]'), routes.returns);
+            }
+        }
+
+        function prefillOrder(order) {
+            var d = order.detail || {};
+            fillField('shipper', order.shipper);
+            fillField('dispatcher', order.dispatcher);
+            fillField('loadTime', order.loadTime);
+            fillField('unloadTime', order.unloadTime);
+            if (d.transportType) {
+                isContainer = d.transportType.indexOf('集装箱') >= 0;
+                fillField('transportType', d.transportType);
+            }
+            fillField('businessType', d.businessType);
+            fillField('containerType', d.containerType);
+            fillField('lastContainerTime', d.lastContainerTime);
+            fillField('region', d.region);
+            fillField('customerOrderNo', d.customerOrderNo);
+            fillField('distance', d.distance);
+            fillField('taxRate', d.taxRate);
+            fillField('goodsName', d.goodsName);
+            fillField('goodsType', d.goodsType);
+            fillField('goodsUnit', d.goodsUnit);
+            fillField('goodsQty', d.goodsQty);
+            fillField('priceRecv', d.priceRecv);
+            fillField('pricePay', d.pricePay);
+            fillField('remark', d.remark);
+            fillRoutes(d.routes);
+            syncContainerRow();
+            var $rm = document.getElementById('remark');
+            var $rc = document.getElementById('remarkCount');
+            if ($rm && $rc) {
+                $rc.textContent = $rm.value.length;
+            }
+        }
+
+        // ==================== 表单快照（跨 picker 跳转保留已填数据） ====================
+        // 痛点：file:// 下跳 picker 页是整页导航，history.back() 回来时页面重新加载，
+        //       已填的输入框与只读 .form-value 全部丢失。
+        // 方案：跳转前按 DOM 顺序快照所有值节点 + 地址卡结构；回来后先恢复结构再按序回填，
+        //       然后套用 picker 回传的新值。若命中 bfcache（页面未重载）则仅清理快照。
+        var FORM_STATE_KEY = 'tms_form_state_order';
+
+        function saveFormState() {
+            var nodes = document.querySelectorAll('.content input, .content textarea, .content .form-value');
+            var arr = [];
+            for (var i = 0; i < nodes.length; i++) {
+                var n = nodes[i];
+                if (n.classList.contains('form-value')) {
+                    arr.push(n.classList.contains('placeholder') ? '' : n.textContent);
+                } else {
+                    arr.push(n.value);
+                }
+            }
+            var data = { nodes: arr, addrList: addrList, addrSeq: addrSeq, isContainer: isContainer };
+            try {
+                sessionStorage.setItem(FORM_STATE_KEY, JSON.stringify(data));
+            } catch (err) { /* ignore */ }
+        }
+
+        function restoreFormState() {
+            var raw = null;
+            try {
+                raw = sessionStorage.getItem(FORM_STATE_KEY);
+            } catch (err) {
+                return;
+            }
+            if (!raw) {
+                return;
+            }
+            try {
+                sessionStorage.removeItem(FORM_STATE_KEY);
+            } catch (err) { /* ignore */ }
+            var data;
+            try {
+                data = JSON.parse(raw);
+            } catch (err) {
+                return;
+            }
+            // 先恢复地址卡结构与运输类型，保证值节点顺序与保存时一致
+            if (data.addrList) {
+                addrList = data.addrList;
+            }
+            if (typeof data.addrSeq === 'number') {
+                addrSeq = data.addrSeq;
+            }
+            if (typeof data.isContainer === 'boolean') {
+                isContainer = data.isContainer;
+            }
+            renderAddrList();
+            syncContainerRow();
+            var nodes = document.querySelectorAll('.content input, .content textarea, .content .form-value');
+            for (var i = 0; i < nodes.length && i < data.nodes.length; i++) {
+                var n = nodes[i];
+                var v = data.nodes[i];
+                if (n.classList.contains('form-value')) {
+                    if (v) {
+                        n.textContent = v;
+                        n.classList.remove('placeholder');
+                    }
+                } else {
+                    n.value = v;
+                }
+            }
+            var $rm = document.getElementById('remark');
+            var $rc = document.getElementById('remarkCount');
+            if ($rm && $rc) {
+                $rc.textContent = $rm.value.length;
+            }
+        }
+
+        // 首次加载、bfcache 恢复、history.back() 回到本页都会触发 pageshow
+        window.addEventListener('pageshow', function (e) {
+            if (e.persisted) {
+                // 整页被缓存恢复，DOM 未丢失，仅清理离开时保存的快照，避免下次误恢复
+                try {
+                    sessionStorage.removeItem(FORM_STATE_KEY);
+                } catch (err) { /* ignore */ }
+            }
+            applyPickerResult();
+        });
+
+        // 无 bfcache 时页面会重新加载：先恢复离开前的表单快照，再按编辑数据预填，最后套用 picker 回传的新值
+        var hasSnapshot = false;
+        try {
+            hasSnapshot = !!sessionStorage.getItem(FORM_STATE_KEY);
+        } catch (err) { /* ignore */ }
+        restoreFormState();
+        var editOrder = loadEditOrder();
+        var copyOrder = loadCopyOrder();
+        if (editOrder) {
+            editMode = true;
+            setEditTitle();
+            // 首次进入（无快照）才按订单数据预填；从 picker 返回时快照已含用户改动，不覆盖
+            if (!hasSnapshot) {
+                prefillOrder(editOrder);
+            }
+        } else if (copyOrder) {
+            // 复制：预填当前订单，但保持新建模式（标题「新建订单」、提交为新单），供微调后提交
+            if (!hasSnapshot) {
+                prefillOrder(copyOrder);
+            }
+        }
+        applyPickerResult();
+
+        // ==================== 提交校验 ====================
+        // 必填项：货主 / 本单调度员 / 业务类型 / 装货时间 / 卸货时间 /
+        //         装货地址 / 卸货地址 / 单趟应收到运价 / 单趟应付运价
+        //         集装箱运输额外必填：柜型 / 提箱地点 / 还箱地点
+        // 原型中下拉选择行没有真实值，用 form-value 是否含 placeholder 类判断
+        function isPickerFilled(name) {
+            var row = document.querySelector('[data-picker="' + name + '"]');
+            if (!row) {
+                return true;
+            }
+            var v = row.querySelector('.form-value');
+            return v && !v.classList.contains('placeholder');
+        }
+
+        document.getElementById('submitBtn').addEventListener('click', function () {
+            var requiredPickers = ['货主', '本单调度员', '业务类型', '装货时间', '卸货时间'];
+            // 集装箱运输额外必填：柜型 / 提箱地点 / 还箱地点
+            if (isContainer) {
+                requiredPickers.push('柜型', '提箱地点', '还箱地点');
+            }
+            for (var i = 0; i < requiredPickers.length; i++) {
+                if (!isPickerFilled(requiredPickers[i])) {
+                    showToast('请选择' + requiredPickers[i]);
+                    return;
+                }
+            }
+            // 地址：至少 1 装 1 卸
+            var hasLoad = false;
+            var hasUnload = false;
+            for (var j = 0; j < addrList.length; j++) {
+                if (addrList[j].kind === 'load') {
+                    hasLoad = true;
+                } else {
+                    hasUnload = true;
+                }
+            }
+            if (!hasLoad) {
+                showToast('请添加装货地址');
+                return;
+            }
+            if (!hasUnload) {
+                showToast('请添加卸货地址');
+                return;
+            }
+            if (!document.getElementById('priceRecv').value.trim()) {
+                showToast('请输入单趟应收运价');
+                return;
+            }
+            if (!document.getElementById('pricePay').value.trim()) {
+                showToast('请输入单趟应付运价');
+                return;
+            }
+            try {
+                sessionStorage.removeItem(EDIT_KEY);
+                sessionStorage.removeItem(COPY_KEY);
+                sessionStorage.removeItem(FORM_STATE_KEY);
+            } catch (err) { /* ignore */ }
+            showToast(editMode ? '（原型）保存成功' : '（原型）提交成功');
+            setTimeout(function () {
+                history.back();
+            }, 800);
+        });
+    </script>
+</body>
+</html>

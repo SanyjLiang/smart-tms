@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>零壹TMS · 车辆详情</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background: #f7f7f7;
+            overflow-x: hidden;
+        }
+
+        /* 页面容器：始终铺满屏宽（手机/浏览器设备模拟/桌面预览） */
+        .page {
+            max-width: 100%;
+            margin: 0 auto;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background: #f7f7f7;
+            box-shadow: none;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* 顶部导航栏 */
+        .nav-bar {
+            flex-shrink: 0;
+            height: 46px;
+            background: #2d7aff;
+            display: flex;
+            align-items: center;
+            padding: 0 10px;
+        }
+
+        .nav-bar .back-btn {
+            flex-shrink: 0;
+            width: 28px;
+            height: 28px;
+            border: none;
+            background: transparent;
+            color: #fff;
+            font-size: 26px;
+            line-height: 1;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .nav-bar .nav-title {
+            flex: 1;
+            text-align: center;
+            color: #fff;
+            font-size: 17px;
+            font-weight: 600;
+        }
+
+        .nav-bar .nav-holder {
+            width: 28px;
+            flex-shrink: 0;
+        }
+
+        /* 内容滚动区 */
+        .content {
+            flex: 1;
+            overflow-y: auto;
+            overflow-x: hidden;
+            -webkit-overflow-scrolling: touch;
+            padding: 12px 0 20px;
+        }
+
+        .card {
+            background: #fff;
+            margin: 0 12px 12px;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .sec-head {
+            display: flex;
+            align-items: center;
+            padding: 14px;
+            background: #f6f9ff;
+        }
+
+        .sec-bar {
+            width: 4px;
+            height: 16px;
+            background: #2d7aff;
+            border-radius: 2px;
+            margin-right: 8px;
+        }
+
+        .sec-title {
+            font-size: 16px;
+            font-weight: 700;
+            color: #222;
+        }
+
+        /* 只读信息行 */
+        .d-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px;
+            border-top: 1px solid #f2f2f2;
+            font-size: 15px;
+            min-height: 48px;
+        }
+
+        .d-label {
+            color: #333;
+            flex-shrink: 0;
+            margin-right: 16px;
+        }
+
+        .d-value {
+            color: #222;
+            font-weight: 700;
+            text-align: right;
+            word-break: break-all;
+        }
+
+        .badge {
+            display: inline-block;
+            font-size: 12px;
+            font-weight: 400;
+            color: #2faf6f;
+            background: #fff;
+            border: 1px solid #b7e6cc;
+            border-radius: 4px;
+            padding: 1px 6px;
+            margin-left: 8px;
+            vertical-align: middle;
+        }
+
+        /* 图片占位行 */
+        .img-box {
+            width: 40px;
+            height: 40px;
+            border-radius: 4px;
+            background: #f2f3f5;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .img-box svg {
+            width: 20px;
+            height: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="page">
+        <!-- 顶部导航栏 -->
+        <div class="nav-bar">
+            <button class="back-btn" id="backBtn" type="button" title="返回">&lt;</button>
+            <div class="nav-title">车辆详情</div>
+            <div class="nav-holder"></div>
+        </div>
+
+        <!-- 内容滚动区 -->
+        <div class="content" id="content">
+            <!-- 基本信息 -->
+            <div class="card">
+                <div class="sec-head">
+                    <span class="sec-bar"></span>
+                    <span class="sec-title">基本信息</span>
+                </div>
+                <div id="secBasic"></div>
+            </div>
+
+            <!-- 行驶证信息 -->
+            <div class="card">
+                <div class="sec-head">
+                    <span class="sec-bar"></span>
+                    <span class="sec-title">行驶证信息</span>
+                </div>
+                <div id="secLicense"></div>
+            </div>
+
+            <!-- 道路运输证 -->
+            <div class="card">
+                <div class="sec-head">
+                    <span class="sec-bar"></span>
+                    <span class="sec-title">道路运输证</span>
+                </div>
+                <div id="secRoad"></div>
+            </div>
+
+            <!-- 挂靠信息 -->
+            <div class="card">
+                <div class="sec-head">
+                    <span class="sec-bar"></span>
+                    <span class="sec-title">挂靠信息</span>
+                </div>
+                <div id="secAttach"></div>
+            </div>
+
+            <!-- 车主信息 -->
+            <div class="card">
+                <div class="sec-head">
+                    <span class="sec-bar"></span>
+                    <span class="sec-title">车主信息</span>
+                </div>
+                <div id="secOwner"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==================== 原型说明 ====================
+        // 本页为移动端 H5 司机端「车辆详情」原型（pages/driver/vehicle/vehicle-detail.html），与平台端一致
+        // 入口：车辆列表点击卡片主体（非操作栏）→ 写入 sessionStorage['tms_vehicle_view'] 后跳本页
+        // 结构：只读分区卡片（基本信息/行驶证信息/道路运输证/挂靠信息/车主信息）
+
+        var VIEW_KEY = 'tms_vehicle_view';
+
+        function esc(s) {
+            return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        }
+
+        function loadVehicle() {
+            try {
+                var raw = sessionStorage.getItem(VIEW_KEY);
+                return raw ? JSON.parse(raw) : null;
+            } catch (err) {
+                return null;
+            }
+        }
+
+        // ==================== 渲染 ====================
+        function rowHtml(label, value, opts) {
+            opts = opts || {};
+            var v = '<span class="d-value">' + esc(value)
+                + (opts.badge ? '<span class="badge">' + esc(opts.badge) + '</span>' : '')
+                + '</span>';
+            return '<div class="d-row"><span class="d-label">' + esc(label) + '</span>' + v + '</div>';
+        }
+
+        // 图片占位行（右侧灰底图标）
+        var IMG_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="#bbb" stroke-width="1.6">'
+            + '<rect x="3" y="4" width="18" height="16" rx="2"/>'
+            + '<circle cx="8.5" cy="9.5" r="1.8"/>'
+            + '<path d="M4 18l5-5 3 3 4-4 4 4" stroke-linejoin="round"/>'
+            + '</svg>';
+
+        function imgRowHtml(label) {
+            return '<div class="d-row"><span class="d-label">' + esc(label) + '</span>'
+                + '<span class="img-box">' + IMG_SVG + '</span></div>';
+        }
+
+        function render(vehicle) {
+            var d = vehicle || {};
+
+            // 基本信息
+            var basic = '';
+            basic += rowHtml('经营方式', d.operateMode || '', { badge: d.audit || '' });
+            basic += rowHtml('速记码', d.shortCode || '');
+            basic += rowHtml('车辆审验到期时间', d.inspectValidTo || '');
+            basic += rowHtml('绑定挂车', d.trailerBind || '');
+            basic += rowHtml('绑定司机', d.driverBinds || '');
+            basic += rowHtml('负责人', d.manager || '');
+            basic += rowHtml('品牌型号', d.brandModel || '');
+            basic += rowHtml('发动机号', d.engineNo || '');
+            basic += rowHtml('机动车登记证书编号', d.registerCertNo || '');
+            basic += rowHtml('创建人', d.creator || '智运');
+            basic += rowHtml('创建时间', d.createTime || '');
+            basic += rowHtml('备注', d.remark || '');
+            document.getElementById('secBasic').innerHTML = basic;
+
+            // 行驶证信息
+            var lic = '';
+            lic += rowHtml('车牌号', d.fullPlateNo || d.plateNo || '');
+            lic += rowHtml('车牌颜色', d.plateColor || '');
+            lic += rowHtml('车辆类型', d.vehicleType || '');
+            lic += rowHtml('车辆识别代码(车架号)', d.vin || '');
+            lic += rowHtml('所属人', d.owner || '');
+            lic += rowHtml('使用性质', d.useNature || '');
+            lic += rowHtml('发证机关', d.issueAuthority || '');
+            lic += rowHtml('注册日期', d.registerDate || '');
+            lic += rowHtml('发证日期', d.issueDate || '');
+            lic += rowHtml('总质量(kg)', d.totalWeight || '0');
+            lic += rowHtml('核定载质量(载重kg)', d.loadWeight || '0');
+            lic += rowHtml('外廓尺寸', d.outerSize || '');
+            lic += rowHtml('能源类型', d.energyType || '');
+            lic += imgRowHtml('行驶证正本');
+            lic += imgRowHtml('行驶证副本');
+            document.getElementById('secLicense').innerHTML = lic;
+
+            // 道路运输证
+            var road = '';
+            road += rowHtml('道路运输证号', d.roadPermitNo || '');
+            road += rowHtml('道路运输经营许可证', d.roadOpLicense || '');
+            road += rowHtml('道运证有效期开始日期', d.permitValidFrom || '');
+            road += rowHtml('道运证有效期结束日期', d.permitValidTo || '');
+            road += imgRowHtml('道路运输证');
+            document.getElementById('secRoad').innerHTML = road;
+
+            // 挂靠信息
+            var attach = '';
+            attach += rowHtml('挂靠协议到期时间', d.attachAgreeTo || '');
+            attach += imgRowHtml('挂靠企业协议');
+            document.getElementById('secAttach').innerHTML = attach;
+
+            // 车主信息
+            var owner = '';
+            owner += rowHtml('车主', d.ownerName || '');
+            owner += rowHtml('车主银行', d.ownerBank || '');
+            owner += rowHtml('车主银行账号', d.ownerBankAccount || '');
+            document.getElementById('secOwner').innerHTML = owner;
+        }
+
+        render(loadVehicle());
+
+        // ==================== 交互 ====================
+        // 返回上一页
+        document.getElementById('backBtn').addEventListener('click', function () {
+            history.back();
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+# 添加本地默认值，防止 Nacos 未连上时解析失败
+sn:
+  j10-statistics: j10-statistics
+sp:
+  j10-statistics: 20001
+
+server:
+  port: ${sp.j10-statistics}
+  servlet:
+    context-path: /j10-statistics
+spring:
+  application:
+    name: ${sn.j10-statistics}

@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zeroone.star.tmsap.mapper.yyzqmapper.YYZQMapper">
+
+    <resultMap id="ApPageResultMap" type="com.zeroone.star.project.vo.j5.ap.GetApPageListVO">
+        <result column="pay_order_number" property="payOrderNumber"/>
+        <result column="waybill_number" property="waybillNumber"/>
+        <result column="shipper_name" property="shipperName"/>
+        <result column="container_number" property="containerNumber"/>
+        <result column="audit_status" property="auditStatus"/>
+        <result column="create_user_id" property="createUserId"/>
+        <result column="pay_status" property="payStatus"/>
+        <result column="payable_cash_amount" property="payableCashAmount"/>
+        <result column="paid_amount" property="paidAmount"/>
+        <result column="profit_amount" property="profitAmount"/>
+        <result column="receipt_attachment" property="receiptAttachment"/>
+        <result column="enterprise_id" property="enterpriseId"/>
+        <result column="remark" property="remark"/>
+        <result column="create_user" property="createUser"/>
+        <result column="create_time" property="createTime"/>
+        <result column="fleet_id" property="fleet"/>
+
+        <association property="driver" javaType="com.zeroone.star.project.vo.j5.ap.GetApPageListVO$DriverInfo">
+            <result column="driver_id" property="driverId"/>
+            <result column="driver_name" property="driverName"/>
+            <result column="telephone" property="telephone"/>
+        </association>
+
+        <association property="vehicle" javaType="com.zeroone.star.project.vo.j5.ap.GetApPageListVO$VehicleInfo">
+            <result column="vehicle_id" property="vehicleId"/>
+            <result column="vehicle_number" property="vehicleNumber"/>
+        </association>
+
+        <association property="receiveInfoVO" javaType="com.zeroone.star.project.vo.j5.ap.GetApPageListVO$ReceiveInfoVO">
+            <result column="receive_bank_type" property="receiveBankType"/>
+            <result column="receive_bank_name" property="receiveBankName"/>
+            <result column="receive_bank_branch_name" property="receiveBankBranchName"/>
+            <result column="receive_account_name" property="receiveAccountName"/>
+            <result column="receive_bank_account" property="receiveBankAccount"/>
+        </association>
+
+        <association property="paymentInfoVO" javaType="com.zeroone.star.project.vo.j5.ap.GetApPageListVO$PaymentInfoVO">
+            <result column="pay_bank_name" property="payBankName"/>
+            <result column="pay_account_name" property="payAccountName"/>
+            <result column="pay_bank_account" property="payBankAccount"/>
+            <result column="pay_user_name" property="payUserName"/>
+            <result column="pay_time" property="payTime"/>
+        </association>
+
+        <association property="verificationInfoVO" javaType="com.zeroone.star.project.vo.j5.ap.GetApPageListVO$VerificationInfoVO">
+            <result column="verification_user_name" property="verificationUserName"/>
+            <result column="verification_time" property="verificationTime"/>
+        </association>
+    </resultMap>
+
+    <select id="getApPageList" resultMap="ApPageResultMap">
+        SELECT
+            po.pay_order_number,
+            w.waybill_number,
+            s.consignor AS shipper_name,
+            po.driver_id,
+            d.driver_name,
+            d.telephone,
+            po.vehicle_id,
+            v.vehicle_number,
+            po.fleet_id,
+            w.container_number,
+            po.audit_status,
+            po.create_user_id,
+            po.pay_order_status AS pay_status,
+            po.payable_total_amount AS payable_cash_amount,
+            po.paid_total_amount AS paid_amount,
+            w.profit_amount,
+            w.receipt_attachment,
+            w.enterprise_id,
+            po.remark,
+            po.create_user_name AS create_user,
+            po.create_time,
+            por.receive_bank_type,
+            por.receive_bank_name,
+            por.receive_bank_branch_name,
+            por.receive_account_name,
+            por.receive_bank_account,
+            pop.pay_bank_name,
+            pop.pay_account_name,
+            pop.pay_bank_account,
+            pop.create_user_name AS pay_user_name,
+            pop.create_time AS pay_time,
+            pov.create_user_name AS verification_user_name,
+            pov.create_time AS verification_time
+        FROM t_pay_order po
+        LEFT JOIN t_waybill w ON po.waybill_id = w.waybill_id
+        LEFT JOIN t_shipper s ON po.shipper_id = s.shipper_id
+        LEFT JOIN t_driver d ON po.driver_id = d.driver_id
+        LEFT JOIN t_vehicle v ON po.vehicle_id = v.vehicle_id
+        LEFT JOIN t_fleet f ON po.fleet_id = f.fleet_id
+        LEFT JOIN t_pay_order_receive por ON po.pay_order_id = por.pay_order_id
+        LEFT JOIN t_pay_order_payment pop ON po.pay_order_id = pop.pay_order_id
+        LEFT JOIN t_pay_order_verification pov ON po.pay_order_id = pov.pay_order_id
+        <where>
+            <if test="query.driverName != null and query.driverName != ''">
+                AND d.driver_name LIKE CONCAT('%', #{query.driverName}, '%')
+            </if>
+            <if test="query.vehicleNo != null and query.vehicleNo != ''">
+                AND v.vehicle_number LIKE CONCAT('%', #{query.vehicleNo}, '%')
+            </if>
+            <if test="query.fleetName != null and query.fleetName != ''">
+                AND f.fleet_name LIKE CONCAT('%', #{query.fleetName}, '%')
+            </if>
+            <if test="query.shipperName != null and query.shipperName != ''">
+                AND s.consignor LIKE CONCAT('%', #{query.shipperName}, '%')
+            </if>
+            <if test="query.keyword != null and query.keyword != ''">
+                AND (
+                    po.pay_order_number LIKE CONCAT('%', #{query.keyword}, '%')
+                    OR w.waybill_number LIKE CONCAT('%', #{query.keyword}, '%')
+                    OR w.container_number LIKE CONCAT('%', #{query.keyword}, '%')
+                    OR po.remark LIKE CONCAT('%', #{query.keyword}, '%')
+                )
+            </if>
+            <if test="query.waybillNumber != null and query.waybillNumber != ''">
+                <bind name="waybillNumbers" value="query.waybillNumber.split(',')"/>
+                AND w.waybill_number IN
+                <foreach collection="waybillNumbers" item="wn" open="(" separator="," close=")">
+                    TRIM(#{wn})
+                </foreach>
+            </if>
+            <if test="query.createUser != null and query.createUser != ''">
+                AND po.create_user_name = #{query.createUser}
+            </if>
+            <if test="query.createStartTime != null">
+                AND po.create_time &gt;= #{query.createStartTime}
+            </if>
+            <if test="query.createEndTime != null">
+                AND po.create_time &lt; DATE_ADD(#{query.createEndTime}, INTERVAL 1 DAY)
+            </if>
+            <if test="query.payStartTime != null">
+                AND pop.create_time &gt;= #{query.payStartTime}
+            </if>
+            <if test="query.payEndTime != null">
+                AND pop.create_time &lt; DATE_ADD(#{query.payEndTime}, INTERVAL 1 DAY)
+            </if>
+        </where>
+        ORDER BY po.create_time DESC
+    </select>
+
+</mapper>

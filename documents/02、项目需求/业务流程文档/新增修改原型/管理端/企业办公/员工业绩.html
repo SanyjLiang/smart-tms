@@ -1,0 +1,1312 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>零壹TMS · 员工业绩</title>
+    <link rel="stylesheet" href="css/common.css">
+    <style>
+        .filter-select {
+            padding: 7px 12px;
+            border: 1px solid #d9d9d9;
+            border-radius: 4px;
+            font-size: 13px;
+            outline: none;
+            color: #1f2329;
+            background: #fff;
+            cursor: pointer;
+            min-width: 130px;
+        }
+
+        .filter-select:focus {
+            border-color: #1a68e8;
+        }
+
+        /* 年份选择框 */
+        .year-picker {
+            position: relative;
+            display: inline-block;
+        }
+
+        .year-picker-input {
+            width: 120px;
+            padding-right: 28px;
+            cursor: pointer;
+            caret-color: transparent;
+        }
+
+        .year-picker-arrow {
+            position: absolute;
+            right: 26px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 10px;
+            color: #86909c;
+            pointer-events: none;
+        }
+
+        .year-picker-clear {
+            position: absolute;
+            right: 6px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #c9cdd4;
+            color: #fff;
+            font-size: 9px;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            line-height: 1;
+        }
+
+        .year-picker-clear.show {
+            display: inline-flex;
+        }
+
+        .year-picker-clear:hover {
+            background: #86909c;
+        }
+
+        .year-picker-panel {
+            position: absolute;
+            top: calc(100% + 4px);
+            left: 0;
+            width: 216px;
+            background: #fff;
+            border: 1px solid #e5e6eb;
+            border-radius: 6px;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+            padding: 10px;
+            z-index: 100;
+            display: none;
+        }
+
+        .year-picker-panel.show {
+            display: block;
+        }
+
+        .year-picker-panel-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+
+        .year-nav-btn {
+            width: 24px;
+            height: 24px;
+            border: none;
+            background: #f2f3f5;
+            border-radius: 4px;
+            color: #4e5969;
+            font-size: 11px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .year-nav-btn:hover {
+            background: #e5e6eb;
+        }
+
+        .year-nav-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .year-range {
+            font-size: 13px;
+            font-weight: 500;
+            color: #1f2329;
+        }
+
+        .year-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 4px;
+        }
+
+        .year-cell {
+            padding: 7px 0;
+            text-align: center;
+            font-size: 13px;
+            color: #4e5969;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        .year-cell:hover {
+            background: #f2f3f5;
+        }
+
+        .year-cell.active {
+            background: #1a68e8;
+            color: #fff;
+        }
+
+        .year-cell.empty {
+            cursor: default;
+        }
+
+        .year-cell.empty:hover {
+            background: transparent;
+        }
+
+        /* 弹窗内年份选择框（宽度自适应表单） */
+        .form-year-picker {
+            width: 100%;
+        }
+
+        .form-year-picker .year-picker-input {
+            width: 100%;
+        }
+
+        /* 员工选择框（表单触发） */
+        .emp-picker {
+            position: relative;
+            width: 100%;
+        }
+
+        .emp-picker-input {
+            cursor: pointer;
+            caret-color: transparent;
+            padding-right: 28px;
+        }
+
+        .emp-picker-icon {
+            position: absolute;
+            right: 26px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 12px;
+            color: #86909c;
+            pointer-events: none;
+        }
+
+        /* 员工选择弹窗 */
+        .emp-select-overlay {
+            z-index: 1200;
+        }
+
+        .emp-select-card {
+            max-width: 860px;
+        }
+
+        .emp-select-filter {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+
+        .emp-select-table-wrap {
+            border: 1px solid #e5e6eb;
+            border-radius: 6px;
+            overflow: hidden;
+        }
+
+        .emp-select-row {
+            cursor: pointer;
+        }
+
+        .emp-select-row.selected {
+            background: #e8f3ff;
+        }
+
+        .emp-radio {
+            width: 14px;
+            height: 14px;
+            border: 1px solid #c9cdd4;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: #fff;
+            vertical-align: middle;
+        }
+
+        .emp-radio.checked {
+            border-color: #1a68e8;
+        }
+
+        .emp-radio.checked::after {
+            content: '';
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #1a68e8;
+        }
+
+        .emp-select-pagination {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 14px;
+            margin-top: 12px;
+        }
+
+        .emp-select-total {
+            font-size: 13px;
+            color: #4e5969;
+        }
+
+        /* 未选择员工时确定按钮置灰 */
+        #btnEmpSubmit:disabled {
+            background: #c9cdd4;
+            cursor: not-allowed;
+        }
+
+        /* 员工单元格 */
+        .emp-cell {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .emp-avatar {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: #e8f3ff;
+            color: #1a68e8;
+            font-size: 13px;
+            font-weight: 500;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .emp-info {
+            display: flex;
+            flex-direction: column;
+            line-height: 1.3;
+        }
+
+        .emp-name {
+            font-size: 13px;
+            color: #1f2329;
+            font-weight: 500;
+        }
+
+        .emp-sub {
+            font-size: 11.5px;
+            color: #86909c;
+        }
+
+        /* 业绩目标金额 */
+        .target-money {
+            font-family: 'SFMono-Regular', Consolas, monospace;
+            font-size: 13px;
+            font-weight: 600;
+            color: #1f2329;
+        }
+
+        /* 年月徽标 */
+        .month-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            font-size: 12px;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-weight: 500;
+            white-space: nowrap;
+            background: #f2f3f5;
+            color: #4e5969;
+        }
+
+        .year-cell {
+            font-family: 'SFMono-Regular', Consolas, monospace;
+            font-size: 13px;
+            color: #4e5969;
+        }
+
+        .cell-mono {
+            font-family: 'SFMono-Regular', Consolas, monospace;
+            font-size: 12.5px;
+            color: #4e5969;
+        }
+    </style>
+</head>
+<body>
+    <!-- ========== 侧边栏 ========== -->
+    <aside class="sidebar"></aside>
+
+    <!-- ========== 主内容 ========== -->
+    <div class="main-wrapper">
+        <header class="top-header"></header>
+
+        <div class="content-area">
+            <div class="filter-card">
+                <div class="filter-left">
+                    <div class="filter-item">
+                        <span class="filter-label">员工：</span>
+                        <input type="text" class="filter-input" id="filterEmployee" placeholder="请输入员工姓名" style="width: 180px;">
+                    </div>
+                    <div class="filter-item">
+                        <span class="filter-label">年份：</span>
+                        <div class="year-picker" id="filterYearPicker">
+                            <input type="text" class="filter-input year-picker-input" id="filterYear" placeholder="请选择年份" readonly>
+                            <span class="year-picker-clear" id="filterYearClear">✕</span>
+                            <span class="year-picker-arrow">▼</span>
+                            <div class="year-picker-panel" id="filterYearPanel">
+                                <div class="year-picker-panel-header">
+                                    <button class="year-nav-btn" id="yearPrev">‹</button>
+                                    <span class="year-range" id="yearRange"></span>
+                                    <button class="year-nav-btn" id="yearNext">›</button>
+                                </div>
+                                <div class="year-grid" id="yearGrid"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="filter-item">
+                        <span class="filter-label">月份：</span>
+                        <select class="filter-select" id="filterMonth">
+                            <option value="">全部月份</option>
+                            <option value="1">1月</option>
+                            <option value="2">2月</option>
+                            <option value="3">3月</option>
+                            <option value="4">4月</option>
+                            <option value="5">5月</option>
+                            <option value="6">6月</option>
+                            <option value="7">7月</option>
+                            <option value="8">8月</option>
+                            <option value="9">9月</option>
+                            <option value="10">10月</option>
+                            <option value="11">11月</option>
+                            <option value="12">12月</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="filter-right">
+                    <button class="btn-secondary" id="btnReset">重置</button>
+                    <button class="btn-primary" id="btnAdd">+ 新增业绩目标</button>
+                </div>
+            </div>
+
+            <div class="table-card">
+                <div class="table-card-body">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 220px;">员工</th>
+                                <th style="width: 100px;">年份</th>
+                                <th style="width: 100px;">月份</th>
+                                <th style="width: 180px;">业绩目标</th>
+                                <th style="width: 180px;">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="targetTableBody"></tbody>
+                    </table>
+                </div>
+
+                <div class="pagination">
+                    <div class="pagination-controls">
+                        <button class="page-nav-btn" id="prevBtn">‹</button>
+                        <span id="pageNumbers" style="display:flex; gap:6px;"></span>
+                        <button class="page-nav-btn" id="nextBtn">›</button>
+                        <select class="page-size-select" id="pageSizeSelect">
+                            <option value="10" selected>10 条/页</option>
+                            <option value="20">20 条/页</option>
+                            <option value="50">50 条/页</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== 新增/编辑业绩目标弹窗 ========== -->
+    <div class="modal-overlay" id="targetModal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <div class="modal-title" id="modalTitle">新增业绩目标</div>
+                <button class="modal-close" id="btnCloseModal">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <div class="form-label"><span class="required-star">*</span> 员工</div>
+                        <div class="emp-picker" id="fieldEmployeePicker">
+                            <input type="text" class="form-input emp-picker-input" id="fieldEmployee" placeholder="请选择员工" readonly>
+                            <span class="year-picker-clear" id="fieldEmployeeClear">✕</span>
+                            <span class="emp-picker-icon">🔍</span>
+                        </div>
+                        <div class="field-hint">点击输入框弹出员工选择框</div>
+                    </div>
+                    <div class="form-group">
+                        <div class="form-label"><span class="required-star">*</span> 年份</div>
+                        <div class="year-picker form-year-picker" id="fieldYearPicker">
+                            <input type="text" class="form-input year-picker-input" id="fieldYear" placeholder="请选择年份" readonly>
+                            <span class="year-picker-clear" id="fieldYearClear">✕</span>
+                            <span class="year-picker-arrow">▼</span>
+                            <div class="year-picker-panel" id="fieldYearPanel">
+                                <div class="year-picker-panel-header">
+                                    <button class="year-nav-btn" id="fieldYearPrev">‹</button>
+                                    <span class="year-range" id="fieldYearRange"></span>
+                                    <button class="year-nav-btn" id="fieldYearNext">›</button>
+                                </div>
+                                <div class="year-grid" id="fieldYearGrid"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <div class="form-label"><span class="required-star">*</span> 月份</div>
+                        <select class="form-select" id="fieldMonth">
+                            <option value="1">1月</option>
+                            <option value="2">2月</option>
+                            <option value="3">3月</option>
+                            <option value="4">4月</option>
+                            <option value="5">5月</option>
+                            <option value="6">6月</option>
+                            <option value="7">7月</option>
+                            <option value="8">8月</option>
+                            <option value="9">9月</option>
+                            <option value="10">10月</option>
+                            <option value="11">11月</option>
+                            <option value="12">12月</option>
+                        </select>
+                        <div class="field-hint">同一员工每年每月仅可设置一条业绩目标</div>
+                    </div>
+                    <div class="form-group">
+                        <div class="form-label"><span class="required-star">*</span> 业绩目标（元）</div>
+                        <input class="form-input" id="fieldTarget" type="number" min="0" step="0.01" placeholder="请输入目标金额">
+                        <div class="field-hint">单位：元，精确到小数点后两位</div>
+                    </div>
+                    <div class="form-group full-width">
+                        <div class="form-label">备注</div>
+                        <textarea class="form-textarea" id="fieldRemark" placeholder="请输入备注信息（可选）" maxlength="255"></textarea>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-outline" id="btnCancel">取消</button>
+                <button class="btn-solid" id="btnSave">确认保存</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== 员工选择弹窗 ========== -->
+    <div class="modal-overlay emp-select-overlay" id="empSelectModal">
+        <div class="modal-card emp-select-card">
+            <div class="modal-header">
+                <div class="modal-title">员工选择</div>
+                <button class="modal-close" id="btnCloseEmpSelect">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="emp-select-filter">
+                    <span class="filter-label">员工姓名：</span>
+                    <input type="text" class="filter-input" id="empSelectName" placeholder="请输入员工姓名" style="width: 200px;">
+                    <button class="btn-primary" id="btnEmpQuery">🔍 查询</button>
+                    <button class="btn-secondary" id="btnEmpReset">重置</button>
+                </div>
+                <div class="emp-select-table-wrap">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 50px;"></th>
+                                <th style="width: 100px;">员工ID</th>
+                                <th style="width: 180px;">员工姓名</th>
+                                <th>部门</th>
+                            </tr>
+                        </thead>
+                        <tbody id="empSelectTableBody"></tbody>
+                    </table>
+                </div>
+                <div class="emp-select-pagination">
+                    <span class="emp-select-total" id="empSelectTotal">共 0 条</span>
+                    <div class="pagination-controls">
+                        <button class="page-nav-btn" id="empPrevBtn">‹</button>
+                        <span id="empPageNumbers" style="display:flex; gap:6px;"></span>
+                        <button class="page-nav-btn" id="empNextBtn">›</button>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-outline" id="btnEmpCancel">取消</button>
+                <button class="btn-solid" id="btnEmpSubmit">确定</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== 详情抽屉 ========== -->
+    <div class="drawer-overlay" id="detailDrawer">
+        <div class="drawer">
+            <div class="drawer-header">
+                <div class="drawer-title">业绩目标详情</div>
+                <button class="modal-close" id="btnCloseDrawer">✕</button>
+            </div>
+            <div class="drawer-body" id="drawerBody"></div>
+        </div>
+    </div>
+
+    <!-- ========== 删除确认弹窗 ========== -->
+    <div class="modal-overlay" id="deleteConfirmModal">
+        <div class="confirm-modal">
+            <div class="confirm-body">
+                <div class="confirm-icon">!</div>
+                <div class="confirm-content">
+                    <div class="confirm-title">确认删除</div>
+                    <div class="confirm-message" id="deleteConfirmMessage">确定要删除吗？</div>
+                </div>
+            </div>
+            <div class="confirm-actions">
+                <button class="btn-outline" id="btnDeleteCancel">取消</button>
+                <button class="btn-danger" id="btnDeleteConfirm">确认删除</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script src="../js/common.js"></script>
+    <script>
+        // 动态渲染统一侧边栏与顶部导航（菜单数据统一维护在根目录 js/common.js）
+        renderSidebar({ active: '企业办公/员工业绩.html', depth: 1 });
+        renderTopbar({ module: '企业办公', page: '员工业绩' });
+    </script>
+    <script>
+        // ========== 员工数据（t_employee 员工档案） ==========
+        const EMPLOYEES = [
+            { employeeId: 1,  name: '张伟', dept: '销售部' },
+            { employeeId: 2,  name: '李娜', dept: '销售部' },
+            { employeeId: 3,  name: '王强', dept: '运营部' },
+            { employeeId: 4,  name: '刘洋', dept: '调度部' },
+            { employeeId: 5,  name: '陈静', dept: '客服部' },
+            { employeeId: 6,  name: '赵磊', dept: '财务部' }
+        ];
+
+        function getEmployeeById(id) {
+            return EMPLOYEES.find(e => e.employeeId === id);
+        }
+
+        // ========== 数据（t_employee_sales_target 员工业绩目标） ==========
+        let targetData = [
+            { targetId: 1,  employeeId: 1, year: 2026, month: 10, target: 280000.00, remark: '第四季度冲刺目标，环比上浮10%', updateName: '管理员', createTime: '2026-10-01 09:00:00', updateTime: '2026-10-01 09:00:00' },
+            { targetId: 2,  employeeId: 2, year: 2026, month: 10, target: 240000.00, remark: '第四季度冲刺目标', updateName: '管理员', createTime: '2026-10-01 09:05:00', updateTime: '2026-10-01 09:05:00' },
+            { targetId: 3,  employeeId: 3, year: 2026, month: 10, target: 300000.00, remark: '第四季度冲刺目标，重点拓展华东区域客户', updateName: '管理员', createTime: '2026-10-01 09:10:00', updateTime: '2026-10-01 09:10:00' },
+            { targetId: 4,  employeeId: 1, year: 2026, month: 9,  target: 260000.00, remark: '9月目标达成率98%', updateName: '管理员', createTime: '2026-09-01 09:00:00', updateTime: '2026-10-05 14:30:00' },
+            { targetId: 5,  employeeId: 2, year: 2026, month: 9,  target: 225000.00, remark: '9月目标达成率103%', updateName: '管理员', createTime: '2026-09-01 09:05:00', updateTime: '2026-10-05 14:32:00' },
+            { targetId: 6,  employeeId: 4, year: 2026, month: 9,  target: 180000.00, remark: null, updateName: '管理员', createTime: '2026-09-01 09:15:00', updateTime: '2026-09-01 09:15:00' },
+            { targetId: 7,  employeeId: 5, year: 2026, month: 9,  target: 150000.00, remark: null, updateName: '管理员', createTime: '2026-09-01 09:20:00', updateTime: '2026-09-01 09:20:00' },
+            { targetId: 8,  employeeId: 6, year: 2026, month: 9,  target: 200000.00, remark: '含回款指标考核', updateName: '管理员', createTime: '2026-09-01 09:25:00', updateTime: '2026-09-01 09:25:00' },
+            { targetId: 9,  employeeId: 2, year: 2026, month: 8,  target: 220000.00, remark: '8月目标达成率96%', updateName: '管理员', createTime: '2026-08-01 09:00:00', updateTime: '2026-09-03 10:00:00' },
+            { targetId: 10, employeeId: 3, year: 2026, month: 8,  target: 285000.00, remark: '8月目标达成率101%', updateName: '管理员', createTime: '2026-08-01 09:05:00', updateTime: '2026-09-03 10:02:00' },
+            { targetId: 11, employeeId: 1, year: 2025, month: 12, target: 250000.00, remark: '年度收官冲刺目标', updateName: '管理员', createTime: '2025-12-01 09:00:00', updateTime: '2025-12-01 09:00:00' },
+            { targetId: 12, employeeId: 2, year: 2025, month: 12, target: 210000.00, remark: null, updateName: '管理员', createTime: '2025-12-01 09:05:00', updateTime: '2025-12-01 09:05:00' },
+            { targetId: 13, employeeId: 4, year: 2025, month: 12, target: 170000.00, remark: null, updateName: '管理员', createTime: '2025-12-01 09:10:00', updateTime: '2025-12-01 09:10:00' },
+            { targetId: 14, employeeId: 5, year: 2025, month: 11, target: 140000.00, remark: '11月目标达成率95%', updateName: '管理员', createTime: '2025-11-01 09:00:00', updateTime: '2025-12-02 15:20:00' },
+            { targetId: 15, employeeId: 6, year: 2025, month: 11, target: 190000.00, remark: null, updateName: '管理员', createTime: '2025-11-01 09:05:00', updateTime: '2025-11-01 09:05:00' }
+        ];
+
+        let nextTargetId = 16;
+        let currentPage = 1;
+        let pageSize = 10;
+        let filterEmployee = '';
+        let filterYear = '';
+        let filterMonth = '';
+        let editingTargetId = null;
+        let deletingTargetId = null;
+
+        const CURRENT_YEAR = 2026;
+
+        // 弹窗表单：当前选中的员工（通过员工选择弹窗选择）
+        let selectedEmployeeId = null;
+
+        const targetTableBody = document.getElementById('targetTableBody');
+        const pageNumbers = document.getElementById('pageNumbers');
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const pageSizeSelect = document.getElementById('pageSizeSelect');
+        const filterEmployeeInput = document.getElementById('filterEmployee');
+        const filterYearPicker = document.getElementById('filterYearPicker');
+        const filterYearInput = document.getElementById('filterYear');
+        const filterYearClear = document.getElementById('filterYearClear');
+        const filterYearPanel = document.getElementById('filterYearPanel');
+        const yearRange = document.getElementById('yearRange');
+        const yearGrid = document.getElementById('yearGrid');
+        const yearPrev = document.getElementById('yearPrev');
+        const yearNext = document.getElementById('yearNext');
+        const filterMonthSelect = document.getElementById('filterMonth');
+        const btnReset = document.getElementById('btnReset');
+        const btnAdd = document.getElementById('btnAdd');
+
+        const targetModal = document.getElementById('targetModal');
+        const modalTitle = document.getElementById('modalTitle');
+        const btnCloseModal = document.getElementById('btnCloseModal');
+        const btnCancel = document.getElementById('btnCancel');
+        const btnSave = document.getElementById('btnSave');
+
+        const fieldEmployee = document.getElementById('fieldEmployee');
+        const fieldEmployeeClear = document.getElementById('fieldEmployeeClear');
+        const fieldYearPicker = document.getElementById('fieldYearPicker');
+        const fieldYear = document.getElementById('fieldYear');
+        const fieldYearClear = document.getElementById('fieldYearClear');
+        const fieldYearPanel = document.getElementById('fieldYearPanel');
+        const fieldYearRange = document.getElementById('fieldYearRange');
+        const fieldYearGrid = document.getElementById('fieldYearGrid');
+        const fieldYearPrev = document.getElementById('fieldYearPrev');
+        const fieldYearNext = document.getElementById('fieldYearNext');
+        const fieldMonth = document.getElementById('fieldMonth');
+        const fieldTarget = document.getElementById('fieldTarget');
+        const fieldRemark = document.getElementById('fieldRemark');
+
+        const detailDrawer = document.getElementById('detailDrawer');
+        const drawerBody = document.getElementById('drawerBody');
+        const btnCloseDrawer = document.getElementById('btnCloseDrawer');
+
+        const deleteConfirmModal = document.getElementById('deleteConfirmModal');
+        const deleteConfirmMessage = document.getElementById('deleteConfirmMessage');
+        const btnDeleteCancel = document.getElementById('btnDeleteCancel');
+        const btnDeleteConfirm = document.getElementById('btnDeleteConfirm');
+
+        const empSelectModal = document.getElementById('empSelectModal');
+        const empSelectNameInput = document.getElementById('empSelectName');
+        const btnEmpQuery = document.getElementById('btnEmpQuery');
+        const btnEmpReset = document.getElementById('btnEmpReset');
+        const empSelectTableBody = document.getElementById('empSelectTableBody');
+        const empSelectTotal = document.getElementById('empSelectTotal');
+        const empPrevBtn = document.getElementById('empPrevBtn');
+        const empNextBtn = document.getElementById('empNextBtn');
+        const empPageNumbers = document.getElementById('empPageNumbers');
+        const btnCloseEmpSelect = document.getElementById('btnCloseEmpSelect');
+        const btnEmpCancel = document.getElementById('btnEmpCancel');
+        const btnEmpSubmit = document.getElementById('btnEmpSubmit');
+
+        function formatMoney(v) {
+            return Number(v).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        function getTargetById(id) {
+            return targetData.find(t => t.targetId === id);
+        }
+
+        // ========== 通用年份选择框 ==========
+        const YEAR_PANEL_MIN = 2000;
+        const YEAR_PANEL_MAX = 2100;
+
+        // cfg: { picker, input, clearBtn, panel, range, grid, prevBtn, nextBtn, onSelect, onClear }
+        // 返回: { set(year|null), get(), clear() }
+        function initYearPicker(cfg) {
+            const state = {
+                panelStart: Math.floor(CURRENT_YEAR / 12) * 12,
+                selected: null
+            };
+
+            function render() {
+                const end = state.panelStart + 11;
+                cfg.range.textContent = state.panelStart + ' - ' + end;
+                cfg.prevBtn.disabled = state.panelStart - 12 < YEAR_PANEL_MIN;
+                cfg.nextBtn.disabled = state.panelStart + 23 > YEAR_PANEL_MAX;
+
+                let html = '';
+                for (let i = 0; i < 12; i++) {
+                    const y = state.panelStart + i;
+                    if (y > YEAR_PANEL_MAX) {
+                        html += '<span class="year-cell empty"></span>';
+                    } else {
+                        const active = state.selected === y ? ' active' : '';
+                        html += `<span class="year-cell${active}" data-year="${y}">${y}</span>`;
+                    }
+                }
+                cfg.grid.innerHTML = html;
+            }
+
+            function open() {
+                // 打开时定位到已选年份所在区间
+                if (state.selected !== null) {
+                    const start = Math.floor(state.selected / 12) * 12;
+                    if (start !== state.panelStart) state.panelStart = start;
+                } else {
+                    state.panelStart = Math.floor(CURRENT_YEAR / 12) * 12;
+                }
+                render();
+                cfg.panel.classList.add('show');
+            }
+
+            function close() {
+                cfg.panel.classList.remove('show');
+            }
+
+            cfg.input.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (cfg.panel.classList.contains('show')) close();
+                else open();
+            });
+
+            cfg.clearBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                state.selected = null;
+                cfg.input.value = '';
+                cfg.clearBtn.classList.remove('show');
+                close();
+                if (cfg.onClear) cfg.onClear();
+            });
+
+            cfg.prevBtn.addEventListener('click', () => {
+                if (state.panelStart - 12 >= YEAR_PANEL_MIN) {
+                    state.panelStart -= 12;
+                    render();
+                }
+            });
+
+            cfg.nextBtn.addEventListener('click', () => {
+                if (state.panelStart + 23 <= YEAR_PANEL_MAX) {
+                    state.panelStart += 12;
+                    render();
+                }
+            });
+
+            cfg.grid.addEventListener('click', (e) => {
+                const cell = e.target.closest('[data-year]');
+                if (!cell) return;
+                const year = parseInt(cell.dataset.year, 10);
+                state.selected = year;
+                cfg.input.value = year + '年';
+                cfg.clearBtn.classList.add('show');
+                close();
+                if (cfg.onSelect) cfg.onSelect(year);
+            });
+
+            // 点击面板外关闭
+            document.addEventListener('click', (e) => {
+                if (!cfg.picker.contains(e.target)) close();
+            });
+
+            render();
+
+            return {
+                set(year) {
+                    state.selected = year;
+                    if (year === null) {
+                        cfg.input.value = '';
+                        cfg.clearBtn.classList.remove('show');
+                    } else {
+                        cfg.input.value = year + '年';
+                        cfg.clearBtn.classList.add('show');
+                    }
+                    render();
+                },
+                get() { return state.selected; },
+                clear() {
+                    state.selected = null;
+                    cfg.input.value = '';
+                    cfg.clearBtn.classList.remove('show');
+                }
+            };
+        }
+
+        // 筛选区年份选择框
+        const filterYearPickerInst = initYearPicker({
+            picker: filterYearPicker,
+            input: filterYearInput,
+            clearBtn: filterYearClear,
+            panel: filterYearPanel,
+            range: yearRange,
+            grid: yearGrid,
+            prevBtn: yearPrev,
+            nextBtn: yearNext,
+            onSelect: (y) => { filterYear = String(y); currentPage = 1; renderTable(); },
+            onClear: () => { filterYear = ''; currentPage = 1; renderTable(); }
+        });
+
+        // 弹窗表单年份选择框
+        const fieldYearPickerInst = initYearPicker({
+            picker: fieldYearPicker,
+            input: fieldYear,
+            clearBtn: fieldYearClear,
+            panel: fieldYearPanel,
+            range: fieldYearRange,
+            grid: fieldYearGrid,
+            prevBtn: fieldYearPrev,
+            nextBtn: fieldYearNext
+        });
+
+        // ========== 弹窗员工选择（员工选择弹窗） ==========
+        const EMP_SELECT_PAGE_SIZE = 15;
+        let empSelectKeyword = '';
+        let empSelectPage = 1;
+        let empSelectPickedId = null;
+
+        function getEmpSelectList() {
+            const kw = empSelectKeyword.trim().toLowerCase();
+            return EMPLOYEES.filter(e => !kw || e.name.toLowerCase().includes(kw));
+        }
+
+        function renderEmpSelectTable() {
+            const all = getEmpSelectList();
+            const total = all.length;
+            const totalPages = Math.max(1, Math.ceil(total / EMP_SELECT_PAGE_SIZE));
+            if (empSelectPage > totalPages) empSelectPage = totalPages;
+            if (empSelectPage < 1) empSelectPage = 1;
+            const start = (empSelectPage - 1) * EMP_SELECT_PAGE_SIZE;
+            const pageData = all.slice(start, start + EMP_SELECT_PAGE_SIZE);
+
+            empSelectTotal.textContent = '共 ' + total + ' 条';
+
+            if (total === 0) {
+                empSelectTableBody.innerHTML = `
+                    <tr>
+                        <td colspan="4">
+                            <div class="empty-state">
+                                <div class="empty-icon">👥</div>
+                                <div class="empty-text">暂无匹配的员工</div>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            } else {
+                empSelectTableBody.innerHTML = pageData.map(e => {
+                    const checked = e.employeeId === empSelectPickedId;
+                    return `
+                        <tr class="emp-select-row${checked ? ' selected' : ''}" data-id="${e.employeeId}">
+                            <td><span class="emp-radio${checked ? ' checked' : ''}"></span></td>
+                            <td><span class="cell-mono">${e.employeeId}</span></td>
+                            <td><span class="cell-name">${escapeHtml(e.name)}</span></td>
+                            <td>${escapeHtml(e.dept)}</td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            empPrevBtn.disabled = empSelectPage <= 1;
+            empNextBtn.disabled = empSelectPage >= totalPages;
+            let pages = '';
+            for (let p = 1; p <= totalPages; p++) {
+                pages += `<button class="page-nav-btn${p === empSelectPage ? ' active' : ''}" data-page="${p}">${p}</button>`;
+            }
+            empPageNumbers.innerHTML = pages;
+
+            btnEmpSubmit.disabled = empSelectPickedId === null;
+        }
+
+        function openEmpSelect() {
+            empSelectPickedId = selectedEmployeeId;
+            empSelectKeyword = '';
+            empSelectNameInput.value = '';
+            empSelectPage = 1;
+            renderEmpSelectTable();
+            empSelectModal.classList.add('show');
+        }
+
+        function closeEmpSelect() {
+            empSelectModal.classList.remove('show');
+        }
+
+        function submitEmpSelect() {
+            if (empSelectPickedId === null) { showToast('请选择员工', 'error'); return; }
+            const emp = getEmployeeById(empSelectPickedId);
+            if (emp) {
+                selectedEmployeeId = emp.employeeId;
+                fieldEmployee.value = emp.name;
+                fieldEmployee.classList.remove('error');
+                fieldEmployeeClear.classList.add('show');
+            }
+            closeEmpSelect();
+        }
+
+        fieldEmployee.addEventListener('click', openEmpSelect);
+
+        fieldEmployeeClear.addEventListener('click', (e) => {
+            e.stopPropagation();
+            selectedEmployeeId = null;
+            fieldEmployee.value = '';
+            fieldEmployeeClear.classList.remove('show');
+        });
+
+        btnEmpQuery.addEventListener('click', () => {
+            empSelectKeyword = empSelectNameInput.value;
+            empSelectPage = 1;
+            renderEmpSelectTable();
+        });
+
+        btnEmpReset.addEventListener('click', () => {
+            empSelectNameInput.value = '';
+            empSelectKeyword = '';
+            empSelectPage = 1;
+            renderEmpSelectTable();
+        });
+
+        empSelectNameInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.stopPropagation();
+                btnEmpQuery.click();
+            }
+        });
+
+        empSelectTableBody.addEventListener('click', (e) => {
+            const row = e.target.closest('[data-id]');
+            if (!row) return;
+            empSelectPickedId = parseInt(row.dataset.id, 10);
+            renderEmpSelectTable();
+        });
+
+        empSelectTableBody.addEventListener('dblclick', (e) => {
+            const row = e.target.closest('[data-id]');
+            if (!row) return;
+            empSelectPickedId = parseInt(row.dataset.id, 10);
+            submitEmpSelect();
+        });
+
+        empPrevBtn.addEventListener('click', () => { if (empSelectPage > 1) { empSelectPage--; renderEmpSelectTable(); } });
+        empNextBtn.addEventListener('click', () => {
+            const totalPages = Math.max(1, Math.ceil(getEmpSelectList().length / EMP_SELECT_PAGE_SIZE));
+            if (empSelectPage < totalPages) { empSelectPage++; renderEmpSelectTable(); }
+        });
+        empPageNumbers.addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-page]');
+            if (!btn) return;
+            empSelectPage = parseInt(btn.dataset.page, 10);
+            renderEmpSelectTable();
+        });
+
+        btnCloseEmpSelect.addEventListener('click', closeEmpSelect);
+        btnEmpCancel.addEventListener('click', closeEmpSelect);
+        btnEmpSubmit.addEventListener('click', submitEmpSelect);
+        empSelectModal.addEventListener('click', (e) => { if (e.target === empSelectModal) closeEmpSelect(); });
+
+        // 员工模糊匹配：姓名包含关键字（不区分大小写）
+        function matchEmployee(employeeId, keyword) {
+            const emp = getEmployeeById(employeeId);
+            if (!emp) return false;
+            const kw = keyword.trim().toLowerCase();
+            if (!kw) return true;
+            return emp.name.toLowerCase().includes(kw);
+        }
+
+        function getFilteredList() {
+            return targetData
+                .filter(t => {
+                    if (filterEmployee && !matchEmployee(t.employeeId, filterEmployee)) return false;
+                    if (filterYear !== '' && String(t.year) !== filterYear) return false;
+                    if (filterMonth !== '' && String(t.month) !== filterMonth) return false;
+                    return true;
+                })
+                .sort((a, b) => {
+                    if (a.year !== b.year) return b.year - a.year;
+                    if (a.month !== b.month) return b.month - a.month;
+                    return a.employeeId - b.employeeId;
+                });
+        }
+
+        function renderTable() {
+            const all = getFilteredList();
+            const total = all.length;
+            const totalPages = Math.max(1, Math.ceil(total / pageSize));
+            if (currentPage > totalPages) currentPage = totalPages;
+            if (currentPage < 1) currentPage = 1;
+            const start = (currentPage - 1) * pageSize;
+            const pageData = all.slice(start, start + pageSize);
+
+            if (total === 0) {
+                targetTableBody.innerHTML = `
+                    <tr>
+                        <td colspan="5">
+                            <div class="empty-state">
+                                <div class="empty-icon">🎯</div>
+                                <div class="empty-text">暂无业绩目标</div>
+                                <div class="empty-hint">点击右上角「+ 新增业绩目标」按钮添加</div>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            } else {
+                targetTableBody.innerHTML = pageData.map(t => {
+                    const emp = getEmployeeById(t.employeeId);
+                    const empName = emp ? emp.name : ('员工#' + t.employeeId);
+                    const empSub = emp ? emp.dept : '未知员工';
+
+                    return `
+                        <tr data-id="${t.targetId}">
+                            <td>
+                                <div class="emp-cell">
+                                    <span class="emp-avatar">${escapeHtml(empName.substring(0, 1))}</span>
+                                    <div class="emp-info">
+                                        <span class="emp-name">${escapeHtml(empName)}</span>
+                                        <span class="emp-sub">${escapeHtml(empSub)}</span>
+                                    </div>
+                                </div>
+                            </td>
+                            <td><span class="year-cell">${t.year}年</span></td>
+                            <td><span class="month-badge">📅 ${t.month}月</span></td>
+                            <td><span class="target-money">¥ ${formatMoney(t.target)}</span></td>
+                            <td>
+                                <div class="action-buttons">
+                                    <button class="action-btn" data-action="view" data-id="${t.targetId}">详情</button>
+                                    <button class="action-btn" data-action="edit" data-id="${t.targetId}">编辑</button>
+                                    <button class="action-btn danger" data-action="delete" data-id="${t.targetId}">删除</button>
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            renderPagination(total, totalPages);
+        }
+
+        function openModal(mode, id) {
+            editingTargetId = null;
+            fieldEmployee.classList.remove('error');
+            fieldYear.classList.remove('error');
+            fieldTarget.value = '';
+            fieldTarget.classList.remove('error');
+            fieldRemark.value = '';
+
+            if (mode === 'edit' && id) {
+                const t = getTargetById(id);
+                if (!t) return;
+                editingTargetId = id;
+                modalTitle.textContent = '编辑业绩目标';
+                const emp = getEmployeeById(t.employeeId);
+                selectedEmployeeId = t.employeeId;
+                fieldEmployee.value = emp ? emp.name : '';
+                fieldEmployeeClear.classList.add('show');
+                fieldYearPickerInst.set(t.year);
+                fieldMonth.value = String(t.month);
+                fieldTarget.value = t.target;
+                fieldRemark.value = t.remark || '';
+            } else {
+                modalTitle.textContent = '新增业绩目标';
+                selectedEmployeeId = null;
+                fieldEmployee.value = '';
+                fieldEmployeeClear.classList.remove('show');
+                fieldYearPickerInst.set(CURRENT_YEAR);
+                fieldMonth.value = String(10);
+            }
+
+            targetModal.classList.add('show');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeModal() {
+            targetModal.classList.remove('show');
+            document.body.style.overflow = '';
+        }
+
+        function saveTarget() {
+            const employeeId = selectedEmployeeId;
+            const year = fieldYearPickerInst.get();
+            const month = parseInt(fieldMonth.value, 10);
+            const target = parseFloat(fieldTarget.value);
+            const remark = fieldRemark.value.trim();
+
+            let hasError = false;
+            if (employeeId === null) { fieldEmployee.classList.add('error'); hasError = true; }
+            else fieldEmployee.classList.remove('error');
+            if (year === null) { fieldYear.classList.add('error'); hasError = true; }
+            else fieldYear.classList.remove('error');
+            if (isNaN(target) || target <= 0) { fieldTarget.classList.add('error'); hasError = true; }
+            else fieldTarget.classList.remove('error');
+
+            if (hasError) { showToast('请填写所有必填项', 'error'); return; }
+
+            // 唯一键约束：企业 + 年份 + 月份 + 员工 唯一（enterprise_id 为多租户预留，当前单租户环境）
+            const exist = targetData.some(t =>
+                t.targetId !== editingTargetId &&
+                t.employeeId === employeeId &&
+                t.year === year &&
+                t.month === month
+            );
+            if (exist) {
+                showToast('该员工该年该月已设置业绩目标，请勿重复添加', 'error');
+                return;
+            }
+
+            const now = new Date().toISOString().slice(0, 19).replace('T', ' ');
+
+            if (editingTargetId !== null) {
+                const idx = targetData.findIndex(t => t.targetId === editingTargetId);
+                if (idx > -1) {
+                    targetData[idx] = {
+                        ...targetData[idx],
+                        employeeId,
+                        year,
+                        month,
+                        target,
+                        remark: remark || null,
+                        updateName: '管理员',
+                        updateTime: now
+                    };
+                }
+                showToast('业绩目标更新成功');
+            } else {
+                targetData.push({
+                    targetId: nextTargetId++,
+                    employeeId,
+                    year,
+                    month,
+                    target,
+                    remark: remark || null,
+                    updateName: '管理员',
+                    createTime: now,
+                    updateTime: now
+                });
+                showToast('业绩目标新增成功');
+            }
+
+            closeModal();
+            renderTable();
+        }
+
+        function openDrawer(id) {
+            const t = getTargetById(id);
+            if (!t) return;
+            const emp = getEmployeeById(t.employeeId);
+            const empName = emp ? emp.name : ('员工#' + t.employeeId);
+
+            drawerBody.innerHTML = `
+                <div class="detail-header">
+                    <div class="detail-icon">🎯</div>
+                    <div>
+                        <div class="detail-name">${escapeHtml(empName)} · ${t.year}年${t.month}月</div>
+                    </div>
+                </div>
+
+                <div class="detail-section">
+                    <div class="detail-section-title">基本信息</div>
+                    <div class="detail-rows">
+                        <div class="detail-row"><div class="detail-label">目标ID</div><div class="detail-value mono">${t.targetId}</div></div>
+                        <div class="detail-row"><div class="detail-label">员工</div><div class="detail-value">${escapeHtml(empName)}${emp ? '（' + escapeHtml(emp.dept) + '）' : ''}</div></div>
+                        <div class="detail-row"><div class="detail-label">年份</div><div class="detail-value mono">${t.year}年</div></div>
+                        <div class="detail-row"><div class="detail-label">月份</div><div class="detail-value mono">${t.month}月</div></div>
+                        <div class="detail-row"><div class="detail-label">业绩目标</div><div class="detail-value mono">¥ ${formatMoney(t.target)}</div></div>
+                    </div>
+                </div>
+
+                <div class="detail-section">
+                    <div class="detail-section-title">备注</div>
+                    <div class="detail-rows">
+                        <div class="detail-row"><div class="detail-value">${escapeHtml(t.remark || '—')}</div></div>
+                    </div>
+                </div>
+
+                <div class="detail-section">
+                    <div class="detail-section-title">系统信息</div>
+                    <div class="detail-rows">
+                        <div class="detail-row"><div class="detail-label">更新人</div><div class="detail-value">${escapeHtml(t.updateName)}</div></div>
+                        <div class="detail-row"><div class="detail-label">创建时间</div><div class="detail-value mono">${escapeHtml(t.createTime)}</div></div>
+                        <div class="detail-row"><div class="detail-label">更新时间</div><div class="detail-value mono">${escapeHtml(t.updateTime)}</div></div>
+                    </div>
+                </div>
+            `;
+
+            detailDrawer.classList.add('show');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeDrawer() {
+            detailDrawer.classList.remove('show');
+            document.body.style.overflow = '';
+        }
+
+        function openDeleteConfirm(id) {
+            const t = getTargetById(id);
+            if (!t) return;
+            deletingTargetId = id;
+            const emp = getEmployeeById(t.employeeId);
+            const empName = emp ? emp.name : ('员工#' + t.employeeId);
+            deleteConfirmMessage.innerHTML = `
+                确定要删除员工 <strong>「${escapeHtml(empName)}」</strong> 在 <strong>${t.year}年${t.month}月</strong> 的业绩目标吗？<br>
+                <span style="color:#86909c;font-size:12px;">业绩目标：¥ ${formatMoney(t.target)}</span><br>
+                <span style="color:#f53f3f;font-size:12px;">删除后不可恢复，请谨慎操作。</span>
+            `;
+            deleteConfirmModal.classList.add('show');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeDeleteConfirm() {
+            deleteConfirmModal.classList.remove('show');
+            document.body.style.overflow = '';
+            deletingTargetId = null;
+        }
+
+        function executeDelete() {
+            if (deletingTargetId === null) return;
+            const idx = targetData.findIndex(t => t.targetId === deletingTargetId);
+            if (idx > -1) {
+                const t = targetData[idx];
+                targetData.splice(idx, 1);
+                const emp = getEmployeeById(t.employeeId);
+                const empName = emp ? emp.name : ('员工#' + t.employeeId);
+                showToast(`员工「${empName}」${t.year}年${t.month}月业绩目标已删除`);
+            }
+            closeDeleteConfirm();
+            const total = getFilteredList().length;
+            const totalPages = Math.max(1, Math.ceil(total / pageSize));
+            if (currentPage > totalPages) currentPage = totalPages;
+            renderTable();
+        }
+
+        targetTableBody.addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-action]');
+            if (!btn) return;
+            const action = btn.dataset.action;
+            const id = parseInt(btn.dataset.id, 10);
+            if (action === 'view') openDrawer(id);
+            else if (action === 'edit') openModal('edit', id);
+            else if (action === 'delete') openDeleteConfirm(id);
+        });
+
+        prevBtn.addEventListener('click', () => { if (currentPage > 1) { currentPage--; renderTable(); } });
+        nextBtn.addEventListener('click', () => {
+            const total = getFilteredList().length;
+            const totalPages = Math.max(1, Math.ceil(total / pageSize));
+            if (currentPage < totalPages) { currentPage++; renderTable(); }
+        });
+        pageNumbers.addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-page]');
+            if (!btn) return;
+            const p = parseInt(btn.dataset.page, 10);
+            if (!isNaN(p) && p !== currentPage) { currentPage = p; renderTable(); }
+        });
+        pageSizeSelect.addEventListener('change', () => {
+            pageSize = parseInt(pageSizeSelect.value, 10) || 10;
+            currentPage = 1;
+            renderTable();
+        });
+
+        filterEmployeeInput.addEventListener('input', () => { filterEmployee = filterEmployeeInput.value.trim(); currentPage = 1; renderTable(); });
+        filterMonthSelect.addEventListener('change', () => { filterMonth = filterMonthSelect.value; currentPage = 1; renderTable(); });
+        btnReset.addEventListener('click', () => {
+            filterEmployeeInput.value = '';
+            filterMonthSelect.value = '';
+            filterEmployee = ''; filterMonth = '';
+            filterYearPickerInst.clear();
+            filterYear = '';
+            currentPage = 1;
+            renderTable();
+        });
+
+        btnAdd.addEventListener('click', () => openModal('add'));
+
+        btnCloseModal.addEventListener('click', closeModal);
+        btnCancel.addEventListener('click', closeModal);
+        targetModal.addEventListener('click', (e) => { if (e.target === targetModal) closeModal(); });
+        btnSave.addEventListener('click', saveTarget);
+
+        btnCloseDrawer.addEventListener('click', closeDrawer);
+        detailDrawer.addEventListener('click', (e) => { if (e.target === detailDrawer) closeDrawer(); });
+
+        btnDeleteCancel.addEventListener('click', closeDeleteConfirm);
+        btnDeleteConfirm.addEventListener('click', executeDelete);
+        deleteConfirmModal.addEventListener('click', (e) => { if (e.target === deleteConfirmModal) closeDeleteConfirm(); });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key !== 'Escape') return;
+            if (empSelectModal.classList.contains('show')) { closeEmpSelect(); return; }
+            if (detailDrawer.classList.contains('show')) { closeDrawer(); return; }
+            if (deleteConfirmModal.classList.contains('show')) { closeDeleteConfirm(); return; }
+            if (targetModal.classList.contains('show')) { closeModal(); return; }
+        });
+
+        renderTable();
+    </script>
+</body>
+</html>

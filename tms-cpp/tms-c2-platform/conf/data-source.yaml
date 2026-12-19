@@ -1,0 +1,14 @@
+spring:
+  datasource:
+    url: jdbc:mysql://localhost:3306/zo_tms?useUnicode=true&useSSL=false&characterEncoding=utf-8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+    username: root
+    password: root
+    druid:
+     max-active: 5
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      password: root
+    mongodb:
+      uri: mongodb://awei:123456@192.168.28.132:27017/firstDb

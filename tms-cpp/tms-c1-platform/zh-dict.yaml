@@ -1,0 +1,328 @@
+order:
+ tag: 订单
+ document-log:
+  save-name: 保存
+  update-name: 更新
+ query-all:
+  summary: 获取订单列表（条件+分页）
+ query-one:
+  summary: 获取订单详情
+ add-order:
+  summary: 新增订单
+ modify-order:
+  summary: 修改订单
+ assign-driver:
+  summary: 分配司机
+ field:
+  keywords: 关键词
+  status: 订单状态（运输中/已完成/已取消，多选时用英文逗号分隔）
+  statusName: 订单状态名称
+  businessTypeCode: 运输类型（多选时用英文逗号分隔）
+  createDate: 创建日期
+  orderId: 订单编号
+  orderNo: 订单号
+  shipperId: 货主
+  shipperName: 货主简称
+  scheduleId: 本单调度员
+  scheduleName: 调度员
+  scheduleFlag: 分配状态
+  enterpriseName: 订单所属公司
+  containerBusinessTypeId: 业务类型
+  cabinetId: 柜型
+  loadTime: 装货时间
+  unloadTime: 卸货时间
+  latestPackingTime: 最迟提箱时间
+  shipperContact: 客户联系人
+  shipperOrderNumber: 客户订单号
+  driverId: 司机编号
+  areaId: 所属区域
+  distance: 运输距离
+  taxPoint: 税点
+  singleTripReceiveAmount: 应收运价
+  singleTripFreightAmount: 应付运价
+  remark: 备注
+  createUserName: 创建人
+  createTime: 创建时间
+  goods: 货物信息
+  paths: 线路信息
+  goodsName: 货物名称
+  goodsType: 货物类型
+  goodsUnit: 货物单位
+  goodsQuantity: 货物量
+  goodsRemain: 货物剩余量
+  goodsRemark: 货物备注
+  pathType: 路线类型（提箱/装货/卸货/还箱）
+  provinceName: 省份
+  cityName: 城市
+  districtName: 区县
+  address: 详细地址
+  contactName: 联系人
+  contactPhone: 联系电话
+  actions: 可用操作
+  previousUpdateTime: 上一次更新时间
+  driverName: 司机姓名
+  vehicleNumber: 车牌号
+  vehicleId: 车辆id
+waybill:
+  query-cost:
+    summary: 获取运单费用
+  modify-cost:
+    summary: 修改运单费用
+  complete:
+    summary: 完成运单
+    description: 将运输中的运单标记为运输完成，并记录完成时间
+
+  tag: 运单
+  query-all:
+    summary: 获取运单列表（条件+分页）
+  query-fee:
+    summary: 获取运单费用
+  mod-fee:
+    summary: 修改运单费用 
+  finish:
+    summary: 完成运单
+  field:
+    receiveAmount: 应收总金额
+    payableAmount: 应付总金额
+    paidAmount: 已支付金额
+    profitAmount: 利润金额
+    costList: 应付费用明细
+    receiveCostList: 应收费用明细
+    costItemList: 应付费用修改列表
+    receiveCostItemList: 应收费用修改列表
+    waybillCostId: 应付费用记录id
+    waybillReceiveCostId: 应收费用记录id
+    costItemId: 费用项id
+    costItemType: 费用项类型
+    costItemCategory: 费用项分类
+    costItemName: 费用项名称
+    costAmount: 金额
+    paidCostAmount: 已支付金额
+    updateTime: 更新时间
+    message: 提示信息
+
+    keywords: 关键词
+    orderId: 订单id
+    fleetId: 车队id
+    auditStatus: 审核状态
+    payStatus: 付款状态
+    settleType: 结算类型
+    settleMode: 结算方式
+    startTime: 开始时间
+    endTime: 结束时间
+    shipperName: 货主名称
+    enterpriseId: 企业id
+    driverName: 司机姓名
+    driverTelephone: 司机电话
+    fleetName: 车队名称
+    salaryAmount: 司机工资
+    carCostAmount: 车辆费用
+    routeName: 路线名称
+    distance: 运输距离
+    loadTime: 装货时间
+    unloadTime: 卸货时间
+    createUserName: 创建人
+    createTime: 创建时间
+    waybillId: 运单id
+    waybillNumber: 运单号
+    shipperId: 货主id
+    shortName: 货主简称
+    vehicleId: 车辆id
+    vehicleNumber: 车牌号
+    waybillStatus: 运单状态（10待接单 20运输中 30运输完成 50作废）
+    completeTime: 完成时间
+
+    voidReason: 作废原因
+    payOrderType: 付款方式（0现金 10油卡）
+    bankId: 收款银行id
+    oilCardId: 油卡id
+    driverId: 司机id
+    attachment: 充值凭证
+    orderType: 申请类型（单据类型）
+    amount: 充值金额
+    remark: 备注
+    remarkLimit: 备注，最多140字符
+    bankName: 收款银行名称
+    accountName: 收款账户名称
+    bankAccount: 收款银行账号
+    payStatusName: 应付结算状态名称
+    rechargeApplyId: 油卡充值申请ID
+    rechargeApplyNo: 油卡充值申请单号
+    oilCardNo: 油卡号
+    auditStatusName: 审核状态名称
+  pay-status:
+    paid: 已支付
+  audit-status:
+    waiting: 待审核
+  void:
+    summary: 作废运单
+  settle:
+    summary: 应付结算
+  recharge:
+    summary: 油卡充值
+  error:
+    # 参数类（DTO validate）
+    waybillIdEmpty: 运单id不能为空
+    waybillIdNumeric: 运单id必须是正整数
+    costItemTypeInvalid: 费用项类型只能是1(应付)或50(应收)
+    costItemsEmpty: 费用明细不能为空
+    costItemInvalid: 费用明细项不能为空
+    costItemIdEmpty: 费用项id不能为空
+    costItemIdNumeric: 费用项id必须是正整数
+    costItemIdDuplicated: 费用项重复提交
+    costAmountInvalid: 金额不能为空且不能为负数
+    completeTimeInvalid: 完成时间格式错误，应为yyyy-MM-dd HH:mm:ss
+    paramsEmpty: 请求参数不能为空
+    waybillIdFormat: 运单id格式错误
+    completeTimeEmpty: 完成时间不能为空
+    costItemTypeMismatch: 费用项不存在或与费用类型不匹配
+
+
+
+    # 业务类（Service）
+    waybillNotFound: 运单不存在或无权操作
+    voidedModify: 运单已作废，不能修改费用
+    completedModify: 运单已完成，不能修改费用
+    modifyFailed: 修改费用失败
+    voidedFinish: 运单已作废，不能完成
+    completedFinish: 运单已完成
+    statusInvalidFinish: 当前状态不能完成运单
+    noUnloadPath: 请先完成装卸货
+    finishFailed: 完成运单失败
+
+    # 系统类
+    systemError: 系统异常
+
+
+
+
+waybillCost:
+  field:
+    costItemId: 费用项id
+    costItemName: 费用名称
+    costItemType: 费用项类型（1应付 50应收）
+    costAmount: 金额
+
+waybillFee:
+  field:
+    receiveCostList: 应收明细
+    payableCostList: 应付明细
+    receiveAmount: 应收总金额
+    payableAmount: 应付总金额
+    costItems: 费用明细
+
+cargo:
+  tag: 订单
+  field:
+    businessTypeId: 业务类型ID
+    businessTypeName: 业务类型名称
+    cabinetId: 柜型ID
+    cabinetName: 柜型名称
+    goodsId: 货物ID
+    goodsName: 货物名称
+    goodsType: 货物类型
+    pageIndex: 页码，从 1 开始，省略时为 1
+    pageSize: 每页条数，1 至 100，省略时为 10
+    goodsKeyword: 货物名称关键词
+  biz-type:
+    summary: 获取业务类型名称列表
+  cabinet:
+    summary: 获取柜型名称列表
+  goods:
+    summary: 获取货物名称列表（条件与分页）
+flow:
+  tag: 流程审批
+  list:
+    summary: 获取前5条待审批列表 条件
+  atorid: 提交人id
+  atorName: 提交人姓名
+  flowTypeName: 类型名称
+  waybillNumber: 运单号
+  shortName: 货主简称
+  driverName: 司机姓名
+  vehicleNumber: 车牌号
+  currentNode: 当前处理节点
+  createTime: 时间
+  instanceId: 审批实例id
+  instanceTaskId: 待审核任务id
+  auditStatus: 审批状态
+  auditResult: 审核结果
+  auditRemark: 审核备注
+  amount: 金额
+  oilCardNo: 油卡号
+  customerShortName: 客户简称
+  all:
+    summary: 获取审批列表详情（条件+分页）
+  audit:
+    summary: 提交审核
+  field:
+    flowType: 审批类型
+    keywords: 关键词
+    createDate: 创建日期
+  extendValue1: 业务字段1的值
+  extendName1: 业务字段1的名称
+  extendValue2: 业务字段2的值
+  extendName2: 业务字段2的名称
+  extendValue3: 业务字段3的值
+  extendName3: 业务字段3的名称
+  extendValue4: 业务字段4的值
+  extendName4: 业务字段4的名称
+  extendValue5: 业务字段5的值
+  extendName5: 业务字段5的名称
+
+flow-approval:
+  tag: 流程审批
+  pending:
+    summary: 获取待审批列表（条件＋分页）
+  audit:
+    summary: 审核（通过或驳回）
+  field:
+    searchWord: 关键字，默认不限
+    flowType: 审核类型，0不限；1运单调度审核、2油卡充值审核、3付款审核、4收款审核
+    submitStartDate: 申请开始日期，YYYY-MM-DD
+    submitEndDate: 申请结束日期，YYYY-MM-DD
+    createDate: 创建日期，YYYY-MM-DD，查询当天创建的审批
+    instanceId: 流程实例ID
+    currentTaskId: 当前任务ID，审核时必须回传
+    currentTaskName: 当前节点名称
+    currentHandlerNames: 当前处理人名称
+    createTime: 提交时间
+    initiatorName: 提交人姓名
+    summaryFields: 卡片摘要字段
+    auditStatus: 审核状态
+    auditRemark: 审核备注
+
+syslog:
+  # DTO field descriptions, used by swagger only
+  field:
+    businessId: 单据ID
+    businessType: 单据类型
+    businessTypeDesc: 单据类型中文
+    operateType: 操作类型（1保存 2更新 3删除 4审核）
+    operateTypeDesc: 操作类型中文
+    operateContent: 操作内容
+    diff: 变更差异
+    operatorId: 操作人ID
+    operatorName: 操作人名称
+    operatorType: 操作人类型（1员工 2司机 3货主 4系统）
+    operatorTypeDesc: 操作人类型描述
+    extraData: 额外信息（JSON串）
+    ip: 操作IP
+    userAgent: 浏览器标识
+
+  # Business values that are written into the log content
+  business-type:
+    waybill: 运单
+  operate-type:
+    save: 保存
+    update: 更新
+    delete: 删除
+    audit: 审核
+  operator-type:
+    employee: 员工
+    driver: 司机
+    shipper: 货主
+    system: 系统
+  content:
+    modify-fee: 修改运单费用
+    finish-waybill: 完成运单

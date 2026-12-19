@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>零壹TMS · 分类管理</title>
+    <link rel="stylesheet" href="../css/common.css">
+    <style>
+        .filter-select {
+            padding: 6px 12px;
+            border: 1px solid #d9d9d9;
+            border-radius: 4px;
+            font-size: 13px;
+            color: #1f2329;
+            outline: none;
+            cursor: pointer;
+            background: #fff;
+            min-width: 150px;
+            transition: border-color 0.15s;
+        }
+
+        .filter-select:focus {
+            border-color: #1a68e8;
+        }
+
+        /* 树形表格 */
+        .tree-toggle {
+            width: 18px;
+            height: 18px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            color: #86909c;
+            font-size: 11px;
+            background: #f2f3f5;
+            border-radius: 3px;
+            cursor: pointer;
+            user-select: none;
+            flex-shrink: 0;
+            transition: background 0.15s, transform 0.15s;
+        }
+
+        .tree-toggle:hover {
+            background: #e5e6eb;
+        }
+
+        .tree-toggle.collapsed {
+            transform: rotate(-90deg);
+        }
+
+        .tree-toggle.hidden {
+            visibility: hidden;
+        }
+
+        .category-name-cell {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .category-name {
+            font-size: 13px;
+            color: #1f2329;
+            font-weight: 500;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 260px;
+        }
+
+        .category-name.sub {
+            font-weight: 400;
+            color: #4e5969;
+        }
+
+        .child-count {
+            font-size: 11.5px;
+            color: #86909c;
+            white-space: nowrap;
+        }
+
+        .data-table tbody tr.row-disabled {
+            opacity: 0.55;
+        }
+
+        /* 类型/状态徽标 */
+        .type-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            font-size: 11.5px;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-weight: 500;
+            white-space: nowrap;
+        }
+
+        .type-badge.type-fixed {
+            background: #e8f3ff;
+            color: #1a68e8;
+        }
+
+        .type-badge.type-consumable {
+            background: #e8ffea;
+            color: #00b42a;
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            font-size: 11.5px;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-weight: 500;
+            white-space: nowrap;
+        }
+
+        .status-badge.enabled {
+            background: #e8ffea;
+            color: #00b42a;
+        }
+
+        .status-badge.disabled {
+            background: #fff1f0;
+            color: #f53f3f;
+        }
+
+        /* 开关 */
+        .switch-group {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding-top: 4px;
+        }
+
+        .switch {
+            width: 40px;
+            height: 22px;
+            background: #c9cdd4;
+            border-radius: 40px;
+            position: relative;
+            cursor: pointer;
+            transition: background 0.2s;
+            border: none;
+            padding: 0;
+            flex-shrink: 0;
+        }
+
+        .switch.active {
+            background: #1a68e8;
+        }
+
+        .switch::after {
+            content: "";
+            width: 18px;
+            height: 18px;
+            background: white;
+            border-radius: 50%;
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+            transition: left 0.2s;
+        }
+
+        .switch.active::after {
+            left: 20px;
+        }
+
+        .switch-hint {
+            font-size: 12.5px;
+            color: #4e5969;
+        }
+    </style>
+</head>
+<body>
+    <aside class="sidebar"></aside>
+
+    <div class="main-wrapper">
+        <header class="top-header"></header>
+
+        <div class="content-area">
+            <div class="filter-card">
+                <div class="filter-left">
+                    <div class="filter-item">
+                        <span class="filter-label">分类名称：</span>
+                        <input type="text" class="filter-input" id="filterName" placeholder="请输入分类名称" style="width: 220px;">
+                    </div>
+                    <div class="filter-item">
+                        <span class="filter-label">分类类型：</span>
+                        <select class="filter-select" id="filterType">
+                            <option value="">全部类型</option>
+                            <option value="1">固定资产分类</option>
+                            <option value="2">耗材分类</option>
+                        </select>
+                    </div>
+                    <div class="filter-item">
+                        <span class="filter-label">状态：</span>
+                        <select class="filter-select" id="filterStatus">
+                            <option value="">全部状态</option>
+                            <option value="0">正常</option>
+                            <option value="1">已禁用</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="filter-right">
+                    <button class="btn-secondary" id="btnReset">重置</button>
+                    <button class="btn-primary" id="btnAdd">+ 新增分类</button>
+                </div>
+            </div>
+
+            <div class="table-card">
+                <div class="table-card-body">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>分类名称</th>
+                                <th style="width: 130px;">分类类型</th>
+                                <th style="width: 80px;">排序</th>
+                                <th style="width: 100px;">状态</th>
+                                <th style="width: 160px;">创建时间</th>
+                                <th style="width: 240px;">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="categoryTableBody"></tbody>
+                    </table>
+                </div>
+
+                <div class="pagination">
+                    <div class="pagination-controls">
+                        <button class="page-nav-btn" id="prevBtn">‹</button>
+                        <span id="pageNumbers" style="display:flex; gap:6px;"></span>
+                        <button class="page-nav-btn" id="nextBtn">›</button>
+                        <select class="page-size-select" id="pageSizeSelect">
+                            <option value="10" selected>10 条/页</option>
+                            <option value="20">20 条/页</option>
+                            <option value="50">50 条/页</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 新增/编辑分类弹窗 -->
+    <div class="modal-overlay" id="categoryModal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <div class="modal-title" id="modalTitle">新增分类</div>
+                <button class="modal-close" id="btnCloseModal">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-grid">
+                    <div class="form-group full-width">
+                        <div class="form-label"><span class="required-star">*</span> 分类名称</div>
+                        <input class="form-input" id="fieldName" type="text" placeholder="请输入分类名称" maxlength="100">
+                    </div>
+                    <div class="form-group">
+                        <div class="form-label"><span class="required-star">*</span> 分类类型</div>
+                        <select class="form-select" id="fieldType">
+                            <option value="1">1 · 固定资产分类</option>
+                            <option value="2">2 · 耗材分类</option>
+                        </select>
+                        <div class="field-hint" id="typeHint">1 = 固定资产分类，2 = 耗材分类</div>
+                    </div>
+                    <div class="form-group">
+                        <div class="form-label"><span class="required-star">*</span> 父级分类</div>
+                        <select class="form-select" id="fieldParentId"></select>
+                        <div class="field-hint">选择父级后，子分类类型与父级保持一致</div>
+                    </div>
+                    <div class="form-group">
+                        <div class="form-label">排序</div>
+                        <input class="form-input" id="fieldSort" type="number" value="0" placeholder="数字越小越靠前">
+                    </div>
+                    <div class="form-group">
+                        <div class="form-label">是否禁用</div>
+                        <div class="switch-group">
+                            <button class="switch" id="fieldDisable"></button>
+                            <span class="switch-hint" id="disableHint">正常</span>
+                        </div>
+                        <div class="field-hint">禁用后，该分类不可被固定资产/耗材档案引用</div>
+                    </div>
+                    <div class="form-group full-width">
+                        <div class="form-label">备注</div>
+                        <textarea class="form-textarea" id="fieldRemark" placeholder="请输入备注信息（可选）" maxlength="255"></textarea>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-outline" id="btnCancel">取消</button>
+                <button class="btn-solid" id="btnSave">确认保存</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 详情抽屉 -->
+    <div class="drawer-overlay" id="detailDrawer">
+        <div class="drawer">
+            <div class="drawer-header">
+                <div class="drawer-title">分类详情</div>
+                <button class="modal-close" id="btnCloseDrawer">✕</button>
+            </div>
+            <div class="drawer-body" id="drawerBody"></div>
+        </div>
+    </div>
+
+    <!-- 删除确认弹窗 -->
+    <div class="modal-overlay" id="deleteConfirmModal">
+        <div class="confirm-modal">
+            <div class="confirm-body">
+                <div class="confirm-icon">!</div>
+                <div class="confirm-content">
+                    <div class="confirm-title">确认删除</div>
+                    <div class="confirm-message" id="deleteConfirmMessage">确定要删除吗？</div>
+                </div>
+            </div>
+            <div class="confirm-actions">
+                <button class="btn-outline" id="btnDeleteCancel">取消</button>
+                <button class="btn-danger" id="btnDeleteConfirm">确认删除</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script src="../../js/common.js"></script>
+    <script>
+        // 动态渲染统一侧边栏与顶部导航（菜单数据统一维护在根目录 js/common.js）
+        renderSidebar({ active: '固定资产/基础数据/分类管理.html', depth: 2 });
+        renderTopbar({ module: '固定资产', page: '分类管理' });
+    </script>
+    <script>
+        // ========== 分类数据（经营分类 t_category） ==========
+        const TYPE_MAP = {
+            1: '固定资产分类',
+            2: '耗材分类'
+        };
+
+        let categoryData = [
+            { categoryId: 4, categoryName: '办公用品', categoryType: 1, parentId: 0, sort: 1, disabledFlag: 0, deletedFlag: 0, remark: '日常办公消耗用品', createTime: '2025-02-26 10:57:03', updateTime: '2025-02-26 10:57:03' },
+            { categoryId: 5, categoryName: '房屋及建筑物', categoryType: 1, parentId: 0, sort: 2, disabledFlag: 0, deletedFlag: 0, remark: '办公场所及附属建筑', createTime: '2025-02-26 10:59:06', updateTime: '2025-02-26 10:59:06' },
+            { categoryId: 6, categoryName: '运输工具', categoryType: 1, parentId: 0, sort: 3, disabledFlag: 0, deletedFlag: 0, remark: '运输车辆及相关工具', createTime: '2025-02-26 10:59:16', updateTime: '2025-02-26 10:59:16' },
+            { categoryId: 7, categoryName: '器具及设备', categoryType: 1, parentId: 0, sort: 4, disabledFlag: 0, deletedFlag: 0, remark: '办公设备与器具', createTime: '2025-02-26 10:59:23', updateTime: '2025-02-26 10:59:23' },
+            { categoryId: 3, categoryName: '打印纸', categoryType: 2, parentId: 0, sort: 1, disabledFlag: 0, deletedFlag: 0, remark: '打印耗材用纸', createTime: '2023-07-11 13:56:15', updateTime: '2023-07-11 13:56:15' },
+            { categoryId: 9, categoryName: '货运车辆', categoryType: 1, parentId: 6, sort: 1, disabledFlag: 0, deletedFlag: 0, remark: '货物运输车辆', createTime: '2025-03-01 09:10:00', updateTime: '2025-03-01 09:10:00' },
+            { categoryId: 10, categoryName: '商务车辆', categoryType: 1, parentId: 6, sort: 2, disabledFlag: 1, deletedFlag: 0, remark: '商务接待车辆', createTime: '2025-03-01 09:20:00', updateTime: '2025-06-15 14:30:00' },
+            { categoryId: 11, categoryName: '空调设备', categoryType: 1, parentId: 7, sort: 1, disabledFlag: 0, deletedFlag: 0, remark: '办公区域空调', createTime: '2025-03-02 10:00:00', updateTime: '2025-03-02 10:00:00' },
+            { categoryId: 12, categoryName: 'A4复印纸', categoryType: 2, parentId: 3, sort: 1, disabledFlag: 0, deletedFlag: 0, remark: 'A4规格打印用纸', createTime: '2025-03-03 11:00:00', updateTime: '2025-03-03 11:00:00' }
+        ];
+
+        let nextCategoryId = 13;
+        let currentPage = 1;
+        let pageSize = 10;
+        let filterName = '';
+        let filterType = '';
+        let filterStatus = '';
+        let editingCategoryId = null;
+        let deletingCategoryId = null;
+        let formDisableFlag = 0;
+        let collapsedIds = new Set();
+
+        const categoryTableBody = document.getElementById('categoryTableBody');
+        const pageNumbers = document.getElementById('pageNumbers');
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const pageSizeSelect = document.getElementById('pageSizeSelect');
+        const filterNameInput = document.getElementById('filterName');
+        const filterTypeSelect = document.getElementById('filterType');
+        const filterStatusSelect = document.getElementById('filterStatus');
+        const btnReset = document.getElementById('btnReset');
+        const btnAdd = document.getElementById('btnAdd');
+
+        const categoryModal = document.getElementById('categoryModal');
+        const modalTitle = document.getElementById('modalTitle');
+        const btnCloseModal = document.getElementById('btnCloseModal');
+        const btnCancel = document.getElementById('btnCancel');
+        const btnSave = document.getElementById('btnSave');
+
+        const detailDrawer = document.getElementById('detailDrawer');
+        const drawerBody = document.getElementById('drawerBody');
+        const btnCloseDrawer = document.getElementById('btnCloseDrawer');
+
+        const deleteConfirmModal = document.getElementById('deleteConfirmModal');
+        const deleteConfirmMessage = document.getElementById('deleteConfirmMessage');
+        const btnDeleteCancel = document.getElementById('btnDeleteCancel');
+        const btnDeleteConfirm = document.getElementById('btnDeleteConfirm');
+
+        function getCategoryById(id) {
+            return categoryData.find(c => c.categoryId === id && c.deletedFlag === 0);
+        }
+
+        function getChildren(pid) {
+            return categoryData
+                .filter(c => c.deletedFlag === 0 && c.parentId === pid)
+                .sort((a, b) => (a.sort || 0) - (b.sort || 0));
+        }
+
+        function getDescendants(id) {
+            const result = [];
+            categoryData.filter(c => c.deletedFlag === 0 && c.parentId === id).forEach(c => {
+                result.push(c.categoryId);
+                result.push(...getDescendants(c.categoryId));
+            });
+            return result;
+        }
+
+        function hasChildren(id) {
+            return categoryData.some(c => c.deletedFlag === 0 && c.parentId === id);
+        }
+
+        // 名称筛选时，自身或子孙名称匹配则保留
+        function hasNameMatch(c) {
+            if (!filterName) return true;
+            if (c.categoryName.toLowerCase().includes(filterName)) return true;
+            return getDescendants(c.categoryId).some(id => {
+                const d = getCategoryById(id);
+                return d && d.categoryName.toLowerCase().includes(filterName);
+            });
+        }
+
+        // 树形扁平化：返回符合筛选条件的可见行（含父链）
+        function flattenVisibleRows() {
+            const rows = [];
+            const walk = (pid, depth) => {
+                getChildren(pid).forEach(c => {
+                    const typeOk = filterType === '' || String(c.categoryType) === filterType;
+                    const statusOk = filterStatus === '' || String(c.disabledFlag) === filterStatus;
+                    if (typeOk && statusOk && hasNameMatch(c)) {
+                        rows.push({ category: c, depth });
+                        if (!collapsedIds.has(c.categoryId)) {
+                            walk(c.categoryId, depth + 1);
+                        }
+                    }
+                });
+            };
+            walk(0, 0);
+            return rows;
+        }
+
+        function renderTable() {
+            const all = flattenVisibleRows();
+            const total = all.length;
+            const totalPages = Math.max(1, Math.ceil(total / pageSize));
+            if (currentPage > totalPages) currentPage = totalPages;
+            if (currentPage < 1) currentPage = 1;
+            const start = (currentPage - 1) * pageSize;
+            const pageData = all.slice(start, start + pageSize);
+
+            if (total === 0) {
+                categoryTableBody.innerHTML = `
+                    <tr>
+                        <td colspan="6">
+                            <div class="empty-state">
+                                <div class="empty-icon">🗂️</div>
+                                <div class="empty-text">暂无分类数据</div>
+                                <div class="empty-hint">点击右上角「+ 新增分类」按钮添加</div>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            } else {
+                categoryTableBody.innerHTML = pageData.map(({ category: c, depth }) => {
+                    const typeName = TYPE_MAP[c.categoryType] || '未知类型';
+                    const typeClass = c.categoryType === 2 ? 'type-consumable' : 'type-fixed';
+                    const childCount = categoryData.filter(x => x.deletedFlag === 0 && x.parentId === c.categoryId).length;
+                    const toggleClass = childCount > 0 ? '' : ' hidden';
+                    const collapsed = collapsedIds.has(c.categoryId);
+                    const indentStyle = depth > 0 ? `style="padding-left: ${depth * 24}px;"` : '';
+
+                    return `
+                        <tr data-id="${c.categoryId}" class="${c.disabledFlag === 1 ? 'row-disabled' : ''}">
+                            <td ${indentStyle}>
+                                <div class="category-name-cell">
+                                    <span class="tree-toggle${toggleClass}${collapsed ? ' collapsed' : ''}" data-toggle-tree="${c.categoryId}">▼</span>
+                                    <span class="category-name${depth > 0 ? ' sub' : ''}" title="${escapeHtml(c.categoryName)}">${escapeHtml(c.categoryName)}</span>
+                                    ${childCount > 0 ? `<span class="child-count">${childCount} 个子分类</span>` : ''}
+                                </div>
+                            </td>
+                            <td><span class="type-badge ${typeClass}">${c.categoryType === 2 ? '🛒 ' : '🏢 '}${escapeHtml(typeName)}</span></td>
+                            <td><span class="cell-seq">${c.sort ?? 0}</span></td>
+                            <td>${c.disabledFlag === 1
+                                ? '<span class="status-badge disabled">🚫 已禁用</span>'
+                                : '<span class="status-badge enabled">✅ 正常</span>'}</td>
+                            <td><span class="cell-time" style="font-size:12.5px;color:#86909c;font-family:'SFMono-Regular',Consolas,monospace;">${escapeHtml((c.createTime || '').substring(0, 16))}</span></td>
+                            <td>
+                                <div class="action-buttons">
+                                    <button class="action-btn" data-action="addChild" data-id="${c.categoryId}">新增子级</button>
+                                    <button class="action-btn" data-action="view" data-id="${c.categoryId}">详情</button>
+                                    <button class="action-btn" data-action="edit" data-id="${c.categoryId}">编辑</button>
+                                    <button class="action-btn danger" data-action="delete" data-id="${c.categoryId}">删除</button>
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            renderPagination(total, totalPages);
+        }
+
+        // 父级分类下拉（树形缩进，排除自身及子孙）
+        function renderParentOptions(selectedParentId, excludeId) {
+            const select = document.getElementById('fieldParentId');
+            const excluded = new Set([excludeId, ...getDescendants(excludeId)]);
+            const options = ['<option value="0">🏠 顶级分类</option>'];
+            const walk = (pid, depth) => {
+                getChildren(pid).forEach(c => {
+                    if (excluded.has(c.categoryId)) return;
+                    const prefix = '　'.repeat(depth);
+                    options.push(`<option value="${c.categoryId}" ${c.categoryId === selectedParentId ? 'selected' : ''}>${prefix}${depth > 0 ? '├ ' : ''}${escapeHtml(c.categoryName)}${c.disabledFlag === 1 ? '（已禁用）' : ''}</option>`);
+                    walk(c.categoryId, depth + 1);
+                });
+            };
+            walk(0, 0);
+            select.innerHTML = options.join('');
+        }
+
+        function updateDisableSwitch() {
+            const fieldDisable = document.getElementById('fieldDisable');
+            fieldDisable.classList.toggle('active', formDisableFlag === 1);
+            document.getElementById('disableHint').textContent = formDisableFlag === 1 ? '已禁用' : '正常';
+        }
+
+        function syncTypeWithParent() {
+            const fieldType = document.getElementById('fieldType');
+            const pid = parseInt(document.getElementById('fieldParentId').value, 10);
+            const parent = getCategoryById(pid);
+            const hint = document.getElementById('typeHint');
+            if (parent) {
+                fieldType.value = parent.categoryType;
+                fieldType.disabled = true;
+                hint.textContent = '子分类类型与父级一致，已自动带入';
+            } else {
+                fieldType.disabled = false;
+                hint.textContent = '1 = 固定资产分类，2 = 耗材分类';
+            }
+        }
+
+        function openModal(mode, id, presetParentId) {
+            editingCategoryId = null;
+            formDisableFlag = 0;
+            document.getElementById('fieldName').value = '';
+            document.getElementById('fieldName').classList.remove('error');
+            document.getElementById('fieldSort').value = '0';
+            document.getElementById('fieldRemark').value = '';
+            updateDisableSwitch();
+
+            let parentId = 0;
+            if (mode === 'edit' && id) {
+                const c = getCategoryById(id);
+                if (!c) return;
+                editingCategoryId = id;
+                modalTitle.textContent = '编辑分类';
+                document.getElementById('fieldName').value = c.categoryName;
+                document.getElementById('fieldSort').value = c.sort ?? 0;
+                document.getElementById('fieldRemark').value = c.remark || '';
+                formDisableFlag = c.disabledFlag;
+                updateDisableSwitch();
+                parentId = c.parentId;
+                renderParentOptions(parentId, id);
+                syncTypeWithParent();
+            } else {
+                modalTitle.textContent = mode === 'addChild' ? '新增子分类' : '新增分类';
+                if (presetParentId) parentId = presetParentId;
+                renderParentOptions(parentId, null);
+                syncTypeWithParent();
+            }
+
+            categoryModal.classList.add('show');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeModal() {
+            categoryModal.classList.remove('show');
+            document.body.style.overflow = '';
+        }
+
+        function saveCategory() {
+            const name = document.getElementById('fieldName').value.trim();
+            const sort = parseInt(document.getElementById('fieldSort').value, 10);
+            const remark = document.getElementById('fieldRemark').value.trim();
+            const parentId = parseInt(document.getElementById('fieldParentId').value, 10);
+            const categoryType = parseInt(document.getElementById('fieldType').value, 10);
+
+            let hasError = false;
+            if (!name) { document.getElementById('fieldName').classList.add('error'); hasError = true; }
+            else document.getElementById('fieldName').classList.remove('error');
+            if (isNaN(sort)) { document.getElementById('fieldSort').classList.add('error'); hasError = true; }
+            else document.getElementById('fieldSort').classList.remove('error');
+
+            if (hasError) { showToast('请填写所有必填项', 'error'); return; }
+
+            const exist = categoryData.some(c =>
+                c.deletedFlag === 0 &&
+                c.categoryId !== editingCategoryId &&
+                c.parentId === parentId &&
+                c.categoryName === name
+            );
+            if (exist) {
+                document.getElementById('fieldName').classList.add('error');
+                showToast('同一父级下分类名称不能重复', 'error');
+                return;
+            }
+
+            const now = new Date().toISOString().slice(0, 19).replace('T', ' ');
+
+            if (editingCategoryId !== null) {
+                const idx = categoryData.findIndex(c => c.categoryId === editingCategoryId);
+                if (idx > -1) {
+                    categoryData[idx] = {
+                        ...categoryData[idx],
+                        categoryName: name,
+                        categoryType,
+                        parentId,
+                        sort,
+                        disabledFlag: formDisableFlag,
+                        remark: remark || null,
+                        updateTime: now
+                    };
+                }
+                showToast('分类更新成功');
+            } else {
+                categoryData.push({
+                    categoryId: nextCategoryId++,
+                    categoryName: name,
+                    categoryType,
+                    parentId,
+                    sort,
+                    disabledFlag: formDisableFlag,
+                    deletedFlag: 0,
+                    remark: remark || null,
+                    createTime: now,
+                    updateTime: now
+                });
+                showToast('分类新增成功');
+            }
+
+            closeModal();
+            renderTable();
+        }
+
+        function openDrawer(id) {
+            const c = getCategoryById(id);
+            if (!c) return;
+            const parent = getCategoryById(c.parentId);
+            const childList = getChildren(c.categoryId);
+
+            drawerBody.innerHTML = `
+                <div class="detail-header">
+                    <div class="detail-icon">🗂️</div>
+                    <div>
+                        <div class="detail-name">${escapeHtml(c.categoryName)}</div>
+                    </div>
+                </div>
+
+                <div class="detail-section">
+                    <div class="detail-section-title">基本信息</div>
+                    <div class="detail-rows">
+                        <div class="detail-row"><div class="detail-label">分类ID</div><div class="detail-value mono">${c.categoryId}</div></div>
+                        <div class="detail-row"><div class="detail-label">分类名称</div><div class="detail-value">${escapeHtml(c.categoryName)}</div></div>
+                        <div class="detail-row"><div class="detail-label">分类类型</div><div class="detail-value">${escapeHtml(TYPE_MAP[c.categoryType] || '—')}</div></div>
+                        <div class="detail-row"><div class="detail-label">父级分类</div><div class="detail-value">${parent ? escapeHtml(parent.categoryName) : '🏠 顶级分类'}</div></div>
+                        <div class="detail-row"><div class="detail-label">排序</div><div class="detail-value mono">${c.sort ?? 0}</div></div>
+                        <div class="detail-row"><div class="detail-label">状态</div><div class="detail-value">${c.disabledFlag === 1 ? '🚫 已禁用' : '✅ 正常'}</div></div>
+                    </div>
+                </div>
+
+                <div class="detail-section">
+                    <div class="detail-section-title">子分类（${childList.length}）</div>
+                    <div class="detail-rows">
+                        ${childList.length > 0
+                            ? childList.map(ch => `<div class="detail-row"><div class="detail-label">├ ${escapeHtml(ch.categoryName)}</div><div class="detail-value">${ch.disabledFlag === 1 ? '🚫 已禁用' : '✅ 正常'} · 排序 ${ch.sort ?? 0}</div></div>`).join('')
+                            : '<div class="detail-row"><div class="detail-value" style="color:#86909c;">暂无子分类</div></div>'}
+                    </div>
+                </div>
+
+                <div class="detail-section">
+                    <div class="detail-section-title">备注</div>
+                    <div class="detail-rows">
+                        <div class="detail-row"><div class="detail-value">${escapeHtml(c.remark || '—')}</div></div>
+                    </div>
+                </div>
+
+                <div class="detail-section">
+                    <div class="detail-section-title">系统信息</div>
+                    <div class="detail-rows">
+                        <div class="detail-row"><div class="detail-label">创建时间</div><div class="detail-value mono">${escapeHtml(c.createTime)}</div></div>
+                        <div class="detail-row"><div class="detail-label">更新时间</div><div class="detail-value mono">${escapeHtml(c.updateTime)}</div></div>
+                    </div>
+                </div>
+            `;
+
+            detailDrawer.classList.add('show');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeDrawer() {
+            detailDrawer.classList.remove('show');
+            document.body.style.overflow = '';
+        }
+
+        function openDeleteConfirm(id) {
+            const c = getCategoryById(id);
+            if (!c) return;
+            deletingCategoryId = id;
+            const childCount = categoryData.filter(x => x.deletedFlag === 0 && x.parentId === id).length;
+            deleteConfirmMessage.innerHTML = childCount > 0
+                ? `分类 <strong>「${escapeHtml(c.categoryName)}」</strong> 下存在 <strong>${childCount} 个子分类</strong>，请先删除或移动子分类后再操作。<br>
+                   <span style="color:#f53f3f;font-size:12px;">存在子分类的分类不允许删除。</span>`
+                : `确定要删除分类 <strong>「${escapeHtml(c.categoryName)}」</strong> 吗？<br>
+                   <span style="color:#f53f3f;font-size:12px;">删除后不可恢复，请谨慎操作。</span>`;
+            deleteConfirmModal.classList.add('show');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeDeleteConfirm() {
+            deleteConfirmModal.classList.remove('show');
+            document.body.style.overflow = '';
+            deletingCategoryId = null;
+        }
+
+        function executeDelete() {
+            if (deletingCategoryId === null) return;
+            const c = getCategoryById(deletingCategoryId);
+            if (c && hasChildren(deletingCategoryId)) {
+                showToast('存在子分类，无法删除', 'error');
+                closeDeleteConfirm();
+                return;
+            }
+            const idx = categoryData.findIndex(x => x.categoryId === deletingCategoryId);
+            if (idx > -1) {
+                categoryData[idx].deletedFlag = 1;
+                categoryData[idx].updateTime = new Date().toISOString().slice(0, 19).replace('T', ' ');
+                showToast(`分类「${categoryData[idx].categoryName}」已删除`);
+            }
+            closeDeleteConfirm();
+            const total = flattenVisibleRows().length;
+            const totalPages = Math.max(1, Math.ceil(total / pageSize));
+            if (currentPage > totalPages) currentPage = totalPages;
+            renderTable();
+        }
+
+        categoryTableBody.addEventListener('click', (e) => {
+            const toggle = e.target.closest('[data-toggle-tree]');
+            if (toggle) {
+                const id = parseInt(toggle.dataset.toggleTree, 10);
+                if (collapsedIds.has(id)) collapsedIds.delete(id);
+                else collapsedIds.add(id);
+                renderTable();
+                return;
+            }
+            const btn = e.target.closest('[data-action]');
+            if (!btn) return;
+            const action = btn.dataset.action;
+            const id = parseInt(btn.dataset.id, 10);
+            if (action === 'view') openDrawer(id);
+            else if (action === 'edit') openModal('edit', id);
+            else if (action === 'addChild') openModal('addChild', null, id);
+            else if (action === 'delete') openDeleteConfirm(id);
+        });
+
+        prevBtn.addEventListener('click', () => { if (currentPage > 1) { currentPage--; renderTable(); } });
+        nextBtn.addEventListener('click', () => {
+            const total = flattenVisibleRows().length;
+            const totalPages = Math.max(1, Math.ceil(total / pageSize));
+            if (currentPage < totalPages) { currentPage++; renderTable(); }
+        });
+        pageNumbers.addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-page]');
+            if (!btn) return;
+            const p = parseInt(btn.dataset.page, 10);
+            if (!isNaN(p) && p !== currentPage) { currentPage = p; renderTable(); }
+        });
+        pageSizeSelect.addEventListener('change', () => {
+            pageSize = parseInt(pageSizeSelect.value, 10) || 10;
+            currentPage = 1;
+            renderTable();
+        });
+
+        filterNameInput.addEventListener('input', () => { filterName = filterNameInput.value.trim().toLowerCase(); currentPage = 1; renderTable(); });
+        filterTypeSelect.addEventListener('change', () => { filterType = filterTypeSelect.value; currentPage = 1; renderTable(); });
+        filterStatusSelect.addEventListener('change', () => { filterStatus = filterStatusSelect.value; currentPage = 1; renderTable(); });
+        btnReset.addEventListener('click', () => {
+            filterNameInput.value = '';
+            filterName = '';
+            filterTypeSelect.value = '';
+            filterType = '';
+            filterStatusSelect.value = '';
+            filterStatus = '';
+            currentPage = 1;
+            renderTable();
+        });
+
+        btnAdd.addEventListener('click', () => openModal('add'));
+
+        btnCloseModal.addEventListener('click', closeModal);
+        btnCancel.addEventListener('click', closeModal);
+        categoryModal.addEventListener('click', (e) => { if (e.target === categoryModal) closeModal(); });
+        btnSave.addEventListener('click', saveCategory);
+
+        document.getElementById('fieldParentId').addEventListener('change', syncTypeWithParent);
+        document.getElementById('fieldDisable').addEventListener('click', () => {
+            formDisableFlag = formDisableFlag === 1 ? 0 : 1;
+            updateDisableSwitch();
+        });
+
+        btnCloseDrawer.addEventListener('click', closeDrawer);
+        detailDrawer.addEventListener('click', (e) => { if (e.target === detailDrawer) closeDrawer(); });
+
+        btnDeleteCancel.addEventListener('click', closeDeleteConfirm);
+        btnDeleteConfirm.addEventListener('click', executeDelete);
+        deleteConfirmModal.addEventListener('click', (e) => { if (e.target === deleteConfirmModal) closeDeleteConfirm(); });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key !== 'Escape') return;
+            if (detailDrawer.classList.contains('show')) { closeDrawer(); return; }
+            if (deleteConfirmModal.classList.contains('show')) { closeDeleteConfirm(); return; }
+            if (categoryModal.classList.contains('show')) { closeModal(); return; }
+        });
+
+        renderTable();
+    </script>
+</body>
+</html>

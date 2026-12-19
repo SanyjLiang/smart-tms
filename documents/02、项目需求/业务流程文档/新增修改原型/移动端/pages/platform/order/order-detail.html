@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>零壹TMS · 订单详情</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background: #f7f7f7;
+            overflow-x: hidden;
+        }
+
+        /* 页面容器：始终铺满屏宽（手机/浏览器设备模拟/桌面预览） */
+        .page {
+            max-width: 100%;
+            margin: 0 auto;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background: #f7f7f7;
+            box-shadow: none;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* 顶部导航栏 */
+        .nav-bar {
+            flex-shrink: 0;
+            height: 46px;
+            background: #2d7aff;
+            display: flex;
+            align-items: center;
+            padding: 0 10px;
+        }
+
+        .nav-bar .back-btn {
+            flex-shrink: 0;
+            width: 28px;
+            height: 28px;
+            border: none;
+            background: transparent;
+            color: #fff;
+            font-size: 26px;
+            line-height: 1;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .nav-bar .nav-title {
+            flex: 1;
+            text-align: center;
+            color: #fff;
+            font-size: 17px;
+            font-weight: 600;
+        }
+
+        .nav-bar .nav-holder {
+            width: 28px;
+            flex-shrink: 0;
+        }
+
+        /* 锚点 tab */
+        .tabs {
+            flex-shrink: 0;
+            height: 44px;
+            background: #fff;
+            border-bottom: 1px solid #f0f0f0;
+            display: flex;
+            align-items: center;
+            padding: 0 16px;
+            gap: 26px;
+        }
+
+        .tab {
+            position: relative;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            font-size: 15px;
+            color: #666;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .tab.active {
+            color: #2d7aff;
+            font-weight: 600;
+        }
+
+        .tab.active::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 24px;
+            height: 3px;
+            border-radius: 2px;
+            background: #2d7aff;
+        }
+
+        /* 内容滚动区 */
+        .content {
+            flex: 1;
+            overflow-y: auto;
+            overflow-x: hidden;
+            -webkit-overflow-scrolling: touch;
+            padding: 12px 0 20px;
+        }
+
+        .card {
+            background: #fff;
+            margin: 0 12px 12px;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .sec-head {
+            display: flex;
+            align-items: center;
+            padding: 14px;
+            background: #f6f9ff;
+        }
+
+        .sec-bar {
+            width: 4px;
+            height: 16px;
+            background: #2d7aff;
+            border-radius: 2px;
+            margin-right: 8px;
+        }
+
+        .sec-title {
+            font-size: 16px;
+            font-weight: 700;
+            color: #222;
+        }
+
+        /* 基本信息行 */
+        .d-row {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            padding: 13px 14px;
+            border-top: 1px solid #f2f2f2;
+            font-size: 15px;
+        }
+
+        .d-label {
+            color: #333;
+            flex-shrink: 0;
+            margin-right: 16px;
+        }
+
+        .d-value {
+            color: #222;
+            font-weight: 700;
+            text-align: right;
+            word-break: break-all;
+        }
+
+        .d-value.money {
+            color: #f5222d;
+        }
+
+        .badge {
+            display: inline-block;
+            font-size: 12px;
+            font-weight: 400;
+            color: #2d7aff;
+            background: #e8f1ff;
+            border: 1px solid #bcd6ff;
+            border-radius: 4px;
+            padding: 1px 6px;
+            margin-left: 8px;
+            vertical-align: middle;
+        }
+
+        /* 货物信息 */
+        .g-line {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            padding: 12px 14px;
+            border-top: 1px solid #f2f2f2;
+            font-size: 15px;
+            color: #222;
+            font-weight: 600;
+        }
+
+        .g-line.g-head {
+            border-top: none;
+            font-size: 13px;
+            color: #888;
+            font-weight: 400;
+        }
+
+        .g-line .sep {
+            color: #ddd;
+            margin: 0 8px;
+            font-weight: 400;
+        }
+
+        .g-line .red {
+            color: #f5222d;
+        }
+
+        /* 线路信息 */
+        .route-item {
+            display: flex;
+            align-items: flex-start;
+            padding: 14px;
+            border-top: 1px solid #f2f2f2;
+        }
+
+        .route-badge {
+            flex-shrink: 0;
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            background: #2d7aff;
+            color: #fff;
+            font-size: 13px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 10px;
+        }
+
+        .route-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .route-addr {
+            font-size: 15px;
+            color: #222;
+            line-height: 1.4;
+        }
+
+        .route-contact {
+            margin-top: 6px;
+            font-size: 13px;
+            color: #999;
+            display: flex;
+            align-items: center;
+        }
+
+        .route-contact svg {
+            width: 15px;
+            height: 15px;
+            margin-left: 4px;
+        }
+
+        /* 轻提示 */
+        .toast {
+            position: fixed;
+            left: 50%;
+            top: 45%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.75);
+            color: #fff;
+            font-size: 13px;
+            padding: 10px 18px;
+            border-radius: 6px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s;
+            z-index: 999;
+            max-width: 80vw;
+            text-align: center;
+        }
+
+        .toast.show {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+    <div class="page">
+        <!-- 顶部导航栏 -->
+        <div class="nav-bar">
+            <button class="back-btn" id="backBtn" type="button" title="返回">&lt;</button>
+            <div class="nav-title">订单详情</div>
+            <div class="nav-holder"></div>
+        </div>
+
+        <!-- 锚点 tab -->
+        <div class="tabs" id="tabs">
+            <div class="tab active" data-target="secBasic">基本信息</div>
+            <div class="tab" data-target="secGoods">货物信息</div>
+            <div class="tab" data-target="secRoute">线路信息</div>
+        </div>
+
+        <!-- 内容滚动区 -->
+        <div class="content" id="content">
+            <!-- 基本信息 -->
+            <div class="card" id="secBasic">
+                <div class="sec-head">
+                    <span class="sec-bar"></span>
+                    <span class="sec-title">基本信息</span>
+                </div>
+                <div id="basicRows"></div>
+            </div>
+
+            <!-- 货物信息 -->
+            <div class="card" id="secGoods">
+                <div class="sec-head">
+                    <span class="sec-bar"></span>
+                    <span class="sec-title">货物信息</span>
+                </div>
+                <div id="goodsBox"></div>
+            </div>
+
+            <!-- 线路信息 -->
+            <div class="card" id="secRoute">
+                <div class="sec-head">
+                    <span class="sec-bar"></span>
+                    <span class="sec-title">线路信息</span>
+                </div>
+                <div id="routeBox"></div>
+            </div>
+        </div>
+
+        <!-- 轻提示 -->
+        <div class="toast" id="toast"></div>
+    </div>
+
+    <script>
+        // ==================== 原型说明 ====================
+        // 本页为移动端 H5 平台端「订单详情」原型（pages/platform/order/order-detail.html）
+        // 入口：订单列表点击订单卡片主体（非操作按钮）→ 写入 sessionStorage['tms_order_view'] 后跳本页
+        // 结构：锚点 tab（基本信息/货物信息/线路信息）+ 三段只读卡片
+        // 说明：只读展示，数据来自传入的订单对象；部分展示字段缺失时按合理默认值兜底
+
+        var VIEW_KEY = 'tms_order_view';
+
+        function esc(s) {
+            return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        }
+
+        function loadOrder() {
+            try {
+                var raw = sessionStorage.getItem(VIEW_KEY);
+                return raw ? JSON.parse(raw) : null;
+            } catch (err) {
+                return null;
+            }
+        }
+
+        // 由订单号推导创建时间（TDD + YYYYMMDD + 序号）
+        function fmtCreateTime(no) {
+            var s = String(no || '');
+            var y = s.slice(3, 7), m = s.slice(7, 9), d = s.slice(9, 11);
+            if (y.length === 4 && m.length === 2 && d.length === 2) {
+                return y + '-' + m + '-' + d + ' 11:45:24';
+            }
+            return '';
+        }
+
+        // ==================== 渲染 ====================
+        function rowHtml(label, value, opts) {
+            opts = opts || {};
+            var cls = 'd-value' + (opts.money ? ' money' : '');
+            var v = '<span class="' + cls + '">' + esc(value)
+                + (opts.badge ? '<span class="badge">' + esc(opts.badge) + '</span>' : '')
+                + '</span>';
+            return '<div class="d-row"><span class="d-label">' + esc(label) + '</span>' + v + '</div>';
+        }
+
+        function renderBasic(order) {
+            var d = order.detail || {};
+            var html = '';
+            html += rowHtml('订单号', order.no, { badge: '未分配' });
+            html += rowHtml('货主简称', order.shipper);
+            html += rowHtml('订单所属公司', d.company || '智运物流');
+            html += rowHtml('本单调度员', order.dispatcher);
+            html += rowHtml('所属区域', d.region);
+            html += rowHtml('运输类型', d.transportType);
+            html += rowHtml('业务类型', d.businessType);
+            // 柜型仅集装箱运输显示（与新建/编辑页的显隐规则一致）
+            if (d.transportType && d.transportType.indexOf('集装箱') >= 0) {
+                html += rowHtml('柜型', d.containerType);
+            }
+            html += rowHtml('订单类型', d.orderType || '普通订单');
+            html += rowHtml('运输距离(公里)', d.distance || '0');
+            html += rowHtml('税点', d.taxRate || '0');
+            html += rowHtml('单趟应收运价(元/车)', d.priceRecv, { money: true });
+            html += rowHtml('单趟应付运价(元/车)', d.pricePay, { money: true });
+            html += rowHtml('装货时间', order.loadTime);
+            html += rowHtml('卸货时间', order.unloadTime);
+            html += rowHtml('客户联系人', d.customerContact || '');
+            html += rowHtml('客户订单号', d.customerOrderNo || '');
+            html += rowHtml('最迟提箱时间', d.lastContainerTime || '');
+            html += rowHtml('备注', d.remark || '');
+            html += rowHtml('创建人', d.creator || order.dispatcher);
+            html += rowHtml('创建时间', d.createTime || fmtCreateTime(order.no));
+            document.getElementById('basicRows').innerHTML = html;
+        }
+
+        function renderGoods(order) {
+            var d = order.detail || {};
+            var qty = d.goodsQty || '0';
+            var remain = d.goodsRemain || qty;
+            var head = '<div class="g-line g-head">'
+                + '<span>货物类型</span><span class="sep">|</span>'
+                + '<span>名称</span><span class="sep">|</span>'
+                + '<span>单位</span><span class="sep">|</span>'
+                + '<span>货物量(总量/剩余量)</span>'
+                + '</div>';
+            var data = '<div class="g-line">'
+                + '<span>' + esc(d.goodsType) + '</span><span class="sep">|</span>'
+                + '<span>' + esc(d.goodsName) + '</span><span class="sep">|</span>'
+                + '<span>' + esc(d.goodsUnit) + '</span><span class="sep">|</span>'
+                + '<span><span class="red">' + esc(qty) + '</span>/' + esc(remain) + '</span>'
+                + '</div>';
+            document.getElementById('goodsBox').innerHTML = head + data;
+        }
+
+        var PHONE_ICON = '<svg viewBox="0 0 24 24" fill="#2d7aff"><path d="M6.6 10.8c1.5 2.9 3.7 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.2.2 2.4.6 3.6.1.4 0 .7-.2 1l-2.1 2.2z"/></svg>';
+
+        function routeItem(tag, r) {
+            if (!r) {
+                return '';
+            }
+            var addr = (r.region ? String(r.region).replace(/\s+/g, '') : '') + (r.detail || '');
+            var contact = '联系：' + (r.phone ? esc(r.phone) : '');
+            return '<div class="route-item">'
+                + '<span class="route-badge">' + tag + '</span>'
+                + '<div class="route-info">'
+                + '<div class="route-addr">' + esc(addr) + '</div>'
+                + '<div class="route-contact">' + contact + PHONE_ICON + '</div>'
+                + '</div>'
+                + '</div>';
+        }
+
+        function renderRoute(order) {
+            var d = order.detail || {};
+            var routes = d.routes || {};
+            var container = d.transportType && d.transportType.indexOf('集装箱') >= 0;
+            var html = '';
+            if (container) {
+                html += routeItem('提', routes.pickup);
+            }
+            var i;
+            if (routes.loads) {
+                for (i = 0; i < routes.loads.length; i++) {
+                    html += routeItem('装', routes.loads[i]);
+                }
+            }
+            if (routes.unloads) {
+                for (i = 0; i < routes.unloads.length; i++) {
+                    html += routeItem('卸', routes.unloads[i]);
+                }
+            }
+            if (container) {
+                html += routeItem('还', routes.returns);
+            }
+            document.getElementById('routeBox').innerHTML = html || '<div class="route-item"><div class="route-info"><div class="route-addr">暂无线路</div></div></div>';
+        }
+
+        // ==================== 轻提示 ====================
+        var toastTimer = null;
+        var $toast = document.getElementById('toast');
+        function showToast(msg) {
+            $toast.textContent = msg;
+            $toast.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(function () {
+                $toast.classList.remove('show');
+            }, 2000);
+        }
+
+        // ==================== 锚点 tab ====================
+        var $content = document.getElementById('content');
+        var tabs = document.querySelectorAll('.tab');
+        var SEC_IDS = ['secBasic', 'secGoods', 'secRoute'];
+        var spyLock = false; // 点击滚动期间锁定滚动监听，避免高亮被回滚覆盖
+        var spyTimer = null;
+
+        function setActive(el) {
+            for (var i = 0; i < tabs.length; i++) {
+                tabs[i].classList.remove('active');
+            }
+            if (el) {
+                el.classList.add('active');
+            }
+        }
+
+        function setActiveByTarget(id) {
+            for (var j = 0; j < tabs.length; j++) {
+                if (tabs[j].getAttribute('data-target') === id) {
+                    setActive(tabs[j]);
+                    return;
+                }
+            }
+        }
+
+        // 当前分区：取顶部进入画面上半区的最后一段（不要求顶到边，避免末段因滞动不到顶而误判）
+        function currentSection() {
+            var contentTop = $content.getBoundingClientRect().top;
+            var threshold = $content.clientHeight * 0.4;
+            var cur = SEC_IDS[0];
+            for (var i = 0; i < SEC_IDS.length; i++) {
+                var sec = document.getElementById(SEC_IDS[i]);
+                if (sec && sec.getBoundingClientRect().top - contentTop <= threshold) {
+                    cur = SEC_IDS[i];
+                }
+            }
+            return cur;
+        }
+
+        for (var t = 0; t < tabs.length; t++) {
+            tabs[t].addEventListener('click', function () {
+                var id = this.getAttribute('data-target');
+                var sec = document.getElementById(id);
+                setActive(this);
+                if (sec) {
+                    spyLock = true;
+                    clearTimeout(spyTimer);
+                    spyTimer = setTimeout(function () {
+                        spyLock = false;
+                    }, 800);
+                    var top = $content.scrollTop + (sec.getBoundingClientRect().top - $content.getBoundingClientRect().top);
+                    $content.scrollTo({ top: top, behavior: 'smooth' });
+                }
+            });
+        }
+
+        // 手动滚动时同步高亮（程序滚动期间不干预：滚动停止 120ms 后才解锁）
+        $content.addEventListener('scroll', function () {
+            if (spyLock) {
+                clearTimeout(spyTimer);
+                spyTimer = setTimeout(function () {
+                    spyLock = false;
+                }, 120);
+                return;
+            }
+            setActiveByTarget(currentSection());
+        });
+
+        // ==================== 返回 ====================
+        document.getElementById('backBtn').addEventListener('click', function () {
+            history.back();
+        });
+
+        // ==================== 初始化 ====================
+        var order = loadOrder();
+        if (!order) {
+            showToast('未获取到订单数据');
+        } else {
+            renderBasic(order);
+            renderGoods(order);
+            renderRoute(order);
+        }
+    </script>
+</body>
+</html>

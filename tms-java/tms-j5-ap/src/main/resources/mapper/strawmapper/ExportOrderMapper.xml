@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zeroone.star.tmsap.mapper.strawmapper.ExportOrderMapper">
+
+    <select id="exportQuery" resultType="com.zeroone.star.tmsap.entity.TPayOrder">
+        SELECT pay.pay_order_id, pay.pay_order_number, pay.order_id, pay.order_type, pay.nft_enterprise_id, pay.waybill_id,
+               pay.pay_order_type, pay.enterprise_id, pay.shipper_id, pay.driver_id, pay.vehicle_id, pay.fleet_id, pay.oil_card_id,
+               pay.payable_total_amount, pay.paid_total_amount, pay.attachment, pay.sequence_code, pay.pay_time, pay.audit_status,
+               pay.pay_order_status, pay.verification_flag, pay.remark, pay.flow_instance_id, pay.create_user_id,
+               pay.create_user_name, pay.create_time, pay.update_time
+        FROM t_pay_order AS pay LEFT JOIN t_waybill AS way ON pay.waybill_id = way.waybill_id
+        <where>
+            <if test="q.keyword != null and q.keyword != ''">
+                AND pay_order_number LIKE CONCAT('%', #{q.keyword}, '%')
+            </if>
+            <if test="q.orderType != null">
+                AND pay.order_type = #{q.orderType}
+            </if>
+            <if test="q.payOrderStatus != null">
+                AND pay.pay_order_status = #{q.payOrderStatus}
+            </if>
+            <if test="q.verificationFlag != null">
+                AND pay.verification_flag = #{q.verificationFlag}
+            </if>
+            <if test="q.auditStatus != null">
+                AND pay.audit_status = #{q.auditStatus}
+            </if>
+            <if test="q.payOrderType != null">
+                AND pay.pay_order_type = #{q.payOrderType}
+            </if>
+            <if test="q.createUserId != null">
+                AND pay.create_user_id = #{q.createUserId}
+            </if>
+            <if test="q.driverId != null">
+                AND pay.driver_id = #{q.driverId}
+            </if>
+            <if test="q.vehicleId != null">
+                AND pay.vehicle_id = #{q.vehicleId}
+            </if>
+            <if test="q.fleetId != null">
+                AND pay.fleet_id = #{q.fleetId}
+            </if>
+            <if test="q.shipperId != null">
+                AND pay.shipper_id = #{q.shipperId}
+            </if>
+            <if test="q.createStartTime != null">
+                AND pay.create_time &gt;= #{q.createStartTime}
+            </if>
+            <if test="q.createEndTime != null">
+                AND pay.create_time &lt;= #{q.createEndTime}
+            </if>
+            <if test="q.payStartTime != null">
+                AND pay.pay_time &gt;= #{q.payStartTime}
+            </if>
+            <if test="q.payEndTime != null">
+                AND pay.pay_time &lt;= #{q.payEndTime}
+            </if>
+            <if test="userId != null">
+                AND pay.create_user_id = #{userId}
+            </if>
+            <if test="q.waybillNumbers != null">
+                AND way.waybill_number IN
+                <foreach collection="q.waybillNumbers" open="(" separator="," close=")" item="item">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+    </select>
+</mapper>

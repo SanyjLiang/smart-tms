@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>零壹TMS · 选择车辆</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background: #f7f7f7;
+            overflow-x: hidden;
+        }
+
+        /* 页面容器：始终铺满屏宽（手机/浏览器设备模拟/桌面预览） */
+        .page {
+            max-width: 100%;
+            margin: 0 auto;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background: #fff;
+            box-shadow: none;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* 顶部蓝色条：返回按钮 + 整行搜索框 */
+        .nav-bar {
+            flex-shrink: 0;
+            background: #2d7aff;
+            padding: 10px 12px 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .nav-bar .back-btn {
+            flex-shrink: 0;
+            width: 28px;
+            height: 28px;
+            border: none;
+            background: transparent;
+            color: #fff;
+            font-size: 26px;
+            line-height: 1;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .nav-bar .search-box {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            align-items: center;
+            background: #fff;
+            border-radius: 20px;
+            height: 38px;
+            padding: 0 14px;
+        }
+
+        .nav-bar .search-box svg {
+            width: 16px;
+            height: 16px;
+            flex-shrink: 0;
+        }
+
+        .nav-bar .search-box input {
+            flex: 1;
+            border: none;
+            outline: none;
+            background: transparent;
+            font-size: 14px;
+            color: #1f2329;
+            margin: 0 8px;
+            min-width: 0;
+        }
+
+        .nav-bar .search-box input::placeholder {
+            color: #bbb;
+        }
+
+        /* 列表 */
+        .list {
+            flex: 1;
+            overflow-y: auto;
+            overflow-x: hidden;
+            -webkit-overflow-scrolling: touch;
+            background: #fff;
+        }
+
+        .list-item {
+            display: flex;
+            align-items: center;
+            padding: 16px;
+            border-bottom: 1px solid #f0f0f0;
+            cursor: pointer;
+        }
+
+        .list-item:active {
+            background: #f5f6f8;
+        }
+
+        .list-item .ck {
+            flex-shrink: 0;
+            width: 22px;
+            height: 22px;
+            border: 1.5px solid #ccc;
+            border-radius: 50%;
+            margin-left: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #fff;
+        }
+
+        .list-item.selected .ck {
+            background: #2d7aff;
+            border-color: #2d7aff;
+        }
+
+        .list-item .ck svg {
+            width: 14px;
+            height: 14px;
+            display: none;
+        }
+
+        .list-item.selected .ck svg {
+            display: block;
+        }
+
+        .list-item .item-main {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .list-item .item-plate {
+            font-size: 16px;
+            color: #222;
+            font-weight: 600;
+        }
+
+        .list-item .item-sub {
+            margin-top: 4px;
+            font-size: 13px;
+            color: #999;
+        }
+
+        .empty {
+            text-align: center;
+            color: #999;
+            font-size: 14px;
+            padding: 60px 0;
+        }
+
+        /* 底部确定栏 */
+        .foot-bar {
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 16px;
+            border-top: 1px solid #eee;
+            background: #fff;
+        }
+
+        .foot-bar .sel-count {
+            font-size: 15px;
+            color: #333;
+        }
+
+        .foot-bar .sel-count b {
+            color: #2d7aff;
+        }
+
+        .foot-bar .clear-btn {
+            border: none;
+            background: transparent;
+            color: #999;
+            font-size: 15px;
+            cursor: pointer;
+            margin-left: 12px;
+        }
+
+        .foot-bar .confirm-btn {
+            min-width: 96px;
+            height: 40px;
+            border: none;
+            border-radius: 20px;
+            background: #2d7aff;
+            color: #fff;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        .foot-bar .confirm-btn:active {
+            background: #1e6ef5;
+        }
+
+        /* 轻提示 */
+        .toast {
+            position: fixed;
+            left: 50%;
+            top: 45%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.75);
+            color: #fff;
+            font-size: 13px;
+            padding: 10px 18px;
+            border-radius: 6px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s;
+            z-index: 999;
+            max-width: 80vw;
+            text-align: center;
+        }
+
+        .toast.show {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+    <div class="page">
+        <!-- 顶部：返回 + 整行搜索 -->
+        <div class="nav-bar">
+            <button class="back-btn" id="backBtn" type="button" title="返回">&lt;</button>
+            <div class="search-box">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#bbb" stroke-width="2">
+                    <circle cx="11" cy="11" r="6.5"/>
+                    <path d="M16 16l4.5 4.5" stroke-linecap="round"/>
+                </svg>
+                <input id="searchInput" type="text" placeholder="请输入车牌号" autocomplete="off">
+            </div>
+        </div>
+
+        <!-- 车辆列表（多选） -->
+        <div class="list">
+            <div id="vehicleList"></div>
+            <div class="empty" id="emptyTip" style="display: none;">未找到匹配车辆</div>
+        </div>
+
+        <!-- 底部确定栏 -->
+        <div class="foot-bar">
+            <div>
+                <span class="sel-count">已选 <b id="selCount">0</b> 辆</span>
+                <button class="clear-btn" id="clearBtn" type="button">清空</button>
+            </div>
+            <button class="confirm-btn" id="confirmBtn" type="button">确定</button>
+        </div>
+
+        <!-- 轻提示 -->
+        <div class="toast" id="toast"></div>
+    </div>
+
+    <script>
+        // ==================== 原型说明 ====================
+        // 本页为移动端 H5 平台端「选择车辆（多选）」原型（pages/platform/picker/picker-vehicle-multi.html）
+        // 由司机编辑页「关联车辆」行点击进入；支持多选，底部「确定」回传车牌数组并 history.back()
+        // 回传约定：sessionStorage['tms_driver_vehicle_result'] = { plates: ['川GS1022', ...] }
+        // 预选约定：进入前写入 sessionStorage['tms_driver_vehicle_pick'] = { plates: [已选车牌] }
+
+        var PICK_KEY = 'tms_driver_vehicle_pick';
+        var RESULT_KEY = 'tms_driver_vehicle_result';
+
+        // ==================== Mock 数据 ====================
+        // 车辆：{ plate 车牌号, type 车型, fleet 车队 }
+        var vehicleData = [
+            { plate: '川GS1022', type: '牵引车 · A2', fleet: '一车队' },
+            { plate: '川GS1021', type: '牵引车 · A2', fleet: '一车队' },
+            { plate: '川G88888', type: '挂车', fleet: '二车队' },
+            { plate: '豫A88888', type: '重型货车 · B2', fleet: '三车队' },
+            { plate: '豫A66666', type: '轻型货车 · C1', fleet: '外协车队' },
+            { plate: '陕A12345', type: '牵引车 · A2', fleet: '二车队' },
+            { plate: '粤B99999', type: '重型货车 · B2', fleet: '外协车队' }
+        ];
+
+        // 已选集合（车牌）
+        var selected = {};
+        try {
+            var pre = sessionStorage.getItem(PICK_KEY);
+            if (pre) {
+                var preObj = JSON.parse(pre);
+                var arr = preObj.plates || [];
+                for (var p = 0; p < arr.length; p++) {
+                    selected[arr[p]] = true;
+                }
+            }
+        } catch (err) { /* ignore */ }
+
+        var keyword = '';
+
+        // ==================== DOM ====================
+        var $list = document.getElementById('vehicleList');
+        var $empty = document.getElementById('emptyTip');
+        var $count = document.getElementById('selCount');
+        var $toast = document.getElementById('toast');
+
+        // ==================== 渲染 ====================
+        function esc(s) {
+            return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        }
+
+        function selectedCount() {
+            var n = 0;
+            for (var k in selected) {
+                if (Object.prototype.hasOwnProperty.call(selected, k)) {
+                    n++;
+                }
+            }
+            return n;
+        }
+
+        function renderList() {
+            var html = '';
+            var count = 0;
+            for (var i = 0; i < vehicleData.length; i++) {
+                var v = vehicleData[i];
+                if (keyword && v.plate.indexOf(keyword) === -1) {
+                    continue;
+                }
+                count++;
+                var on = selected[v.plate] ? ' selected' : '';
+                html += '<div class="list-item' + on + '" data-plate="' + esc(v.plate) + '">'
+                    + '<span class="item-main">'
+                    + '<div class="item-plate">' + esc(v.plate) + '</div>'
+                    + '<div class="item-sub">' + esc(v.type) + '</div>'
+                    + '</span>'
+                    + '<span class="ck"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3"><path d="M5 12l5 5 9-10" stroke-linecap="round" stroke-linejoin="round"/></svg></span>'
+                    + '</div>';
+            }
+            $list.innerHTML = html;
+            $empty.style.display = count === 0 ? 'block' : 'none';
+            $count.textContent = selectedCount();
+        }
+
+        renderList();
+
+        // ==================== 轻提示 ====================
+        var toastTimer = null;
+        function showToast(msg) {
+            $toast.textContent = msg;
+            $toast.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(function () {
+                $toast.classList.remove('show');
+            }, 1500);
+        }
+
+        // ==================== 交互 ====================
+        document.getElementById('backBtn').addEventListener('click', function () {
+            history.back();
+        });
+
+        document.getElementById('searchInput').addEventListener('input', function () {
+            keyword = this.value.trim();
+            renderList();
+        });
+
+        // 点击整行：切换选中态（多选）
+        $list.addEventListener('click', function (e) {
+            var row = e.target.closest('.list-item');
+            if (!row) {
+                return;
+            }
+            var plate = row.getAttribute('data-plate');
+            if (selected[plate]) {
+                delete selected[plate];
+                row.classList.remove('selected');
+            } else {
+                selected[plate] = true;
+                row.classList.add('selected');
+            }
+            $count.textContent = selectedCount();
+        });
+
+        // 清空
+        document.getElementById('clearBtn').addEventListener('click', function () {
+            selected = {};
+            renderList();
+        });
+
+        // 确定：回传选中车牌数组并返回
+        document.getElementById('confirmBtn').addEventListener('click', function () {
+            var plates = [];
+            for (var i = 0; i < vehicleData.length; i++) {
+                if (selected[vehicleData[i].plate]) {
+                    plates.push(vehicleData[i].plate);
+                }
+            }
+            try {
+                sessionStorage.setItem(RESULT_KEY, JSON.stringify({ plates: plates }));
+                sessionStorage.removeItem(PICK_KEY);
+            } catch (err) {
+                showToast('（原型）存储不可用，无法回传');
+                return;
+            }
+            showToast('已选 ' + plates.length + ' 辆');
+            setTimeout(function () {
+                history.back();
+            }, 400);
+        });
+    </script>
+</body>
+</html>

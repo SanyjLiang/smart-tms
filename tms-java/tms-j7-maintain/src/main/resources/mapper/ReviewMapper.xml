@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zeroone.star.j7.maintain.mapper.ReviewMapper">
+
+    <!-- 审车列表查询：关联车辆表带出车牌号 -->
+    <select id="selectReviewPage" resultType="com.zeroone.star.project.vo.j7.maintain.ReviewVO">
+        SELECT r.review_id,
+               r.vehicle_id,
+               v.vehicle_number,
+               r.enterprise_id,
+               r.review_person,
+               r.review_amount,
+               r.review_plant,
+               r.remark,
+               r.review_date,
+               r.create_user_id,
+               r.create_user_name,
+               r.update_user_id,
+               r.update_user_name,
+               r.create_time,
+               r.update_time
+        FROM t_review r
+        LEFT JOIN t_vehicle v ON v.vehicle_id = r.vehicle_id
+        <where>
+            r.deleted_flag = 0
+            <if test="query.vehicleId != null">
+                AND r.vehicle_id = #{query.vehicleId}
+            </if>
+            <if test="query.enterpriseId != null">
+                AND r.enterprise_id = #{query.enterpriseId}
+            </if>
+            <if test="query.reviewPerson != null and query.reviewPerson != ''">
+                AND r.review_person LIKE CONCAT('%', #{query.reviewPerson}, '%')
+            </if>
+            <if test="query.reviewPlant != null and query.reviewPlant != ''">
+                AND r.review_plant LIKE CONCAT('%', #{query.reviewPlant}, '%')
+            </if>
+            <if test="query.reviewDateStart != null">
+                AND r.review_date &gt;= #{query.reviewDateStart}
+            </if>
+            <if test="query.reviewDateEnd != null">
+                AND r.review_date &lt;= #{query.reviewDateEnd}
+            </if>
+        </where>
+        ORDER BY r.review_date DESC, r.review_id DESC
+    </select>
+
+</mapper>

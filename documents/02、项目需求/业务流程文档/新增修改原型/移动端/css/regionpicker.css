@@ -1,0 +1,129 @@
+/* ==================================================================
+ * 移动端省 / 市 / 区三级联动滚轮选择器样式（配合 js/regionpicker.js 使用）
+ * 依赖：调用方页面需存在 .page 容器（position: relative），
+ *       组件 DOM 由 regionpicker.js 动态注入到 .page 内
+ * 三列滚轮：省 / 市 / 区，视觉与日期滚轮（datepicker.css）保持一致
+ * ================================================================== */
+
+.rp-mask {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.5);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s;
+    z-index: 110;
+}
+
+.rp-mask.open {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.rp {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: #fff;
+    border-radius: 12px 12px 0 0;
+    transform: translateY(100%);
+    transition: transform 0.28s ease-out;
+    z-index: 111;
+}
+
+.rp.open {
+    transform: translateY(0);
+}
+
+.rp .rp-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 46px;
+    padding: 0 16px;
+    border-bottom: 1px solid #f0f0f0;
+}
+
+.rp .rp-cancel {
+    border: none;
+    background: transparent;
+    padding: 0;
+    color: #999;
+    font-size: 15px;
+    cursor: pointer;
+}
+
+.rp .rp-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: #222;
+}
+
+.rp .rp-confirm {
+    border: none;
+    background: transparent;
+    padding: 0;
+    color: #2d7aff;
+    font-size: 15px;
+    cursor: pointer;
+}
+
+.rp .rp-body {
+    display: flex;
+    position: relative;
+    height: 220px;
+    padding: 0 8px;
+}
+
+/* 中间选中带 */
+.rp .rp-center-line {
+    position: absolute;
+    left: 8px;
+    right: 8px;
+    top: 50%;
+    height: 40px;
+    transform: translateY(-50%);
+    border-top: 1px solid #f0f0f0;
+    border-bottom: 1px solid #f0f0f0;
+    pointer-events: none;
+    z-index: 1;
+}
+
+.rp .rp-col {
+    flex: 1;
+    height: 100%;
+    overflow-y: scroll;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+    position: relative;
+    z-index: 2;
+}
+
+.rp .rp-col::-webkit-scrollbar {
+    display: none;
+}
+
+/* 上下留白 = (容器高 220 - 单项高 40) / 2 = 90 */
+.rp .rp-col-pad {
+    height: 90px;
+}
+
+.rp .rp-item {
+    height: 40px;
+    line-height: 40px;
+    text-align: center;
+    font-size: 15px;
+    color: #c8c9cc;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.rp .rp-item.selected {
+    color: #222;
+    font-weight: 700;
+    font-size: 16px;
+}

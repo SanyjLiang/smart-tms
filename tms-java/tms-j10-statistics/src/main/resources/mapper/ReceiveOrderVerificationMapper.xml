@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zeroone.star.statistics.mapper.ReceiveOrderVerificationMapper">
+
+    <sql id="receiveFlowSource">
+        FROM t_receive_order_verification v
+        INNER JOIN t_receive_order r
+            ON r.receive_order_id = v.receive_order_id AND r.enterprise_id = v.enterprise_id
+    </sql>
+
+    <sql id="receiveFlowConditions">
+        WHERE v.enterprise_id = #{enterpriseId}
+          AND r.check_status != #{excludedCheckStatus}
+          AND r.deleted_flag = 0
+        <if test="query.businessStartDate != null">
+            AND v.verification_time &gt;= #{query.businessStartDate}
+        </if>
+        <if test="query.businessEndDate != null">
+            AND v.verification_time &lt; DATE_ADD(#{query.businessEndDate}, INTERVAL 1 DAY)
+        </if>
+        <if test="query.createStartDate != null">
+            AND v.create_time &gt;= #{query.createStartDate}
+        </if>
+        <if test="query.createEndDate != null">
+            AND v.create_time &lt; DATE_ADD(#{query.createEndDate}, INTERVAL 1 DAY)
+        </if>
+    </sql>
+
+    <select id="selectReceiveFlowPage" resultType="com.zeroone.star.statistics.entity.ReceiveFlowRow">
+        SELECT v.verification_time AS verificationTime,
+               s.short_name AS shortName,
+               v.verification_amount AS verificationAmount,
+               v.sequence_code AS sequenceCode,
+               r.receive_order_number AS receiveOrderNumber,
+               v.remark,
+               v.attachment,
+               v.create_user_name AS createUserName,
+               v.create_time AS createTime
+        <include refid="receiveFlowSource"/>
+        LEFT JOIN t_shipper s
+            ON s.shipper_id = r.shipper_id AND s.enterprise_id = v.enterprise_id
+        <include refid="receiveFlowConditions"/>
+        ORDER BY v.verification_time DESC, v.record_id DESC
+    </select>
+
+    <select id="sumReceiveFlowAmount" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(v.verification_amount), 0)
+        <include refid="receiveFlowSource"/>
+        <include refid="receiveFlowConditions"/>
+    </select>
+
+</mapper>

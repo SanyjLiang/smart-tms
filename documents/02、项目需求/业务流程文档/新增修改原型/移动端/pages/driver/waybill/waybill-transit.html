@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>零壹TMS · 在途费用</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html { width: 100%; height: 100%; overflow: hidden; }
+        body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; background: #f5f6f8; color: #333; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+
+        .page { height: 100vh; display: flex; flex-direction: column; background: #f5f6f8; position: relative; overflow: hidden; }
+
+        /* 顶部导航栏 */
+        .nav-bar { display: flex; align-items: center; height: 46px; background: linear-gradient(135deg, #2d7aff, #1e6ef0); color: #fff; flex-shrink: 0; padding: 0 6px; }
+        .nav-btn { width: 44px; height: 44px; background: none; border: none; color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; position: relative; }
+        .nav-btn:active { opacity: .75; }
+        .ic-back { width: 11px; height: 11px; border-left: 2px solid #fff; border-bottom: 2px solid #fff; border-radius: 1px; transform: rotate(45deg); }
+        .nav-title { flex: 1; text-align: center; font-size: 17px; font-weight: 600; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+        /* 顶部费用类型 tab（横向滚动） */
+        .type-tabs { display: flex; align-items: center; background: #fff; flex-shrink: 0; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; border-bottom: 1px solid #f0f0f0; }
+        .type-tabs::-webkit-scrollbar { display: none; }
+        .type-tab { position: relative; flex-shrink: 0; padding: 13px 16px; font-size: 15px; color: #666; cursor: pointer; white-space: nowrap; }
+        .type-tab.active { color: #2d7aff; font-weight: 600; }
+        .type-tab.active::after { content: ''; position: absolute; left: 50%; bottom: 4px; transform: translateX(-50%); width: 24px; height: 3px; border-radius: 2px; background: #2d7aff; }
+
+        /* 内容 */
+        .content { flex: 1; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; padding-bottom: 20px; }
+
+        /* 记录分区卡片 */
+        .sec-card { background: #fff; margin-bottom: 8px; padding-bottom: 4px; scroll-margin-top: 8px; }
+        .sec-head { display: flex; align-items: center; justify-content: space-between; min-height: 52px; padding: 0 16px; cursor: pointer; }
+        .sec-title { display: flex; align-items: center; font-size: 16px; font-weight: 600; color: #222; }
+        .sec-title::before { content: ''; width: 4px; height: 16px; background: #2d7aff; border-radius: 2px; margin-right: 10px; }
+        .sec-ops { display: flex; align-items: center; gap: 12px; }
+        .sec-add { font-size: 15px; color: #2d7aff; cursor: pointer; }
+        .sec-add:active { opacity: .7; }
+        /* 折叠/展开箭头：收起朝右，展开朝下 */
+        .sec-arrow { width: 8px; height: 8px; border-top: 1.6px solid #bbb; border-right: 1.6px solid #bbb; transform: rotate(45deg); transition: transform .2s; }
+        .sec-arrow.open { transform: rotate(135deg); }
+
+        /* 空状态 */
+        .empty-state { display: flex; flex-direction: column; align-items: center; padding: 26px 0 34px; }
+        .empty-state svg { width: 110px; height: 88px; }
+        .empty-text { margin-top: 6px; font-size: 14px; color: #999; }
+
+        /* 记录条目：每条独立一张卡片（多条数据时卡片间灰色分隔） */
+        .rec { background: #fff; margin-bottom: 8px; padding: 4px 16px 12px; }
+        .rec-row { display: flex; align-items: center; justify-content: space-between; min-height: 34px; font-size: 15px; color: #333; }
+        .rec-row .lab { color: #333; }
+        .rec-badge { font-size: 12px; color: #67c23a; border: 1px solid #95d475; background: #f0f9eb; border-radius: 4px; padding: 2px 8px; line-height: 1.4; }
+        .rec-badge.pending { color: #e6a23c; border-color: #f5d9a8; background: #fdf6ec; }
+        .rec-vouchers { display: flex; flex-wrap: wrap; gap: 10px; padding: 4px 0 8px; }
+        .rec-vouchers .vimg { width: 56px; height: 56px; border-radius: 8px; background: #eef4ff; display: flex; align-items: center; justify-content: center; font-size: 32px; line-height: 1; overflow: hidden; }
+        .rec-time { margin-top: 8px; padding-top: 10px; border-top: 1px solid #f0f0f0; font-size: 14px; color: #999; display: flex; align-items: center; justify-content: space-between; }
+        /* 待审核费用的编辑按钮 */
+        .rec-edit { border: none; background: #2d7aff; color: #fff; border-radius: 6px; padding: 7px 18px; font-size: 14px; cursor: pointer; }
+        .rec-edit:active { background: #1e6ef5; }
+
+        /* 轻提示 */
+        .toast { position: fixed; top: 60px; left: 50%; transform: translateX(-50%); background: rgba(0, 0, 0, 0.78); color: #fff; padding: 10px 18px; border-radius: 6px; font-size: 14px; z-index: 999; opacity: 0; pointer-events: none; transition: opacity .3s; white-space: nowrap; max-width: 90%; }
+        .toast.show { opacity: 1; }
+    </style>
+</head>
+<body>
+<div class="page">
+    <!-- 顶部导航栏 -->
+    <div class="nav-bar">
+        <button class="nav-btn" id="backBtn" aria-label="返回"><i class="ic-back"></i></button>
+        <div class="nav-title">在途费用</div>
+        <span class="nav-btn" aria-hidden="true"></span>
+    </div>
+
+    <!-- 费用类型 tab -->
+    <div class="type-tabs" id="typeTabs">
+        <span class="type-tab active" data-sec="cashApply">现金收入</span>
+        <span class="type-tab" data-sec="cashPay">现金支出</span>
+        <span class="type-tab" data-sec="cardRecharge">油卡收入</span>
+        <span class="type-tab" data-sec="cardFuel">油卡加油</span>
+        <span class="type-tab" data-sec="etc">ETC</span>
+        <span class="type-tab" data-sec="urea">尿素</span>
+    </div>
+
+    <!-- 内容：各费用记录分区（JS 渲染） -->
+    <div class="content" id="secWrap"></div>
+
+    <!-- 轻提示 -->
+    <div class="toast" id="toast"></div>
+</div>
+
+<script>
+    // ==================== 原型说明 ====================
+    // 本页为移动端 H5 司机端「在途费用」原型（pages/driver/waybill/waybill-transit.html）
+    // 入口：运单列表「在途费用」按钮 → 写 sessionStorage['tms_waybill_op']（运单信息，后续业务待定）后跳本页
+    //       已作废的运单只读：不显示各分区「新增/申请」超链接与记录的「编辑」按钮，不允许修改费用
+    // 结构：顶部费用类型 tab（现金收入/现金支出/油卡收入/油卡加油/ETC/尿素）+ 6 个记录分区
+    //       （出车款申请记录/现金支出记录/油卡充值记录/油卡加油记录/ETC消费记录/尿素消费记录）
+    //       分区内有多条数据时，每条记录单独一张卡片展示（按时间倒序）
+    // 交互：点 tab 滚动定位到对应分区（收起时先展开）；分区卡片可折叠/展开，默认仅展开第一项，
+    //       收起的分组不显示添加超链接、只保留箭头指示；无数据显示空插画；有数据按 金额+审核状态/备注/凭证/时间 展示
+    //       审核状态标签靠行尾显示，与金额不重叠；待审核的费用显示「编辑」按钮（审核通过的不显示）
+    //       六个「申请/新增」表单页已归入上报目录 pages/driver/report/（transit-apply/cash/recharge/fuel/etc/urea.html），
+    //       提交后返回本页并以「待审核」状态合入记录（sessionStorage['tms_transit_added']）
+    //       点「编辑」：将待编辑记录写入 sessionStorage['tms_transit_edit'] 并打开对应新增表单页预填原数据，
+    //       表单页提交后原位更新该记录（完成页点「返回」回到本页时生效）
+
+    // ==================== Mock 数据 ====================
+    // 记录字段：amount 金额 / status 审核状态（待审核可编辑）/ remark 备注 / vouchers 凭证图（emoji 占位）/ time 申请时间
+    //       feeItem 费用项（表单页新增的现金/加油费用才有）、card 充值油卡（油卡充值才有）、liters 升数（加油才有），均展示在金额行上方
+    // open 分组展开状态：默认仅展开第一项；表单页新增的记录存在 sessionStorage['tms_transit_added']，渲染时合入
+    var SECTIONS = [
+        { id: 'cashApply', title: '出车款申请记录', add: '申请出车款', empty: '暂无出车款申请记录', open: true, records: [
+            { amount: 100, status: '审核通过', remark: '', vouchers: [], time: '2026-10-17 20:17:43' }
+        ] },
+        { id: 'cashPay', title: '现金支出记录', add: '新增现金费用', empty: '暂无现金支出', open: false, records: [
+            { amount: 500, status: '审核通过', remark: '', vouchers: ['🪐'], time: '2026-10-20 14:48:03' }
+        ] },
+        { id: 'cardRecharge', title: '油卡充值记录', add: '申请充值', empty: '暂无油卡充值记录', open: false, records: [] },
+        { id: 'cardFuel', title: '油卡加油记录', add: '申请加油', empty: '暂无油卡加油记录', open: false, records: [] },
+        { id: 'etc', title: 'ETC消费记录', add: '新增ETC费用', empty: '暂无ETC消费记录', open: false, records: [
+            { amount: 50, status: '待审核', remark: '测试申请', vouchers: ['🤾‍♂️'], time: '2026-10-24 15:33:13' },
+            { amount: 100, status: '待审核', remark: '', vouchers: ['🙋‍♀️'], time: '2026-10-24 15:28:37' }
+        ] },
+        { id: 'urea', title: '尿素消费记录', add: '新增尿素费用', empty: '暂无尿素消费记录', open: false, records: [] }
+    ];
+
+    // 空状态插画（与司机端首页费用列表同一离线 SVG）
+    var EMPTY_SVG = '<svg viewBox="0 0 110 88">'
+        + '<path d="M20 34l35-16 35 16v34L55 84 20 68V34z" fill="#e8eaee"/>'
+        + '<path d="M20 34l35 16 35-16" fill="none" stroke="#d3d7dd" stroke-width="2"/>'
+        + '<path d="M55 50v34" stroke="#d3d7dd" stroke-width="2"/>'
+        + '<path d="M20 34l17-19h36l18 19" fill="none" stroke="#d3d7dd" stroke-width="2" stroke-linejoin="round"/>'
+        + '<circle cx="72" cy="26" r="5" fill="#2d7aff"/>'
+        + '<path d="M70 33c-4 1-7 4-8 9l6 3 3-6 4 4 6-2c-2-4-6-7-11-8z" fill="#2d7aff"/>'
+        + '</svg>';
+
+    // ==================== DOM ====================
+    var $secWrap = document.getElementById('secWrap');
+    var $tabs = document.getElementById('typeTabs');
+
+    // 关联运单信息（列表页点击「在途费用」时写入）：已作废的运单不允许修改在途费用
+    var waybill = {};
+    try { waybill = JSON.parse(sessionStorage.getItem('tms_waybill_op') || '{}') || {}; } catch (e) { waybill = {}; }
+    var roWaybill = waybill.status === '作废';
+
+    function esc(s) {
+        return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    // 分区 id → 对应新增/编辑表单页
+    var GROUP_PAGE = {
+        cashApply: '../report/transit-apply.html',
+        cashPay: '../report/transit-cash.html',
+        cardRecharge: '../report/transit-recharge.html',
+        cardFuel: '../report/transit-fuel.html',
+        etc: '../report/transit-etc.html',
+        urea: '../report/transit-urea.html'
+    };
+
+    // 渲染时按展示顺序拍平的当前记录集（下标即行号，包含收起分区，行号不受展开/折叠影响）
+    // 每项：{ group 分区id, rec 记录对象引用, fromAdds 是否来自 sessionStorage 新增列表 }
+    var curRows = [];
+
+    // 用编辑后的记录字段就地覆盖原记录对象（保持引用不变，使新增列表/分区 mock 同步）
+    function patchRec(target, src) {
+        for (var key in target) {
+            if (Object.prototype.hasOwnProperty.call(target, key)) { delete target[key]; }
+        }
+        for (var k in src) {
+            if (Object.prototype.hasOwnProperty.call(src, k)) { target[k] = src[k]; }
+        }
+    }
+
+    // ==================== 渲染 ====================
+    function renderSections() {
+        // 合入表单页新增的记录：待审核状态，置于分组最前
+        var adds = {};
+        try { adds = JSON.parse(sessionStorage.getItem('tms_transit_added') || '{}') || {}; } catch (e) { adds = {}; }
+        // 先按分组构建记录数组并拍平为全局行号（收起分区也计入，保证行号稳定）
+        var lists = [];
+        curRows = [];
+        for (var i = 0; i < SECTIONS.length; i++) {
+            var recs = (adds[SECTIONS[i].id] || []).concat(SECTIONS[i].records);
+            lists.push(recs);
+            var fromAddsLen = (adds[SECTIONS[i].id] || []).length;
+            for (var j = 0; j < recs.length; j++) {
+                curRows.push({ group: SECTIONS[i].id, rec: recs[j], fromAdds: j < fromAddsLen });
+            }
+        }
+        // 表单页编辑提交后的待合入记录（tms_transit_edit.done）：按分组+行号原位覆盖记录内容，仅应用一次后清除标记
+        var pendingEdit = null;
+        try { pendingEdit = JSON.parse(sessionStorage.getItem('tms_transit_edit') || 'null'); } catch (e) { pendingEdit = null; }
+        if (pendingEdit && pendingEdit.done) {
+            var slot = curRows[pendingEdit.row];
+            if (slot && slot.group === pendingEdit.group) {
+                patchRec(slot.rec, pendingEdit.rec);
+                // 新增列表记录：写回 sessionStorage，保证刷新后仍是编辑后的数据
+                if (slot.fromAdds) {
+                    try { sessionStorage.setItem('tms_transit_added', JSON.stringify(adds)); } catch (e) { /* ignore */ }
+                }
+            }
+            try { sessionStorage.removeItem('tms_transit_edit'); } catch (e) { /* ignore */ }
+        }
+        var html = '';
+        var rowBase = 0;
+        for (var s = 0; s < SECTIONS.length; s++) {
+            var sec = SECTIONS[s];
+            var rlist = lists[s];
+            html += '<div class="sec-card" id="' + sec.id + '">'
+                + '<div class="sec-head">'
+                + '<span class="sec-title">' + esc(sec.title) + '</span>'
+                + '<span class="sec-ops">'
+                // 收起的分组不显示添加超链接；已作废运单也不显示（不允许修改）
+                + (sec.open && !roWaybill ? '<span class="sec-add" data-add="' + esc(sec.add) + '">' + esc(sec.add) + '</span>' : '')
+                + '<i class="sec-arrow' + (sec.open ? ' open' : '') + '"></i>'
+                + '</span>'
+                + '</div>';
+            if (!sec.open) {
+                html += '</div>';
+                rowBase += rlist.length;
+                continue;
+            }
+            if (!rlist.length) {
+                html += '<div class="empty-state">' + EMPTY_SVG + '<div class="empty-text">' + esc(sec.empty) + '</div></div>';
+                html += '</div>';
+            } else {
+                // 分区头卡片到此结束，每条记录单独成卡
+                html += '</div>';
+                for (var t = 0; t < rlist.length; t++) {
+                    var r = rlist[t];
+                    var rowIdx = rowBase + t;
+                    // 消费类记录（ETC/尿素）显示「消费金额」，其余显示「申请金额」
+                    var amountLab = sec.title.indexOf('消费') !== -1 ? '消费金额' : '申请金额';
+                    // 油卡标签：仅油卡充值分区为「充值油卡」，加油/尿素等消费分区为「支出油卡」
+                    var cardLab = sec.id === 'cardRecharge' ? '充值油卡' : '支出油卡';
+                    html += '<div class="rec">'
+                        + (r.feeItem ? '<div class="rec-row"><span class="lab">费用项：' + esc(r.feeItem) + '</span></div>' : '')
+                        + (r.card ? '<div class="rec-row"><span class="lab">' + cardLab + '：' + esc(r.card) + '</span></div>' : '')
+                        + (r.liters ? '<div class="rec-row"><span class="lab">升数：' + esc(r.liters) + '升</span></div>' : '')
+                        + '<div class="rec-row"><span class="lab">' + amountLab + '：¥' + esc(r.amount) + '元</span><span class="rec-badge' + (r.status === '待审核' ? ' pending' : '') + '">' + esc(r.status) + '</span></div>'
+                        + '<div class="rec-row"><span class="lab">备注：' + esc(r.remark) + '</span></div>'
+                        + '<div class="rec-row"><span class="lab">凭证：</span></div>';
+                    if (r.vouchers && r.vouchers.length) {
+                        html += '<div class="rec-vouchers">';
+                        for (var v = 0; v < r.vouchers.length; v++) {
+                            html += '<span class="vimg">' + esc(r.vouchers[v]) + '</span>';
+                        }
+                        html += '</div>';
+                    }
+                    // 仅待审核状态的费用显示「编辑」按钮；已作废运单不显示（不允许修改）
+                    html += '<div class="rec-time"><span>' + esc(r.time) + '</span>'
+                        + (r.status === '待审核' && !roWaybill ? '<button class="rec-edit" type="button" data-row="' + rowIdx + '">编辑</button>' : '')
+                        + '</div>'
+                        + '</div>';
+                }
+            }
+            rowBase += rlist.length;
+        }
+        $secWrap.innerHTML = html;
+    }
+
+    renderSections();
+
+    // 从申请/新增表单页返回（含 bfcache 恢复）时重新渲染，带入新增记录
+    window.addEventListener('pageshow', function () {
+        renderSections();
+    });
+
+    // ==================== 轻提示 ====================
+    var toastTimer = null;
+    var $toast = document.getElementById('toast');
+
+    function showToast(msg) {
+        $toast.textContent = msg;
+        $toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+            $toast.classList.remove('show');
+        }, 2000);
+    }
+
+    // ==================== 交互 ====================
+    // 返回上一页
+    document.getElementById('backBtn').addEventListener('click', function () {
+        history.back();
+    });
+
+    // 点 tab：高亮并滚动定位到对应分区（分区收起时先展开再定位）
+    $tabs.addEventListener('click', function (e) {
+        var tab = e.target.closest('.type-tab');
+        if (!tab) {
+            return;
+        }
+        var tabs = $tabs.querySelectorAll('.type-tab');
+        for (var i = 0; i < tabs.length; i++) {
+            tabs[i].classList.remove('active');
+        }
+        tab.classList.add('active');
+        var sid = tab.getAttribute('data-sec');
+        for (var j = 0; j < SECTIONS.length; j++) {
+            if (SECTIONS[j].id === sid && !SECTIONS[j].open) {
+                SECTIONS[j].open = true;
+                renderSections();
+                break;
+            }
+        }
+        var sec = document.getElementById(sid);
+        if (sec) {
+            sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+    });
+
+    // 分区头部点击：折叠/展开；各分区新增/申请入口；待审核记录的编辑按钮：打开对应新增表单页预填原数据
+    $secWrap.addEventListener('click', function (e) {
+        var add = e.target.closest('.sec-add');
+        if (add) {
+            var addName = add.getAttribute('data-add');
+            // 六个「申请/新增」入口均打开对应表单页，提交后以待审核状态回到本页
+            // 来源标记：表单页完成页据此隐藏「返回」按钮（运单在途费用上报的不显示）
+            try { sessionStorage.setItem('tms_transit_from', 'waybill'); } catch (e) { /* ignore */ }
+            // 新增/申请入口不携带编辑上下文，清理残留的待编辑/待合入标记，避免提交时误更新其它记录
+            try { sessionStorage.removeItem('tms_transit_edit'); } catch (e) { /* ignore */ }
+            if (addName === '申请出车款') {
+                window.location.href = '../report/transit-apply.html';
+                return;
+            }
+            if (addName === '新增现金费用') {
+                window.location.href = '../report/transit-cash.html';
+                return;
+            }
+            if (addName === '申请充值') {
+                window.location.href = '../report/transit-recharge.html';
+                return;
+            }
+            if (addName === '申请加油') {
+                window.location.href = '../report/transit-fuel.html';
+                return;
+            }
+            if (addName === '新增ETC费用') {
+                window.location.href = '../report/transit-etc.html';
+                return;
+            }
+            if (addName === '新增尿素费用') {
+                window.location.href = '../report/transit-urea.html';
+                return;
+            }
+            showToast('（原型）' + addName);
+            return;
+        }
+        var edit = e.target.closest('.rec-edit');
+        if (edit) {
+            var row = curRows[Number(edit.getAttribute('data-row'))];
+            if (!row) {
+                return;
+            }
+            // 写入待编辑记录（分组+行号+记录数据快照），打开对应新增表单页预填完成编辑
+            try {
+                sessionStorage.setItem('tms_transit_edit', JSON.stringify({ group: row.group, row: Number(edit.getAttribute('data-row')), rec: row.rec }));
+            } catch (err) { /* ignore */ }
+            window.location.href = GROUP_PAGE[row.group] || '../report/expense-report.html';
+            return;
+        }
+        var head = e.target.closest('.sec-head');
+        if (head) {
+            var card = head.closest('.sec-card');
+            for (var i = 0; i < SECTIONS.length; i++) {
+                if (SECTIONS[i].id === card.id) {
+                    SECTIONS[i].open = !SECTIONS[i].open;
+                    renderSections();
+                    break;
+                }
+            }
+        }
+    });
+</script>
+</body>
+</html>

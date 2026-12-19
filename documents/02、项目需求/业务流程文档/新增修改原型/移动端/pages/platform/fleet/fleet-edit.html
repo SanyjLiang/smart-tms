@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>零壹TMS · 编辑车队</title>
+    <link rel="stylesheet" href="../../../css/drawer.css">
+    <link rel="stylesheet" href="../../../css/datepicker.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background: #f7f7f7;
+            overflow-x: hidden;
+        }
+
+        /* 页面容器：始终铺满屏宽 */
+        .page {
+            max-width: 100%;
+            margin: 0 auto;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background: #f7f7f7;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* 顶部导航栏 */
+        .nav-bar {
+            flex-shrink: 0;
+            height: 46px;
+            background: #2d7aff;
+            display: flex;
+            align-items: center;
+            padding: 0 10px;
+        }
+
+        .nav-bar .back-btn {
+            width: 32px;
+            height: 32px;
+            border: none;
+            background: transparent;
+            color: #fff;
+            font-size: 26px;
+            line-height: 1;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .nav-bar .nav-title {
+            flex: 1;
+            text-align: center;
+            color: #fff;
+            font-size: 17px;
+            font-weight: 600;
+            margin-right: 32px;
+        }
+
+        /* 内容滚动区 */
+        .content {
+            flex: 1;
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding: 12px;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        /* ===== 区块卡片 ===== */
+        .section-card {
+            background: #fff;
+            border-radius: 10px;
+            margin-bottom: 12px;
+            overflow: hidden;
+        }
+
+        .section-head {
+            display: flex;
+            align-items: center;
+            padding: 16px 14px 6px;
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .section-head .section-bar {
+            width: 4px;
+            height: 18px;
+            background: #2d7aff;
+            border-radius: 2px;
+            margin-right: 8px;
+        }
+
+        .section-head .section-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: #222;
+            white-space: nowrap;
+        }
+
+        .sec-req {
+            color: #f5222d;
+            margin-right: 2px;
+        }
+
+        .section-head .section-actions {
+            margin-left: auto;
+            display: flex;
+            gap: 14px;
+        }
+
+        .link-btn {
+            color: #2d7aff;
+            font-size: 15px;
+            cursor: pointer;
+            user-select: none;
+            background: transparent;
+            border: none;
+            padding: 0;
+            white-space: nowrap;
+        }
+
+        /* 折叠指示：用箭头符号替代「展开/收起」文字（与在途费用一致，收起朝右、展开朝下） */
+        .section-toggle {
+            font-size: 0;
+            display: inline-flex;
+            align-items: center;
+        }
+
+        .section-toggle::after {
+            content: '';
+            width: 8px;
+            height: 8px;
+            border-top: 1.6px solid #bbb;
+            border-right: 1.6px solid #bbb;
+            transform: rotate(45deg);
+            transition: transform .2s;
+        }
+
+        .section-toggle.open::after {
+            transform: rotate(135deg);
+        }
+
+        /* 折叠 */
+        .collapse-body {
+            display: none;
+        }
+
+        .collapse-body.open {
+            display: block;
+        }
+
+        /* ===== 表单行 ===== */
+        .form-row {
+            display: flex;
+            align-items: center;
+            min-height: 50px;
+            padding: 12px 14px 12px 18px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .form-row:last-child {
+            border-bottom: none;
+        }
+
+        .form-row .form-label {
+            position: relative;
+            width: 100px;
+            min-width: 100px;
+            flex-shrink: 0;
+            margin-right: 12px;
+            white-space: normal;
+            font-size: 15px;
+            color: #222;
+            line-height: 1.35;
+        }
+
+        .form-row .form-label .req {
+            position: absolute;
+            left: -10px;
+            top: 0;
+            color: #f5222d;
+        }
+
+        .form-row .form-body {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            align-items: center;
+        }
+
+        .form-row .form-value {
+            flex: 1;
+            font-size: 15px;
+            color: #222;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .form-row .form-value.placeholder {
+            color: #bbb;
+        }
+
+        .form-row .form-input {
+            flex: 1;
+            min-width: 0;
+            border: none;
+            outline: none;
+            background: transparent;
+            font-size: 15px;
+            color: #222;
+        }
+
+        .form-row .form-input::placeholder {
+            color: #bbb;
+        }
+
+        .form-row .form-arrow {
+            flex-shrink: 0;
+            color: #bbb;
+            font-size: 18px;
+            margin-left: 4px;
+            line-height: 1;
+        }
+
+        /* 备注 textarea 行 */
+        .form-row.textarea-row {
+            align-items: flex-start;
+        }
+
+        .form-row .textarea-body {
+            position: relative;
+            display: block;
+        }
+
+        .form-textarea {
+            width: 100%;
+            min-height: 66px;
+            border: 1px solid #ebedf0;
+            border-radius: 6px;
+            padding: 8px 10px 22px;
+            font-size: 15px;
+            color: #222;
+            outline: none;
+            resize: none;
+            background: #fff;
+        }
+
+        .form-textarea::placeholder {
+            color: #bbb;
+        }
+
+        .char-count {
+            position: absolute;
+            right: 10px;
+            bottom: 6px;
+            font-size: 12px;
+            color: #bbb;
+        }
+
+        /* 单选（是否默认） */
+        .radio-group {
+            display: flex;
+            align-items: center;
+            gap: 22px;
+        }
+
+        .radio-item {
+            display: inline-flex;
+            align-items: center;
+            font-size: 15px;
+            color: #222;
+            cursor: pointer;
+        }
+
+        .radio-item input {
+            width: 18px;
+            height: 18px;
+            margin-right: 6px;
+            accent-color: #2d7aff;
+        }
+
+        /* 银行卡分块 */
+        .bank-block {
+            border-bottom: 1px solid #e6e8eb;
+        }
+
+        .bank-block:last-child {
+            border-bottom: none;
+        }
+
+        .bank-block-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 14px 2px;
+        }
+
+        .bank-block-head .bank-idx {
+            font-size: 14px;
+            color: #808080;
+        }
+
+        .bank-del {
+            color: #ef6b6b;
+        }
+
+        .bank-empty {
+            padding: 18px 14px;
+            color: #bbb;
+            font-size: 14px;
+            text-align: center;
+        }
+
+        /* 图片上传占位 */
+        .form-row.img-row {
+            align-items: flex-start;
+        }
+
+        .upload-box {
+            width: 92px;
+            height: 92px;
+            border-radius: 6px;
+            background: #f2f3f5;
+            color: #bbb;
+            font-size: 30px;
+            font-weight: 300;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+
+        .upload-box.uploaded {
+            background: #eaf1ff;
+            color: #2d7aff;
+            border: 1px solid #bcd3ff;
+            font-size: 0;
+            position: relative;
+        }
+
+        .upload-box.uploaded svg {
+            width: 40px;
+            height: 40px;
+        }
+
+        .upload-box .up-ok {
+            position: absolute;
+            right: 4px;
+            top: 4px;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #22c55e;
+            color: #fff;
+            font-size: 12px;
+            line-height: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* 提交按钮 */
+        .submit-btn {
+            display: block;
+            width: 100%;
+            height: 46px;
+            background: #2d7aff;
+            color: #fff;
+            font-size: 16px;
+            font-weight: 500;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            margin: 8px 0 20px;
+            box-shadow: 0 4px 12px rgba(45, 122, 255, 0.25);
+        }
+
+        .submit-btn:active {
+            background: #1e6ef5;
+        }
+
+        /* 轻提示 */
+        .toast {
+            position: fixed;
+            left: 50%;
+            top: 45%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.75);
+            color: #fff;
+            font-size: 13px;
+            padding: 10px 18px;
+            border-radius: 6px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s;
+            z-index: 999;
+            max-width: 80vw;
+            text-align: center;
+        }
+
+        .toast.show {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+    <div class="page">
+        <!-- 顶部导航栏 -->
+        <div class="nav-bar">
+            <button class="back-btn" id="backBtn" type="button" title="返回">&lt;</button>
+            <div class="nav-title" id="navTitle">编辑车队</div>
+        </div>
+
+        <!-- 表单 -->
+        <div class="content" id="content">
+            <!-- 基础信息 -->
+            <div class="section-card">
+                <div class="section-head">
+                    <span class="section-bar"></span>
+                    <span class="section-title">基础信息</span>
+                    <div class="section-actions">
+                        <button class="link-btn section-toggle" type="button">收起</button>
+                    </div>
+                </div>
+                <div class="collapse-body open">
+                    <div class="form-row" data-field="name">
+                        <div class="form-label"><span class="req">*</span>车队名称</div>
+                        <div class="form-body"><input class="form-input" type="text" placeholder="请输入车队名称"></div>
+                    </div>
+                    <div class="form-row" data-field="manager" data-picker="负责人" data-drawer="manager">
+                        <div class="form-label">负责人</div>
+                        <div class="form-body"><span class="form-value placeholder">请选择负责人</span><span class="form-arrow">&gt;</span></div>
+                    </div>
+                    <div class="form-row" data-field="shortCode">
+                        <div class="form-label">速记码</div>
+                        <div class="form-body"><input class="form-input" type="text" placeholder="请输入速记码"></div>
+                    </div>
+                    <div class="form-row textarea-row" data-field="remark">
+                        <div class="form-label">备注</div>
+                        <div class="form-body textarea-body">
+                            <textarea class="form-textarea" maxlength="140" placeholder="请输入备注"></textarea>
+                            <span class="char-count">0/140</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 车队长信息 -->
+            <div class="section-card">
+                <div class="section-head">
+                    <span class="section-bar"></span>
+                    <span class="section-title">车队长信息</span>
+                    <div class="section-actions">
+                        <button class="link-btn section-toggle" type="button">收起</button>
+                    </div>
+                </div>
+                <div class="collapse-body open">
+                    <div class="form-row" data-field="leader">
+                        <div class="form-label">车队长</div>
+                        <div class="form-body"><input class="form-input" type="text" placeholder="请输入车队长"></div>
+                    </div>
+                    <div class="form-row" data-field="leaderPhone">
+                        <div class="form-label">车队长联系方式</div>
+                        <div class="form-body"><input class="form-input" type="tel" placeholder="请输入车队长联系方式"></div>
+                    </div>
+                    <div class="form-row img-row">
+                        <div class="form-label">身份证（人面像）</div>
+                        <div class="form-body"><span class="upload-box" data-upload="身份证人面像">+</span></div>
+                    </div>
+                    <div class="form-row img-row">
+                        <div class="form-label">身份证（国徽像）</div>
+                        <div class="form-body"><span class="upload-box" data-upload="身份证国徽像">+</span></div>
+                    </div>
+                    <div class="form-row" data-field="idCard">
+                        <div class="form-label">身份证号</div>
+                        <div class="form-body"><input class="form-input" type="text" placeholder="请输入身份证号"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 银行卡信息 -->
+            <div class="section-card" id="bankSection">
+                <div class="section-head">
+                    <span class="section-bar"></span>
+                    <span class="section-title">银行卡信息</span>
+                    <div class="section-actions">
+                        <button class="link-btn" id="addBankBtn" type="button">添加</button>
+                        <button class="link-btn section-toggle" type="button">收起</button>
+                    </div>
+                </div>
+                <div class="collapse-body open">
+                    <div id="bankList"></div>
+                </div>
+            </div>
+
+            <button class="submit-btn" id="saveBtn" type="button">提交审核</button>
+        </div>
+
+        <!-- 轻提示 -->
+        <div class="toast" id="toast"></div>
+    </div>
+
+    <script src="../../../js/drawer.js"></script>
+    <script src="../../../js/datepicker.js"></script>
+
+    <script>
+        // ==================== 原型说明 ====================
+        // 本页为移动端 H5 平台端「编辑/新建车队」原型（pages/platform/fleet/fleet-edit.html）
+        // 入口：车队列表点「编辑」写 'tms_fleet_edit'；点「新建」写 'tms_fleet_new' 标记
+        // 结构：3 个可折叠分区（基础信息 / 车队长信息 / 银行卡信息），默认均展开
+        // 交互：文本/电话/备注输入、银行名称抽屉(TmsDrawer)、图片上传占位、是否默认单选；银行卡支持多条增删
+        //       提交后写回 'tms_fleet_updated' 并返回，列表页据此新增/回写
+
+        var EDIT_KEY = 'tms_fleet_edit';
+        var UPDATE_KEY = 'tms_fleet_updated';
+        var NEW_KEY = 'tms_fleet_new';
+
+        // 注册本页专用抽屉字段（银行名称 / 负责人）
+        TmsDrawer.register('bankName', {
+            title: '请选择银行名称',
+            options: ['中国工商银行', '中国农业银行', '中国建设银行', '中国银行', '交通银行', '招商银行', '兴业银行', '平安银行', '邮储银行']
+        });
+        TmsDrawer.register('manager', {
+            title: '请选择负责人',
+            options: ['智运', '蔡武', '科夫', '刁杜', '臬首', '王志富']
+        });
+
+        // 新建态判定
+        var isNew = false;
+        try {
+            isNew = sessionStorage.getItem(NEW_KEY) === '1';
+            if (isNew) {
+                sessionStorage.removeItem(NEW_KEY);
+            }
+        } catch (err) {
+            isNew = false;
+        }
+        document.getElementById('navTitle').textContent = isNew ? '新建车队' : '编辑车队';
+        document.title = '零壹TMS · ' + (isNew ? '新建车队' : '编辑车队');
+        document.getElementById('saveBtn').textContent = isNew ? '提交审核' : '保存修改';
+
+        var fleet = {};
+        if (!isNew) {
+            try {
+                var raw = sessionStorage.getItem(EDIT_KEY);
+                fleet = raw ? JSON.parse(raw) : {};
+            } catch (err) {
+                fleet = {};
+            }
+        }
+
+        // ==================== 字段读写（按 data-field 统一处理） ====================
+        function setRowValue(row, value) {
+            var $val = row.querySelector('.form-value');
+            if ($val) {
+                if (value) {
+                    $val.textContent = value;
+                    $val.classList.remove('placeholder');
+                }
+                return;
+            }
+            var ta = row.querySelector('textarea');
+            if (ta) {
+                ta.value = value == null ? '' : value;
+                updateCount(ta);
+                return;
+            }
+            var input = row.querySelector('input');
+            if (input) {
+                input.value = value == null ? '' : value;
+            }
+        }
+
+        function getRowValue(row) {
+            var $val = row.querySelector('.form-value');
+            if ($val) {
+                return $val.classList.contains('placeholder') ? '' : $val.textContent.trim();
+            }
+            var ta = row.querySelector('textarea');
+            if (ta) {
+                return ta.value.trim();
+            }
+            var input = row.querySelector('input');
+            return input ? input.value.trim() : '';
+        }
+
+        function applyFields(fields) {
+            var rows = document.querySelectorAll('.collapse-body [data-field]');
+            for (var i = 0; i < rows.length; i++) {
+                var key = rows[i].getAttribute('data-field');
+                if (fields[key] != null && fields[key] !== '') {
+                    setRowValue(rows[i], fields[key]);
+                }
+            }
+        }
+
+        // 备注字数统计
+        function updateCount(ta) {
+            var row = ta.closest('[data-field]');
+            var c = row ? row.querySelector('.char-count') : null;
+            if (c) {
+                c.textContent = ta.value.length + '/' + (ta.getAttribute('maxlength') || 140);
+            }
+        }
+
+        // ==================== 轻提示 ====================
+        var toastTimer = null;
+        var $toast = document.getElementById('toast');
+
+        function showToast(msg) {
+            $toast.textContent = msg;
+            $toast.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(function () {
+                $toast.classList.remove('show');
+            }, 1500);
+        }
+
+        // ==================== 银行卡分块 ====================
+        var $bankList = document.getElementById('bankList');
+        var bankSeq = 0;
+
+        function bankRow(label, key, placeholder) {
+            return '<div class="form-row" data-bank-field="' + key + '">'
+                + '<div class="form-label">' + label + '</div>'
+                + '<div class="form-body"><input class="form-input" type="text" placeholder="' + placeholder + '"></div>'
+                + '</div>';
+        }
+
+        function makeBankBlock(b) {
+            b = b || {};
+            var uid = 'def_' + (bankSeq++);
+            var html = '<div class="bank-block">'
+                + '<div class="bank-block-head"><span class="bank-idx">银行卡</span>'
+                + '<button class="link-btn bank-del" type="button">移除</button></div>'
+                + bankRow('<span class="req">*</span>开户名', 'accountName', '请输入开户名')
+                + bankRow('<span class="req">*</span>银行账号', 'accountNo', '请输入银行账号')
+                + '<div class="form-row" data-bank-field="bankName" data-picker="银行名称" data-drawer="bankName">'
+                + '<div class="form-label"><span class="req">*</span>银行名称</div>'
+                + '<div class="form-body"><span class="form-value placeholder">请选择</span><span class="form-arrow">&gt;</span></div>'
+                + '</div>'
+                + bankRow('<span class="req">*</span>支行名称', 'branchName', '请输入支行名称')
+                + '<div class="form-row">'
+                + '<div class="form-label">是否默认</div>'
+                + '<div class="form-body"><div class="radio-group">'
+                + '<label class="radio-item"><input type="radio" name="' + uid + '" value="是"' + (b.isDefault === '是' ? ' checked' : '') + '>是</label>'
+                + '<label class="radio-item"><input type="radio" name="' + uid + '" value="否" data-def-radio' + (b.isDefault === '是' ? '' : ' checked') + '>否</label>'
+                + '</div></div>'
+                + '</div>'
+                + '<div class="form-row img-row"><div class="form-label">附件</div>'
+                + '<div class="form-body"><span class="upload-box" data-upload="附件">+</span></div></div>'
+                + '</div>';
+            var wrap = document.createElement('div');
+            wrap.innerHTML = html;
+            var block = wrap.firstChild;
+            // 预填文本字段
+            var rows = block.querySelectorAll('[data-bank-field]');
+            for (var i = 0; i < rows.length; i++) {
+                var key = rows[i].getAttribute('data-bank-field');
+                if (b[key]) {
+                    setRowValue(rows[i], b[key]);
+                }
+            }
+            return block;
+        }
+
+        function renderBanks(banks) {
+            $bankList.innerHTML = '';
+            var arr = banks && banks.length ? banks : [];
+            for (var i = 0; i < arr.length; i++) {
+                $bankList.appendChild(makeBankBlock(arr[i]));
+            }
+            updateBankEmpty();
+            updateBankRemoveBtns();
+        }
+
+        function updateBankEmpty() {
+            var has = $bankList.querySelector('.bank-block');
+            var tip = $bankList.querySelector('.bank-empty');
+            if (!has && !tip) {
+                var div = document.createElement('div');
+                div.className = 'bank-empty';
+                div.textContent = '暂无银行卡，点击右上角「添加」新增';
+                $bankList.appendChild(div);
+            }
+            if (has && tip) {
+                tip.parentNode.removeChild(tip);
+            }
+        }
+
+        // 仅剩一张银行卡时禁止移除（隐藏「移除」按钮）
+        function updateBankRemoveBtns() {
+            var blocks = $bankList.querySelectorAll('.bank-block');
+            var canRemove = blocks.length > 1;
+            for (var i = 0; i < blocks.length; i++) {
+                var del = blocks[i].querySelector('.bank-del');
+                if (del) {
+                    del.style.display = canRemove ? '' : 'none';
+                }
+            }
+        }
+
+        function collectBanks() {
+            var blocks = $bankList.querySelectorAll('.bank-block');
+            var arr = [];
+            for (var i = 0; i < blocks.length; i++) {
+                var o = {};
+                var rows = blocks[i].querySelectorAll('[data-bank-field]');
+                for (var j = 0; j < rows.length; j++) {
+                    o[rows[j].getAttribute('data-bank-field')] = getRowValue(rows[j]);
+                }
+                var checked = blocks[i].querySelector('input[type="radio"]:checked');
+                o.isDefault = checked ? checked.value : '否';
+                arr.push(o);
+            }
+            return arr;
+        }
+
+        document.getElementById('addBankBtn').addEventListener('click', function () {
+            $bankList.appendChild(makeBankBlock({}));
+            updateBankEmpty();
+            updateBankRemoveBtns();
+        });
+
+        // 移除银行卡（至少保留一张）
+        $bankList.addEventListener('click', function (e) {
+            var del = e.target.closest('.bank-del');
+            if (!del) {
+                return;
+            }
+            if ($bankList.querySelectorAll('.bank-block').length <= 1) {
+                showToast('至少保留一张银行卡');
+                return;
+            }
+            var block = del.closest('.bank-block');
+            if (block && block.parentNode) {
+                block.parentNode.removeChild(block);
+            }
+            updateBankEmpty();
+            updateBankRemoveBtns();
+        });
+
+        // ==================== 选择行（抽屉 / 日期）：事件委托，兼容动态银行卡行 ====================
+        document.querySelector('.content').addEventListener('click', function (e) {
+            var picker = e.target.closest('[data-picker]');
+            if (!picker) {
+                return;
+            }
+            var $val = picker.querySelector('.form-value');
+            if (picker.hasAttribute('data-date')) {
+                try { TmsDrawer.close(); } catch (err) { /* ignore */ }
+                TmsDatepicker.open({
+                    title: '请选择' + picker.getAttribute('data-picker'),
+                    mode: 'date',
+                    value: $val && !$val.classList.contains('placeholder') ? $val.textContent : null,
+                    onConfirm: function (value) {
+                        if ($val) {
+                            $val.textContent = value.slice(0, 10);
+                            $val.classList.remove('placeholder');
+                        }
+                    }
+                });
+                return;
+            }
+            var drawer = picker.getAttribute('data-drawer');
+            if (drawer) {
+                try { TmsDatepicker.close(); } catch (err) { /* ignore */ }
+                TmsDrawer.open(drawer, function (value) {
+                    if ($val) {
+                        $val.textContent = value;
+                        $val.classList.remove('placeholder');
+                    }
+                });
+            }
+        });
+
+        // ==================== 分组 展开/收起 ====================
+        // 用箭头符号指示展开/收起（替代文字，与在途费用一致），初始化时按各分区当前状态同步箭头方向
+        function syncToggleArrows() {
+            document.querySelectorAll('.section-toggle').forEach(function (btn) {
+                var card = btn.closest('.section-card');
+                var body = card ? card.querySelector('.collapse-body') : null;
+                btn.classList.toggle('open', !!(body && body.classList.contains('open')));
+            });
+        }
+        document.querySelector('.content').addEventListener('click', function (e) {
+            var head = e.target.closest('.section-head');
+            if (!head) {
+                return;
+            }
+            // 点击整个分区头部即可展开/收起（与在途费用一致）；头部内除「展开/收起」外的操作按钮（如「添加」）不触发
+            var ctrl = e.target.closest('button, a, input, select, textarea');
+            if (ctrl && !ctrl.classList.contains('section-toggle')) {
+                return;
+            }
+            var btn = head.querySelector('.section-toggle');
+            var card = head.closest('.section-card');
+            var body = card ? card.querySelector('.collapse-body') : null;
+            if (!body) {
+                return;
+            }
+            var open = body.classList.toggle('open');
+            if (btn) {
+                btn.classList.toggle('open', open);
+            }
+            // 银行卡分组收起时隐藏「添加」按钮
+            if (card.id === 'bankSection') {
+                var addBtn = document.getElementById('addBankBtn');
+                if (addBtn) {
+                    addBtn.style.display = open ? '' : 'none';
+                }
+            }
+        });
+        syncToggleArrows();
+
+        // ==================== 电话：仅允许数字（过滤非数字，保留已输入数字） ====================
+        document.querySelector('.content').addEventListener('input', function (e) {
+            var el = e.target;
+            if (el.tagName === 'TEXTAREA') {
+                updateCount(el);
+                return;
+            }
+            if (el.type === 'tel') {
+                var cleaned = el.value.replace(/\D/g, '');
+                if (cleaned !== el.value) {
+                    el.value = cleaned;
+                }
+            }
+        });
+
+        // ==================== 图片上传：点击模拟上传完成（再次点击移除） ====================
+        var UPLOAD_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.8"/><path d="M21 16l-5-5L7 20" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+        document.querySelector('.content').addEventListener('click', function (e) {
+            var up = e.target.closest('[data-upload]');
+            if (!up) {
+                return;
+            }
+            if (up.classList.contains('uploaded')) {
+                up.classList.remove('uploaded');
+                up.textContent = '+';
+                showToast('已移除图片');
+            } else {
+                up.classList.add('uploaded');
+                up.innerHTML = UPLOAD_ICON + '<span class="up-ok">✓</span>';
+                showToast('（原型）上传成功');
+            }
+        });
+
+        // ==================== 返回 ====================
+        document.getElementById('backBtn').addEventListener('click', function () {
+            history.back();
+        });
+
+        // ==================== 提交审核 / 保存修改 ====================
+        document.getElementById('saveBtn').addEventListener('click', function () {
+            var updated = {};
+            for (var k in fleet) {
+                if (Object.prototype.hasOwnProperty.call(fleet, k)) {
+                    updated[k] = fleet[k];
+                }
+            }
+            var rows = document.querySelectorAll('.collapse-body [data-field]');
+            for (var i = 0; i < rows.length; i++) {
+                updated[rows[i].getAttribute('data-field')] = getRowValue(rows[i]);
+            }
+            updated.banks = collectBanks();
+
+            if (!updated.name) {
+                showToast('请输入车队名称');
+                return;
+            }
+            if (!updated.banks.length) {
+                showToast('请至少添加一张银行卡');
+                return;
+            }
+
+            // 列表展示派生：车队长联系方式掩码在列表页统一处理，这里保留全量
+            if (isNew) {
+                updated._isNew = true;
+                updated.audit = '待审核';
+                updated.creator = updated.creator || 'admin';
+                var today = new Date();
+                var y = today.getFullYear();
+                var m = ('0' + (today.getMonth() + 1)).slice(-2);
+                var dd = ('0' + today.getDate()).slice(-2);
+                updated.createDate = updated.createDate || (y + '-' + m + '-' + dd);
+                updated.createTime = updated.createTime || (y + '-' + m + '-' + dd + ' 00:00:00');
+            } else {
+                updated._targetName = fleet.name || '';
+            }
+
+            try {
+                sessionStorage.setItem(UPDATE_KEY, JSON.stringify(updated));
+                sessionStorage.removeItem(EDIT_KEY);
+            } catch (err) { /* ignore */ }
+            showToast('提交成功');
+            setTimeout(function () {
+                history.back();
+            }, 500);
+        });
+
+        // ==================== 预填 ====================
+        if (!isNew) {
+            applyFields(fleet);
+            renderBanks(fleet.banks && fleet.banks.length ? fleet.banks : [{}]);
+        } else {
+            renderBanks([{}]);
+        }
+    </script>
+</body>
+</html>

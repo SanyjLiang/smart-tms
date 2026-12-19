@@ -1,0 +1,316 @@
+test: 测试占位
+# 运单接口在 Swagger 中使用的中文说明
+waybill:
+  tag: 运单
+  document-log:
+    update-name: 更新
+    save-name: 保存
+  mod-lead-seal:
+    summary: 修改铅封号
+    success: "铅封号修改成功"
+  add-load-unload:
+    summary: 新增装卸货
+    success: "新增装卸货成功"
+  modify-load-unload:
+    summary: 修改装卸货（仅运输中的运单可修改）
+    success: "修改装卸货成功"
+  validation:
+    invalid-waybill-id: "运单 ID 必须是有效的正整数"
+    lead-seal-number-too-long: "铅封号不能超过 1000 字节"
+    waybill-not-found: "运单不存在"
+    lead-seal-changed: "铅封号已被修改，请刷新运单后重试"
+
+    request-body-required: "请求体不能为空"
+    waybill-number-required: "运单号不能为空"
+    lead-seal-number-required: "铅封号不能为空"
+
+    attachment-required: "凭证图片至少需要一张"
+    image-item-empty: "图片列表中不能有空项"
+    invalid-create-time: "请输入有效的上传时间，格式为 YYYY-MM-DD HH:mm:ss"
+    invalid-weight: "磅重必须是大于或等于零的数"
+    invalid-latitude: "纬度必须在 -90 到 90 之间"
+    invalid-longitude: "经度必须在 -180 到 180 之间"
+
+    load-type-required: "请选择装卸类型"
+    invalid-load-type: "装卸类型必须是 1、2、101 或 102"
+    voucher-id-required: "装卸货记录 ID 不能为空"
+    voucher-waybill-mismatch: "该装卸货凭证不属于当前运单"
+    invalid-voucher-id: "装卸货记录 ID 必须是有效的正整数"
+
+    weight-out-of-range: "磅重超出数据库字段范围"
+    waybill-unavailable: "运单不存在或无权操作"
+    add-requires-in-transit: "只有运输中的运单可以新增装卸货"
+    duplicate-load-type: "该运单已有同类型装卸货记录，请使用修改接口"
+    voucher-unavailable: "装卸货记录不存在或无权操作"
+    modify-requires-in-transit: "只有运输中的运单可以修改装卸货"
+    voucher-invalidated: "装卸货记录已失效"
+    weight-unsupported: "当前凭证类型没有对应的磅重字段"
+  field:
+    waybillId: 运单ID
+    voucherId: 装卸货记录ID
+    previousLeadSealNumber: 修改前的铅封号
+    waybillNumber: 运单号
+    leadSealNumber: 新铅封号
+    type: 装卸类型（1装货，2卸货, 101 装箱，102 卸箱）
+    attachment: 凭证图片
+    sceneAttachment: 人车合影
+    poundListAttachment: 磅单图片
+    location: 装卸货位置
+    latitude: 纬度
+    longitude: 经度
+    weight: 本次装卸货的磅重
+    createTime: 上传时间（YYYY-MM-DD HH:mm:ss）
+    waybillVoucherId: 装卸货记录ID（从装卸货记录列表获取）
+    operateTime: 装卸货操作时间
+    poundWeight: 磅重
+    recordList: 装卸货记录列表
+    updateTime: 更新时间
+  ghr: 
+   waybillId: 运单id
+   handleType: 装卸货类型（装货/卸货）
+   handleTime: 装卸货时间
+   poundListQuantity: 磅单重量
+   voucherNumber: 凭证数量
+   sceneNumber: 人车合影数量
+   poundListNumber: 磅单数量
+   voucherAttachment: 凭证图片
+   sceneAttachment: 人车合影
+   poundListAttachment: 磅单图片
+   waybillVoucherId: 运单凭证id
+   query-one:
+    summary: 获取装/卸货详情
+   query-all:
+    summary: 获取装/卸货记录列表
+  detail: 
+   waybillId: 运单ID
+   routeName: 路线名称
+   waybillNumber: 运单号
+   waybillStatus: 运单状态
+   leadSealNumber: 铅封号
+   order_No: 订单号
+   fleetName: 车队名称
+   driverName: 司机姓名
+   vehicleNumber: 车牌号
+   payableAmount: 应付金额
+   remark: 备注
+   goodsType: 货物类型
+   goodsName: 货物名称
+   goodsUnit: 货物单位
+   goodsQuantity: 货物量
+   handleType: 操作类型
+   loadAddress: 装货地点
+   unloadAddress: 卸货地点
+   handleAddress: 装/卸货地点
+   contactName: 联系人姓名
+   contactPhone: 联系人
+   goodsHandleRecordList: 装卸货记录列表
+   waybillStatusName: 运单状态名称
+   status1: 待接单
+   status2: 运输中
+   status3: 运输完成
+   status4: 作废
+   query-one: 
+    summary: 获取运单详情
+   tag: 运单
+   operateType: 
+    type4: 审核
+
+
+dataSelection:
+  tags:
+    t1: 数据选择
+  employee:
+    departmentId: 部门ID
+    actualName: 人员姓名
+  driver-name-list:
+    summary: 获取司机名称列表（条件+分页）
+  vehicle-name-list:
+    summary: 获取车辆名称列表（条件+分页）
+  trailer-name-list:
+    summary: 获取挂车名称列表（条件+分页）
+  field:
+    driverId: 司机ID
+    driverName: 司机姓名
+    telephone: 司机手机号
+    vehicleId: 车辆ID
+    vehicleNumber: 车牌号
+    bracketId: 挂车ID
+    bracketNo: 挂车号
+    bracketType: 挂车型号
+    keyword: 名称关键字
+    status: 数据状态
+    id: 数据ID
+    name: 数据名称
+driver:
+  tag: 数据选择
+  summary: 获取司机银行卡名称列表（条件）
+  id: 司机ID
+  bankName: 收款银行
+  accountName: 司机名字
+  bankAccount: 银行卡卡号
+  bankId: 银行卡ID
+  id: 司机ID
+employee:
+  tag: 数据选择
+  summary: 获取人员名称列表（条件）
+  role: 角色类型
+  name: 员工名
+  id: 员工id
+my:
+  tags:
+    t1: 我的
+  user-agreement:
+    summary: 用户协议
+  privacy-policy:
+    summary: 隐私条款
+  feedback:
+    summary: 意见反馈
+  contact-service:
+    summary: 在线客服
+  field:
+    content: 反馈内容
+    contact: 联系方式
+
+data-selection:
+  tag: 数据选择
+  dictionary:
+    summary: 获取字典名称列表
+    description: dictKeyCode必填，对应字典类型key_code；keyword可选，按字典项名称包含匹配。关联未删除的字典类型与字典项，按sort和字典项ID排序，返回数值ID、编码、名称和排序；无记录返回空数组。
+  area:
+    summary: 获取指定地区直属子级名称列表
+    description: parentCode可选，默认0返回根级；areaName可选，按地区名称包含匹配。返回直属子级及其直属子级数量subCount；叶节点返回空数组，不存在或非法父级编码返回参数错误。
+  shipper:
+    summary: 获取货主名称列表（条件与分页）
+    description: consignor可选，按货主全称包含匹配。pageIndex默认1、pageSize默认10，每页1至100条。按可信JWT企业ID查询未删除、启用且审核通过的货主，返回数值shipperId和consignor；审核通过码由TMS_SHIPPER_APPROVED_AUDIT_STATUS配置，未配置返回服务错误。
+  field:
+    parent-code: 父级地区编码；根级为0，例如110000
+    dict-key-id: 字典类型ID，对应 t_dict_key.dict_key_id，以字符串传输，必填
+    dict-value-id: 字典项ID，对应 t_dict_value.dict_value_id，按c8契约以数值传输
+    value-code: 字典项编码，对应 t_dict_value.value_code
+    value-name: 字典项名称，对应 t_dict_value.value_name
+    key-code: 字典类型编码
+    key-name: 字典类型名称
+    area-code: 地区编码，以字符串传输
+    area-name: 地区名称
+    keyword: 字典项名称关键字；空字符串表示不限制
+    shipper-id: 货主ID，按c8契约以数值传输
+    sort: 字典项排序
+    sub-count: 直属子级数量
+    consignor: 货主全称，对应数据库consignor
+    short-name: 货主简称
+
+    content: 反馈内容
+    contact: 联系方式
+
+  example:
+    dictionary: 运单状态
+    dictionary-value: 示例字典项
+    area: 北京市
+    shipper: 演示物流有限公司
+    short-name: 演示物流
+  contact-service:
+    summary: 获取客服联系方式
+
+file:
+  tag: 文件服务
+  upload:
+    summary: 上传文件
+  url:
+    summary: 获取文件URL
+  download:
+    summary: 下载文件
+  field:
+    folderType: 文件夹类型（1 为通用，2 为货主相关）
+    fileType: 文件类型
+    file: 文件
+    fileId: 文件ID
+    fileName: 文件名称
+    fileSize: 文件大小（字节）
+    fileKey: 文件键
+    url: 文件访问地址
+  example:
+    fileType: text/plain
+    fileName: demo.txt
+    fileKey: group1/M00/00/00/demo.txt
+    url: http://127.0.0.1:8888/group1/M00/00/00/demo.txt
+fleet:
+  tag: 数据选择
+  query-names:
+    summary: 查询车队名称列表 #条件+分页
+  field:
+    fleet-id: 车队ID
+    fleet-name: 车队名称
+    fleet-keyword: 车队名称或车队长关键字
+    shorthand-code: 速记码
+    captain-name: 车队长
+    captain-phone: 车队长联系方式
+    audit-status: 审核状态 #1待审核 2审核通过 3审核驳回
+
+cost:
+  tag: 数据选择
+  query-categories:
+    summary: 查询在途费用类目列表 #条件
+  field:
+    category-id: 类目ID
+    category-name: 类目名称
+    keywords: 类目名称关键字
+    cost-type: 费用类型 #10现金 20油费 30ETC 40尿素
+    pay-mode: 支付方式 #1现金 2油卡 3ETC卡
+    sort: 排序
+
+oil:
+  tag: 数据选择
+  query-card-names:
+    summary: 查询司机油卡名称列表 #条件
+  field:
+    oil-card-id: 油卡ID
+    oil-card-no: 油卡号
+    enterprise-id: 企业ID
+    brand: 品牌
+    display-name: 油卡名称 #品牌+卡号
+    card-type: 卡类型
+    fuel-type: 燃料类型
+    balance: 余额
+    driver-id: 持卡司机ID
+
+    
+home:
+  tag: 首页
+  query-all:
+    summary: 查询首页轮播图列表
+  field:
+    type: 轮播图类型（1 管理端，2 司机端，默认 1）
+  banner:
+    field:
+      rows: 轮播图列表
+      picId: 图片ID
+      title: 标题
+      imageUrl: 图片地址
+      sequence: 排序
+notice:
+  tag: 通知公告
+  query-all:
+    summary: 查询通知公告列表（分页）
+  query-one:
+    summary: 查询通知公告详情
+  field:
+    noticeId: 公告ID
+    title: 标题
+    noticeTypeId: 公告类型
+    noticeTypeIdQuery: 公告类型（1 公告，2 动态）
+    titleQuery: 标题（模糊查询）
+    noticePushType: 推送端类型（1 平台端，2 司机端）
+    publishTime: 发布时间
+    author: 作者
+    contentText: 公告正文（纯文本）
+    attachment: 附件（多个以逗号分隔）
+    pageIndex: 当前页码
+    pageSize: 每页数据条数
+
+syslog:
+  module:
+    driver-bank: 司机银行卡
+    employee: 员工
+  content:
+    driver-bank: 查询司机银行卡
+    employee: 查询角色下员工

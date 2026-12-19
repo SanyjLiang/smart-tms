@@ -1,0 +1,7 @@
+server:
+  port: ${sp.j5-shipper}
+  servlet:
+    context-path: /shipper
+spring:
+  application:
+    name: ${sn.j5-shipper}

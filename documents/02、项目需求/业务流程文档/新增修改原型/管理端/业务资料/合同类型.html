@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>零壹TMS · 合同类型</title>
+    <link rel="stylesheet" href="css/common.css">
+    <style>
+        .template-cell {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+        }
+
+        .template-icon {
+            width: 28px;
+            height: 28px;
+            border-radius: 6px;
+            background: #e8f3ff;
+            color: #1a68e8;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            flex-shrink: 0;
+        }
+
+        .template-info {
+            min-width: 0;
+        }
+
+        .template-name {
+            font-size: 13px;
+            color: #1f2329;
+            font-weight: 500;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 200px;
+        }
+
+        .template-type {
+            font-size: 11.5px;
+            color: #86909c;
+            margin-top: 2px;
+        }
+
+        .template-empty {
+            color: #c9cdd4;
+            font-size: 12.5px;
+            font-style: italic;
+        }
+
+        .template-preview-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.45);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1200;
+            padding: 24px;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.2s ease, visibility 0.2s;
+        }
+
+        .template-preview-overlay.show {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .template-preview-card {
+            width: 100%;
+            max-width: 720px;
+            background: #ffffff;
+            border-radius: 8px;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.15);
+            max-height: 90vh;
+            overflow-y: auto;
+            transform: scale(0.96) translateY(10px);
+            transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .template-preview-overlay.show .template-preview-card {
+            transform: scale(1) translateY(0);
+        }
+
+    </style>
+</head>
+<body>
+    <aside class="sidebar"></aside>
+
+    <div class="main-wrapper">
+        <header class="top-header"></header>
+
+        <div class="content-area">
+            <div class="filter-card">
+                <div class="filter-left">
+                    <div class="filter-item">
+                        <span class="filter-label">类型名称：</span>
+                        <input type="text" class="filter-input" id="filterName" placeholder="请输入类型名称" style="width: 240px;">
+                    </div>
+                </div>
+                <div class="filter-right">
+                    <button class="btn-secondary" id="btnReset">重置</button>
+                    <button class="btn-primary" id="btnAdd">+ 新增合同类型</button>
+                </div>
+            </div>
+
+            <div class="table-card">
+                <div class="table-card-body">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 80px;">排序</th>
+                                <th style="width: 220px;">类型名称</th>
+                                <th style="width: 260px;">合同模板</th>
+                                <th>备注</th>
+                                <th style="width: 160px;">创建信息</th>
+                                <th style="width: 180px;">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="contractTypeTableBody"></tbody>
+                    </table>
+                </div>
+
+                <div class="pagination">
+                    <div class="pagination-controls">
+                        <button class="page-nav-btn" id="prevBtn">‹</button>
+                        <span id="pageNumbers" style="display:flex; gap:6px;"></span>
+                        <button class="page-nav-btn" id="nextBtn">›</button>
+                        <select class="page-size-select" id="pageSizeSelect">
+                            <option value="10" selected>10 条/页</option>
+                            <option value="20">20 条/页</option>
+                            <option value="50">50 条/页</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 新增/编辑合同类型弹窗（模板仅下拉选择） -->
+    <div class="modal-overlay" id="contractTypeModal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <div class="modal-title" id="modalTitle">新增合同类型</div>
+                <button class="modal-close" id="btnCloseModal">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-grid">
+                    <div class="form-group full-width">
+                        <div class="form-label"><span class="required-star">*</span> 类型名称</div>
+                        <input class="form-input" id="fieldName" type="text" placeholder="请输入合同类型名称" maxlength="100">
+                    </div>
+                    <div class="form-group">
+                        <div class="form-label"><span class="required-star">*</span> 排序</div>
+                        <input class="form-input" id="fieldSeq" type="number" value="1" placeholder="数字越小越靠前">
+                    </div>
+                    <div class="form-group">
+                        <div class="form-label"><span class="required-star">*</span> 合同模板</div>
+                        <select class="form-select" id="fieldTemplateId">
+                            <option value="">请选择合同模板</option>
+                        </select>
+                        <div class="field-hint" id="templateHint">合同模板为必选项，请选择关联的合同模板</div>
+                    </div>
+                    <div class="form-group full-width">
+                        <div class="form-label">备注</div>
+                        <textarea class="form-textarea" id="fieldRemark" placeholder="请输入备注信息（可选）" maxlength="1000"></textarea>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-outline" id="btnCancel">取消</button>
+                <button class="btn-solid" id="btnSave">确认保存</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 详情抽屉 -->
+    <div class="drawer-overlay" id="detailDrawer">
+        <div class="drawer">
+            <div class="drawer-header">
+                <div class="drawer-title">合同类型详情</div>
+                <button class="modal-close" id="btnCloseDrawer">✕</button>
+            </div>
+            <div class="drawer-body" id="drawerBody"></div>
+        </div>
+    </div>
+
+    <!-- 模板预览弹窗（z-index: 1200） -->
+    <div class="template-preview-overlay" id="templatePreviewModal">
+        <div class="template-preview-card">
+            <div class="modal-header">
+                <div class="modal-title" id="templatePreviewTitle">合同模板</div>
+                <button class="modal-close" id="btnCloseTemplatePreview">✕</button>
+            </div>
+            <div class="modal-body" id="templatePreviewBody"></div>
+            <div class="modal-footer">
+                <button class="btn-outline" id="btnTemplatePreviewClose">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 删除确认弹窗 -->
+    <div class="modal-overlay" id="deleteConfirmModal">
+        <div class="confirm-modal">
+            <div class="confirm-body">
+                <div class="confirm-icon">!</div>
+                <div class="confirm-content">
+                    <div class="confirm-title">确认删除</div>
+                    <div class="confirm-message" id="deleteConfirmMessage">确定要删除吗？</div>
+                </div>
+            </div>
+            <div class="confirm-actions">
+                <button class="btn-outline" id="btnDeleteCancel">取消</button>
+                <button class="btn-danger" id="btnDeleteConfirm">确认删除</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script src="../js/common.js"></script>
+    <script>
+        // 动态渲染统一侧边栏与顶部导航（菜单数据统一维护在根目录 js/common.js）
+        renderSidebar({ active: '业务资料/合同类型.html', depth: 1 });
+        renderTopbar({ module: '业务资料', page: '合同类型' });
+    </script>
+    <script>
+        // 从合同模板管理同步过来的模板数据
+        const TEMPLATE_TYPES = {
+            1: '运输合同',
+            2: '货主合同',
+            3: '司机合同',
+            4: '其他合同',
+            5: '运输合同',
+            6: '运输合同',
+            7: '租赁合同',
+            8: '仓储合同'
+        };
+
+        const contractTemplates = [
+            { templateId: 1, templateName: '标准运输合同模板', templateContent: '<h3>运输合同</h3><p>甲方（托运人）：___________</p><p>乙方（承运人）：___________</p><p>根据《中华人民共和国民法典》及相关法律法规，甲乙双方本着平等、自愿、诚实信用的原则，就货物运输事宜达成如下协议：</p><p>一、运输标的</p><p>货物名称：___________，重量：___________，体积：___________</p><p>二、运输路线</p><p>起点：___________，终点：___________</p><p>三、运输费用</p><p>运输费用总额：人民币___________元</p>', disableFlag: 0, createTime: '2025-01-01 10:00:00', updateTime: '2025-01-01 10:00:00' },
+            { templateId: 2, templateName: '长期货主合作协议', templateContent: '<h3>长期货主合作协议</h3><p>甲方（承运方）：___________</p><p>乙方（货主）：___________</p><p>为建立长期稳定的合作关系，双方经友好协商，就乙方长期委托甲方承运货物事宜达成如下协议：</p><p>一、合作期限</p><p>自___________年___________月___________日至___________年___________月___________日</p>', disableFlag: 0, createTime: '2025-01-05 14:20:00', updateTime: '2025-01-05 14:20:00' },
+            { templateId: 3, templateName: '司机劳务合同模板', templateContent: '<h3>司机劳务合同</h3><p>甲方（用人单位）：___________</p><p>乙方（司机）：___________</p><p>根据《中华人民共和国劳动法》及相关法律法规，甲乙双方就司机劳务合作事宜达成如下协议：</p>', disableFlag: 0, createTime: '2025-01-10 09:30:00', updateTime: '2025-01-10 09:30:00' },
+            { templateId: 4, templateName: '危险品运输合同', templateContent: '<h3>危险品运输合同</h3><p>（该模板已停用，仅供历史查看）</p>', disableFlag: 1, createTime: '2024-06-01 10:00:00', updateTime: '2024-12-01 16:00:00' },
+            { templateId: 5, templateName: '冷链运输合同模板', templateContent: '<h3>冷链运输合同</h3><p>甲方（托运人）：___________</p><p>乙方（承运人）：___________</p><p>根据《中华人民共和国民法典》及相关法律法规，甲乙双方就冷藏/冷冻货物运输事宜达成如下协议：</p><p>一、温控要求</p><p>全程运输温度区间：___________℃ 至 ___________℃</p>', disableFlag: 0, createTime: '2025-02-25 10:00:00', updateTime: '2025-02-25 10:00:00' },
+            { templateId: 6, templateName: '大件货物运输合同模板', templateContent: '<h3>大件货物运输合同</h3><p>甲方（托运人）：___________</p><p>乙方（承运人）：___________</p><p>根据《中华人民共和国民法典》及相关法律法规，甲乙双方就超尺寸/超重货物运输事宜达成如下协议：</p><p>一、货物规格</p><p>尺寸：长___________m × 宽___________m × 高___________m，重量：___________吨</p>', disableFlag: 0, createTime: '2025-03-04 10:00:00', updateTime: '2025-03-04 10:00:00' },
+            { templateId: 7, templateName: '车辆租赁合同模板', templateContent: '<h3>车辆租赁合同</h3><p>甲方（出租方）：___________</p><p>乙方（承租方）：___________</p><p>根据《中华人民共和国民法典》及相关法律法规，甲乙双方就车辆租赁事宜达成如下协议：</p><p>一、租赁车辆</p><p>车牌号：___________，车型：___________，租赁期限：___________至___________</p>', disableFlag: 0, createTime: '2025-03-09 10:00:00', updateTime: '2025-03-09 10:00:00' },
+            { templateId: 8, templateName: '仓储服务合同模板', templateContent: '<h3>仓储服务合同</h3><p>甲方（存货方）：___________</p><p>乙方（仓储方）：___________</p><p>根据《中华人民共和国民法典》及相关法律法规，甲乙双方就货物仓储保管事宜达成如下协议：</p><p>一、仓储货物</p><p>货物名称：___________，数量：___________，仓储期限：___________至___________</p>', disableFlag: 0, createTime: '2025-03-11 10:00:00', updateTime: '2025-03-11 10:00:00' }
+        ];
+
+        let contractTypeData = [
+            { contractTypeId: 1, name: '普通货物运输合同', seq: 1, remark: '适用于普通货物的标准运输', templateId: 1, templateType: 1, deletedFlag: 0, createTime: '2025-03-01 10:00:00', updateTime: '2025-03-01 10:00:00', createUserId: 1001, createUserName: '张明' },
+            { contractTypeId: 2, name: '长期货主合作协议', seq: 2, remark: '适用于长期合作的货主企业', templateId: 2, templateType: 2, deletedFlag: 0, createTime: '2025-03-02 11:20:00', updateTime: '2025-03-02 11:20:00', createUserId: 1001, createUserName: '张明' },
+            { contractTypeId: 3, name: '司机劳务合同', seq: 3, remark: '适用于与司机的劳务合作', templateId: 3, templateType: 3, deletedFlag: 0, createTime: '2025-03-03 14:30:00', updateTime: '2025-03-03 14:30:00', createUserId: 1002, createUserName: '李芳' },
+            { contractTypeId: 4, name: '冷链运输合同', seq: 4, remark: '适用于冷藏/冷冻货物运输', templateId: 5, templateType: 5, deletedFlag: 0, createTime: '2025-03-05 09:15:00', updateTime: '2025-03-05 09:15:00', createUserId: 1003, createUserName: '王强' },
+            { contractTypeId: 5, name: '大件货物运输合同', seq: 5, remark: '适用于超尺寸货物运输', templateId: 6, templateType: 6, deletedFlag: 0, createTime: '2025-03-06 15:40:00', updateTime: '2025-03-06 15:40:00', createUserId: 1003, createUserName: '王强' },
+            { contractTypeId: 6, name: '危险品运输合同', seq: 6, remark: '适用于危险品运输（需资质）', templateId: 4, templateType: 4, deletedFlag: 0, createTime: '2025-03-08 10:00:00', updateTime: '2025-03-08 10:00:00', createUserId: 1004, createUserName: '赵敏' },
+            { contractTypeId: 7, name: '车辆租赁合同', seq: 7, remark: '适用于车辆短期租赁', templateId: 7, templateType: 7, deletedFlag: 0, createTime: '2025-03-10 11:30:00', updateTime: '2025-03-10 11:30:00', createUserId: 1004, createUserName: '赵敏' },
+            { contractTypeId: 8, name: '仓储服务合同', seq: 8, remark: '适用于仓储保管业务', templateId: 8, templateType: 8, deletedFlag: 0, createTime: '2025-03-12 14:00:00', updateTime: '2025-03-12 14:00:00', createUserId: 1005, createUserName: '刘洋' }
+        ];
+
+        let nextContractTypeId = 9;
+        let currentPage = 1;
+        let pageSize = 10;
+        let filterName = '';
+        let editingContractTypeId = null;
+        let deletingContractTypeId = null;
+
+        const contractTypeTableBody = document.getElementById('contractTypeTableBody');
+        const pageNumbers = document.getElementById('pageNumbers');
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const pageSizeSelect = document.getElementById('pageSizeSelect');
+        const filterNameInput = document.getElementById('filterName');
+        const btnReset = document.getElementById('btnReset');
+        const btnAdd = document.getElementById('btnAdd');
+
+        const contractTypeModal = document.getElementById('contractTypeModal');
+        const modalTitle = document.getElementById('modalTitle');
+        const btnCloseModal = document.getElementById('btnCloseModal');
+        const btnCancel = document.getElementById('btnCancel');
+        const btnSave = document.getElementById('btnSave');
+
+        const detailDrawer = document.getElementById('detailDrawer');
+        const drawerBody = document.getElementById('drawerBody');
+        const btnCloseDrawer = document.getElementById('btnCloseDrawer');
+
+        const templatePreviewModal = document.getElementById('templatePreviewModal');
+        const templatePreviewTitle = document.getElementById('templatePreviewTitle');
+        const templatePreviewBody = document.getElementById('templatePreviewBody');
+        const btnCloseTemplatePreview = document.getElementById('btnCloseTemplatePreview');
+        const btnTemplatePreviewClose = document.getElementById('btnTemplatePreviewClose');
+
+        const deleteConfirmModal = document.getElementById('deleteConfirmModal');
+        const deleteConfirmMessage = document.getElementById('deleteConfirmMessage');
+        const btnDeleteCancel = document.getElementById('btnDeleteCancel');
+        const btnDeleteConfirm = document.getElementById('btnDeleteConfirm');
+
+        function getContractTypeById(id) {
+            return contractTypeData.find(c => c.contractTypeId === id && c.deletedFlag === 0);
+        }
+
+        function getTemplateById(id) {
+            if (!id) return null;
+            return contractTemplates.find(t => t.templateId === id);
+        }
+
+        function getFilteredList() {
+            return contractTypeData
+                .filter(c => {
+                    if (c.deletedFlag !== 0) return false;
+                    if (filterName && !c.name.toLowerCase().includes(filterName.toLowerCase())) return false;
+                    return true;
+                })
+                .sort((a, b) => (a.seq || 0) - (b.seq || 0));
+        }
+
+        function renderTable() {
+            const all = getFilteredList();
+            const total = all.length;
+            const totalPages = Math.max(1, Math.ceil(total / pageSize));
+            if (currentPage > totalPages) currentPage = totalPages;
+            if (currentPage < 1) currentPage = 1;
+            const start = (currentPage - 1) * pageSize;
+            const pageData = all.slice(start, start + pageSize);
+
+            if (total === 0) {
+                contractTypeTableBody.innerHTML = `
+                    <tr>
+                        <td colspan="6">
+                            <div class="empty-state">
+                                <div class="empty-icon">📄</div>
+                                <div class="empty-text">暂无合同类型</div>
+                                <div class="empty-hint">点击右上角「+ 新增合同类型」按钮添加</div>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            } else {
+                contractTypeTableBody.innerHTML = pageData.map(c => {
+                    const creatorInitial = (c.createUserName || '?').charAt(0);
+                    const template = getTemplateById(c.templateId);
+                    const typeName = c.templateType ? (TEMPLATE_TYPES[c.templateType] || '其他合同') : '';
+
+                    let templateHtml = '';
+                    if (template) {
+                        templateHtml = `
+                            <div class="template-cell">
+                                <div class="template-icon">📄</div>
+                                <div class="template-info">
+                                    <div class="template-name" title="${escapeHtml(template.templateName)}">${escapeHtml(template.templateName)}</div>
+                                    <div class="template-type">${escapeHtml(typeName)}${template.disableFlag === 1 ? ' · 🚫 已停用' : ''}</div>
+                                </div>
+                            </div>
+                        `;
+                    } else {
+                        templateHtml = `<span class="template-empty">未关联模板</span>`;
+                    }
+
+                    return `
+                        <tr data-id="${c.contractTypeId}">
+                            <td><span class="cell-seq">${c.seq ?? '—'}</span></td>
+                            <td><span class="cell-name">${escapeHtml(c.name)}</span></td>
+                            <td>${templateHtml}</td>
+                            <td><span class="cell-remark" title="${escapeHtml(c.remark || '')}">${escapeHtml(c.remark || '—')}</span></td>
+                            <td>
+                                <div class="creator-cell">
+                                    <div class="creator-avatar">${escapeHtml(creatorInitial)}</div>
+                                    <div class="creator-info">
+                                        <div class="creator-name">${escapeHtml(c.createUserName || '—')}</div>
+                                        <div class="creator-time">${escapeHtml((c.createTime || '').substring(0, 16))}</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                <div class="action-buttons">
+                                    <button class="action-btn" data-action="view" data-id="${c.contractTypeId}">详情</button>
+                                    <button class="action-btn" data-action="edit" data-id="${c.contractTypeId}">编辑</button>
+                                    <button class="action-btn danger" data-action="delete" data-id="${c.contractTypeId}">删除</button>
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            renderPagination(total, totalPages);
+        }
+
+        // 模板下拉（仅选择，不再融合新建）
+        function renderTemplateOptions(selectedId) {
+            const select = document.getElementById('fieldTemplateId');
+            const options = ['<option value="">请选择合同模板</option>'];
+            contractTemplates.forEach(t => {
+                const isSelected = t.templateId === selectedId;
+                if (t.disableFlag === 1 && !isSelected) return;
+                options.push(`<option value="${t.templateId}" ${isSelected ? 'selected' : ''}>${escapeHtml(t.templateName)}${t.disableFlag === 1 ? '（已停用）' : ''}</option>`);
+            });
+            select.innerHTML = options.join('');
+            updateTemplateHint();
+        }
+
+        function updateTemplateHint() {
+            const id = parseInt(document.getElementById('fieldTemplateId').value, 10);
+            const hint = document.getElementById('templateHint');
+            if (!id) {
+                hint.textContent = '合同模板为必选项，请选择关联的合同模板';
+                return;
+            }
+            const t = getTemplateById(id);
+            if (t) {
+                hint.innerHTML = `模板ID：${t.templateId} · 更新时间：${escapeHtml((t.updateTime || '').substring(0, 16))}`;
+            } else {
+                hint.textContent = '';
+            }
+        }
+
+        function openModal(mode, id) {
+            editingContractTypeId = null;
+            document.getElementById('fieldName').value = '';
+            document.getElementById('fieldName').classList.remove('error');
+            document.getElementById('fieldSeq').value = '1';
+            document.getElementById('fieldSeq').classList.remove('error');
+            document.getElementById('fieldRemark').value = '';
+            document.getElementById('fieldTemplateId').classList.remove('error');
+
+            if (mode === 'edit' && id) {
+                const c = getContractTypeById(id);
+                if (!c) return;
+                editingContractTypeId = id;
+                modalTitle.textContent = '编辑合同类型';
+                document.getElementById('fieldName').value = c.name;
+                document.getElementById('fieldSeq').value = c.seq ?? 1;
+                document.getElementById('fieldRemark').value = c.remark || '';
+                renderTemplateOptions(c.templateId);
+            } else {
+                modalTitle.textContent = '新增合同类型';
+                renderTemplateOptions(null);
+            }
+
+            contractTypeModal.classList.add('show');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeModal() {
+            contractTypeModal.classList.remove('show');
+            document.body.style.overflow = '';
+        }
+
+        function saveContractType() {
+            const name = document.getElementById('fieldName').value.trim();
+            const seq = parseInt(document.getElementById('fieldSeq').value, 10);
+            const remark = document.getElementById('fieldRemark').value.trim();
+            const templateIdRaw = document.getElementById('fieldTemplateId').value;
+            const templateId = templateIdRaw ? parseInt(templateIdRaw, 10) : null;
+
+            let hasError = false;
+            if (!name) { document.getElementById('fieldName').classList.add('error'); hasError = true; }
+            else document.getElementById('fieldName').classList.remove('error');
+            if (isNaN(seq)) { document.getElementById('fieldSeq').classList.add('error'); hasError = true; }
+            else document.getElementById('fieldSeq').classList.remove('error');
+            if (!templateId) { document.getElementById('fieldTemplateId').classList.add('error'); hasError = true; }
+            else document.getElementById('fieldTemplateId').classList.remove('error');
+
+            if (hasError) { showToast('请填写所有必填项', 'error'); return; }
+
+            const exist = contractTypeData.some(c =>
+                c.deletedFlag === 0 &&
+                c.contractTypeId !== editingContractTypeId &&
+                c.name === name
+            );
+            if (exist) {
+                document.getElementById('fieldName').classList.add('error');
+                showToast('合同类型名称不能重复', 'error');
+                return;
+            }
+
+            const now = new Date().toISOString().slice(0, 19).replace('T', ' ');
+
+            const t = getTemplateById(templateId);
+            const templateType = t ? t.templateId : null;
+
+            if (editingContractTypeId !== null) {
+                const idx = contractTypeData.findIndex(c => c.contractTypeId === editingContractTypeId);
+                if (idx > -1) {
+                    contractTypeData[idx] = { ...contractTypeData[idx], name, seq, remark: remark || null, templateId, templateType, updateTime: now };
+                }
+                showToast('合同类型更新成功');
+            } else {
+                contractTypeData.push({
+                    contractTypeId: nextContractTypeId++,
+                    name, seq,
+                    remark: remark || null,
+                    templateId,
+                    templateType,
+                    deletedFlag: 0,
+                    createTime: now,
+                    updateTime: now,
+                    createUserId: 1001,
+                    createUserName: '张明'
+                });
+                showToast('合同类型新增成功');
+            }
+
+            closeModal();
+            renderTable();
+        }
+
+        function openDrawer(id) {
+            const c = getContractTypeById(id);
+            if (!c) return;
+            const template = getTemplateById(c.templateId);
+            const typeName = c.templateType ? (TEMPLATE_TYPES[c.templateType] || '其他合同') : '';
+
+            let templateSectionHtml = '';
+            if (template) {
+                templateSectionHtml = `
+                    <div class="detail-section">
+                        <div class="detail-section-title">关联合同模板</div>
+                        <div class="detail-rows">
+                            <div class="detail-row"><div class="detail-label">模板ID</div><div class="detail-value mono">${template.templateId}</div></div>
+                            <div class="detail-row"><div class="detail-label">模板名称</div><div class="detail-value">${escapeHtml(template.templateName)}</div></div>
+                            <div class="detail-row"><div class="detail-label">模板类型</div><div class="detail-value">${escapeHtml(typeName || '—')}</div></div>
+                            <div class="detail-row"><div class="detail-label">状态</div><div class="detail-value">${template.disableFlag === 1 ? '🚫 已停用' : '✅ 正常'}</div></div>
+                            <div class="detail-row">
+                                <div class="detail-label">模板内容</div>
+                                <div class="detail-value">
+                                    <button class="btn-outline" style="padding: 4px 12px; font-size: 12.5px;" onclick="previewTemplate(${template.templateId})">📄 查看模板内容</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            } else {
+                templateSectionHtml = `
+                    <div class="detail-section">
+                        <div class="detail-section-title">关联合同模板</div>
+                        <div class="detail-rows">
+                            <div class="detail-row"><div class="detail-value" style="color: #86909c;">未关联合同模板</div></div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            drawerBody.innerHTML = `
+                <div class="detail-header">
+                    <div class="detail-icon">📄</div>
+                    <div>
+                        <div class="detail-name">${escapeHtml(c.name)}</div>
+                    </div>
+                </div>
+
+                <div class="detail-section">
+                    <div class="detail-section-title">基本信息</div>
+                    <div class="detail-rows">
+                        <div class="detail-row"><div class="detail-label">合同类型ID</div><div class="detail-value mono">${c.contractTypeId}</div></div>
+                        <div class="detail-row"><div class="detail-label">类型名称</div><div class="detail-value">${escapeHtml(c.name)}</div></div>
+                        <div class="detail-row"><div class="detail-label">排序</div><div class="detail-value mono">${c.seq ?? '—'}</div></div>
+                    </div>
+                </div>
+
+                ${templateSectionHtml}
+
+                <div class="detail-section">
+                    <div class="detail-section-title">备注</div>
+                    <div class="detail-rows">
+                        <div class="detail-row"><div class="detail-value">${escapeHtml(c.remark || '—')}</div></div>
+                    </div>
+                </div>
+
+                <div class="detail-section">
+                    <div class="detail-section-title">系统信息</div>
+                    <div class="detail-rows">
+                        <div class="detail-row"><div class="detail-label">创建人</div><div class="detail-value">${escapeHtml(c.createUserName)}</div></div>
+                        <div class="detail-row"><div class="detail-label">创建时间</div><div class="detail-value mono">${escapeHtml(c.createTime)}</div></div>
+                        <div class="detail-row"><div class="detail-label">更新时间</div><div class="detail-value mono">${escapeHtml(c.updateTime)}</div></div>
+                    </div>
+                </div>
+            `;
+
+            detailDrawer.classList.add('show');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeDrawer() {
+            detailDrawer.classList.remove('show');
+            document.body.style.overflow = '';
+        }
+
+        function previewTemplate(templateId) {
+            const t = getTemplateById(templateId);
+            if (!t) return;
+            templatePreviewTitle.textContent = t.templateName;
+            templatePreviewBody.innerHTML = `
+                <div style="background: #fff; border: 1px solid #e8eaec; border-radius: 6px; padding: 20px; line-height: 1.8; max-height: 60vh; overflow-y: auto; color: #1f2329;">
+                    ${t.templateContent || '<p style="color:#86909c;">暂无内容</p>'}
+                </div>
+                <div style="margin-top: 14px; display: flex; gap: 16px; font-size: 12px; color: #86909c;">
+                    <span>模板ID：${t.templateId}</span>
+                    <span>状态：${t.disableFlag === 1 ? '已停用' : '正常'}</span>
+                    <span>更新时间：${escapeHtml((t.updateTime || '').substring(0, 16))}</span>
+                </div>
+            `;
+            templatePreviewModal.classList.add('show');
+        }
+
+        function closeTemplatePreview() {
+            templatePreviewModal.classList.remove('show');
+        }
+
+        function openDeleteConfirm(id) {
+            const c = getContractTypeById(id);
+            if (!c) return;
+            deletingContractTypeId = id;
+            deleteConfirmMessage.innerHTML = `
+                确定要删除合同类型 <strong>「${escapeHtml(c.name)}」</strong> 吗？<br>
+                <span style="color:#f53f3f;font-size:12px;">删除后不可恢复，请谨慎操作。</span>
+            `;
+            deleteConfirmModal.classList.add('show');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeDeleteConfirm() {
+            deleteConfirmModal.classList.remove('show');
+            document.body.style.overflow = '';
+            deletingContractTypeId = null;
+        }
+
+        function executeDelete() {
+            if (deletingContractTypeId === null) return;
+            const idx = contractTypeData.findIndex(c => c.contractTypeId === deletingContractTypeId);
+            if (idx > -1) {
+                const name = contractTypeData[idx].name;
+                contractTypeData.splice(idx, 1);
+                showToast(`合同类型「${name}」已删除`);
+            }
+            closeDeleteConfirm();
+            const total = getFilteredList().length;
+            const totalPages = Math.max(1, Math.ceil(total / pageSize));
+            if (currentPage > totalPages) currentPage = totalPages;
+            renderTable();
+        }
+
+        contractTypeTableBody.addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-action]');
+            if (!btn) return;
+            const action = btn.dataset.action;
+            const id = parseInt(btn.dataset.id, 10);
+            if (action === 'view') openDrawer(id);
+            else if (action === 'edit') openModal('edit', id);
+            else if (action === 'delete') openDeleteConfirm(id);
+        });
+
+        prevBtn.addEventListener('click', () => { if (currentPage > 1) { currentPage--; renderTable(); } });
+        nextBtn.addEventListener('click', () => {
+            const total = getFilteredList().length;
+            const totalPages = Math.max(1, Math.ceil(total / pageSize));
+            if (currentPage < totalPages) { currentPage++; renderTable(); }
+        });
+        pageNumbers.addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-page]');
+            if (!btn) return;
+            const p = parseInt(btn.dataset.page, 10);
+            if (!isNaN(p) && p !== currentPage) { currentPage = p; renderTable(); }
+        });
+        pageSizeSelect.addEventListener('change', () => {
+            pageSize = parseInt(pageSizeSelect.value, 10) || 10;
+            currentPage = 1;
+            renderTable();
+        });
+
+        filterNameInput.addEventListener('input', () => { filterName = filterNameInput.value.trim(); currentPage = 1; renderTable(); });
+        btnReset.addEventListener('click', () => {
+            filterNameInput.value = '';
+            filterName = '';
+            currentPage = 1;
+            renderTable();
+        });
+
+        btnAdd.addEventListener('click', () => openModal('add'));
+
+        btnCloseModal.addEventListener('click', closeModal);
+        btnCancel.addEventListener('click', closeModal);
+        contractTypeModal.addEventListener('click', (e) => { if (e.target === contractTypeModal) closeModal(); });
+        btnSave.addEventListener('click', saveContractType);
+
+        document.getElementById('fieldTemplateId').addEventListener('change', updateTemplateHint);
+
+        btnCloseDrawer.addEventListener('click', closeDrawer);
+        detailDrawer.addEventListener('click', (e) => { if (e.target === detailDrawer) closeDrawer(); });
+
+        btnCloseTemplatePreview.addEventListener('click', closeTemplatePreview);
+        btnTemplatePreviewClose.addEventListener('click', closeTemplatePreview);
+        templatePreviewModal.addEventListener('click', (e) => { if (e.target === templatePreviewModal) closeTemplatePreview(); });
+
+        btnDeleteCancel.addEventListener('click', closeDeleteConfirm);
+        btnDeleteConfirm.addEventListener('click', executeDelete);
+        deleteConfirmModal.addEventListener('click', (e) => { if (e.target === deleteConfirmModal) closeDeleteConfirm(); });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key !== 'Escape') return;
+            if (templatePreviewModal.classList.contains('show')) { closeTemplatePreview(); return; }
+            if (detailDrawer.classList.contains('show')) { closeDrawer(); return; }
+            if (deleteConfirmModal.classList.contains('show')) { closeDeleteConfirm(); return; }
+            if (contractTypeModal.classList.contains('show')) { closeModal(); return; }
+        });
+
+        renderTable();
+    </script>
+</body>
+</html>

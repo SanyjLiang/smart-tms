@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>零壹TMS · 编辑银行卡</title>
+    <link rel="stylesheet" href="../../../css/drawer.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background: #f5f6f8;
+            overflow-x: hidden;
+        }
+
+        /* 页面容器：始终铺满屏宽 */
+        .page {
+            max-width: 100%;
+            margin: 0 auto;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background: #f5f6f8;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* 顶部导航栏 */
+        .nav-bar {
+            flex-shrink: 0;
+            height: 46px;
+            background: #2d7aff;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            position: relative;
+        }
+
+        .nav-bar .nav-back {
+            width: 46px;
+            height: 46px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+
+        .nav-bar .nav-back svg {
+            width: 22px;
+            height: 22px;
+        }
+
+        .nav-bar .nav-title {
+            position: absolute;
+            left: 0;
+            right: 0;
+            text-align: center;
+            font-size: 17px;
+            font-weight: 600;
+            pointer-events: none;
+        }
+
+        /* 内容滚动区 */
+        .content {
+            flex: 1;
+            overflow-y: auto;
+            overflow-x: hidden;
+            -webkit-overflow-scrolling: touch;
+            padding: 12px 12px 20px;
+        }
+
+        /* ===== 分组卡片 ===== */
+        .group-card {
+            background: #fff;
+            border-radius: 10px;
+            margin-bottom: 12px;
+            overflow: hidden;
+        }
+
+        .group-head {
+            display: flex;
+            align-items: center;
+            padding: 14px 14px 4px;
+        }
+
+        .group-head .g-bar {
+            width: 4px;
+            height: 16px;
+            border-radius: 2px;
+            background: #2d7aff;
+            margin-right: 8px;
+        }
+
+        .group-head .g-title {
+            font-size: 16px;
+            font-weight: 700;
+            color: #222;
+        }
+
+        /* ===== 表单行 ===== */
+        .f-row {
+            display: flex;
+            align-items: center;
+            min-height: 52px;
+            padding: 0 14px;
+            border-bottom: 1px solid #f2f2f2;
+        }
+
+        .f-row:last-child {
+            border-bottom: none;
+        }
+
+        .f-row.img-row {
+            align-items: flex-start;
+            padding-top: 12px;
+            padding-bottom: 12px;
+        }
+
+        .f-label {
+            width: 108px;
+            flex-shrink: 0;
+            font-size: 15px;
+            color: #333;
+            line-height: 1.4;
+        }
+
+        .f-label .req {
+            color: #f5222d;
+            margin-right: 2px;
+        }
+
+        .f-value {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            align-items: center;
+        }
+
+        .f-value input {
+            width: 100%;
+            border: none;
+            outline: none;
+            background: transparent;
+            font-size: 15px;
+            color: #333;
+        }
+
+        .f-value input::placeholder {
+            color: #bbb;
+        }
+
+        /* 选择行（右侧箭头） */
+        .f-picker {
+            cursor: pointer;
+        }
+
+        .f-picker .f-value {
+            color: #bbb;
+        }
+
+        .f-picker .f-value.filled {
+            color: #333;
+        }
+
+        .f-arrow {
+            width: 16px;
+            height: 16px;
+            color: #ccc;
+            flex-shrink: 0;
+            margin-left: 6px;
+        }
+
+        /* 图片上传格子 */
+        .img-slot {
+            width: 76px;
+            height: 76px;
+            border-radius: 6px;
+            background: #f0f0f0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            position: relative;
+            font-size: 28px;
+        }
+
+        .img-slot svg {
+            width: 26px;
+            height: 26px;
+            color: #999;
+        }
+
+        .img-slot .img-del {
+            position: absolute;
+            top: -6px;
+            right: -6px;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: rgba(0, 0, 0, 0.55);
+            color: #fff;
+            font-size: 13px;
+            line-height: 18px;
+            text-align: center;
+        }
+
+        /* ===== 保存按钮 ===== */
+        .save-btn {
+            width: 100%;
+            height: 50px;
+            border: none;
+            border-radius: 8px;
+            background: #1e7bff;
+            color: #fff;
+            font-size: 17px;
+            font-weight: 600;
+            cursor: pointer;
+            display: block;
+        }
+
+        .save-btn:active {
+            opacity: .9;
+        }
+
+        /* 轻提示 */
+        .toast {
+            position: fixed;
+            left: 50%;
+            top: 45%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.75);
+            color: #fff;
+            font-size: 13px;
+            padding: 10px 18px;
+            border-radius: 6px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s;
+            z-index: 999;
+            max-width: 80vw;
+            text-align: center;
+        }
+
+        .toast.show {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+    <div class="page">
+        <!-- 顶部导航栏 -->
+        <div class="nav-bar">
+            <div class="nav-back" id="navBack">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M15 5l-7 7 7 7"/>
+                </svg>
+            </div>
+            <div class="nav-title" id="navTitle">编辑银行卡</div>
+        </div>
+
+        <!-- 表单内容 -->
+        <div class="content">
+            <!-- 银行卡信息 -->
+            <div class="group-card">
+                <div class="group-head"><span class="g-bar"></span><span class="g-title">银行卡信息</span></div>
+                <div class="f-row f-picker" data-select="银行类型">
+                    <div class="f-label"><span class="req">*</span>银行类型</div>
+                    <div class="f-value filled">兴业银行</div>
+                    <svg class="f-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
+                </div>
+                <div class="f-row">
+                    <div class="f-label"><span class="req">*</span>开户名</div>
+                    <div class="f-value"><input id="accountName" type="text" value="张无忌" placeholder="请输入开户名"></div>
+                </div>
+                <div class="f-row">
+                    <div class="f-label"><span class="req">*</span>银行账号</div>
+                    <div class="f-value"><input id="accountNo" type="text" value="2542155312" placeholder="请输入银行账号"></div>
+                </div>
+                <div class="f-row">
+                    <div class="f-label"><span class="req">*</span>支行名称</div>
+                    <div class="f-value"><input id="branchName" type="text" placeholder="请输入支行名称"></div>
+                </div>
+                <div class="f-row img-row">
+                    <div class="f-label">银行卡正面</div>
+                    <div class="f-value"><div class="img-slot" data-slot="cardFront"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></div></div>
+                </div>
+            </div>
+
+            <!-- 保存 -->
+            <button class="save-btn" id="saveBtn" type="button">保存</button>
+        </div>
+
+        <!-- 轻提示 -->
+        <div class="toast" id="toast"></div>
+    </div>
+
+    <script src="../../../js/drawer.js"></script>
+
+    <script>
+        // ==================== 原型说明 ====================
+        // 本页为移动端 H5 司机端「编辑银行卡」页原型（pages/driver/mine/bank-edit.html）
+        // 从「我的银行卡」页进入：添加（bank-edit.html#add，空白表单）/ 编辑（bank-edit.html#edit，回显该卡数据）
+        // 标题随模式动态切换：添加银行卡 / 编辑银行卡
+        // 交互：银行类型弹公共底部抽屉（TmsDrawer），银行卡正面格子可上传/删除占位图，必填校验通过后回写列表数据并返回
+
+        // ==================== 模式判定：#add 空白新增 / #edit 回显对应银行卡 ====================
+        var $navTitle = document.getElementById('navTitle');
+        var $typeVal = document.querySelector('.f-picker[data-select="银行类型"] .f-value');
+        var $accountName = document.getElementById('accountName');
+        var $accountNo = document.getElementById('accountNo');
+        var $branchName = document.getElementById('branchName');
+
+        var editIndex = -1;
+
+        if (window.location.hash === '#add') {
+            // 新增：标题「添加银行卡」，表单全部置空
+            document.title = '零壹TMS · 添加银行卡';
+            $navTitle.textContent = '添加银行卡';
+            $typeVal.textContent = '请选择';
+            $typeVal.classList.remove('filled');
+            $accountName.value = '';
+            $accountNo.value = '';
+            $branchName.value = '';
+        } else if (window.location.hash === '#edit') {
+            // 编辑：标题「编辑银行卡」，回显列表页传来的该卡数据
+            document.title = '零壹TMS · 编辑银行卡';
+            $navTitle.textContent = '编辑银行卡';
+            try {
+                var saved = JSON.parse(sessionStorage.getItem('tmsBankEdit') || 'null');
+                if (saved && saved.card) {
+                    editIndex = typeof saved.index === 'number' ? saved.index : -1;
+                    $typeVal.textContent = saved.card.bankType || '请选择';
+                    $typeVal.classList.toggle('filled', !!saved.card.bankType);
+                    $accountName.value = saved.card.accountName || '';
+                    $accountNo.value = saved.card.accountNo || '';
+                    $branchName.value = saved.card.branchName || '';
+                }
+            } catch (err) { /* ignore */ }
+        }
+
+        // ==================== 轻提示 ====================
+        var toastTimer = null;
+        var $toast = document.getElementById('toast');
+
+        function showToast(msg) {
+            $toast.textContent = msg;
+            $toast.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(function () {
+                $toast.classList.remove('show');
+            }, 2000);
+        }
+
+        // ==================== 银行类型：公共底部抽屉单选（TmsDrawer） ====================
+        TmsDrawer.register('bankType', {
+            title: '请选择',
+            options: ['工商银行', '农业银行', '中国银行', '建设银行', '交通银行', '兴业银行', '招商银行', '浦发银行', '民生银行', '邮政储蓄银行']
+        });
+        var selectFields = { '银行类型': 'bankType' };
+
+        document.querySelectorAll('.f-picker[data-select]').forEach(function (row) {
+            row.addEventListener('click', function () {
+                var $val = row.querySelector('.f-value');
+                var field = selectFields[row.getAttribute('data-select')];
+                if (!field) {
+                    showToast('（原型）选择' + row.getAttribute('data-select'));
+                    return;
+                }
+                TmsDrawer.open(field, function (value) {
+                    $val.textContent = value;
+                    $val.classList.add('filled');
+                });
+            });
+        });
+
+        // ==================== 图片上传格子 ====================
+        // 原型：点击 + 放入占位图，右上角 × 可移除
+        var EMOJI = ['💳', '🏦'];
+        var slotNo = 0;
+        document.querySelectorAll('.img-slot').forEach(function (slot) {
+            slot.addEventListener('click', function (e) {
+                if (e.target.classList.contains('img-del')) {
+                    slot.classList.remove('filled');
+                    slot.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
+                    return;
+                }
+                if (slot.classList.contains('filled')) {
+                    return;
+                }
+                slot.classList.add('filled');
+                slot.innerHTML = EMOJI[slotNo % EMOJI.length] + '<span class="img-del">×</span>';
+                slotNo++;
+            });
+        });
+
+        // ==================== 保存 ====================
+        document.getElementById('saveBtn').addEventListener('click', function () {
+            var typeVal = document.querySelector('.f-picker[data-select="银行类型"] .f-value');
+            var name = document.getElementById('accountName').value.trim();
+            var no = document.getElementById('accountNo').value.trim();
+            var branch = document.getElementById('branchName').value.trim();
+            if (!typeVal.classList.contains('filled')) {
+                showToast('请选择银行类型');
+                return;
+            }
+            if (!name) {
+                showToast('请输入开户名');
+                return;
+            }
+            if (!no) {
+                showToast('请输入银行账号');
+                return;
+            }
+            if (!branch) {
+                showToast('请输入支行名称');
+                return;
+            }
+            // 回写列表数据：新增追加一张，编辑更新对应卡，然后关闭本页回到我的银行卡
+            try {
+                var cards = JSON.parse(sessionStorage.getItem('tmsBankCards') || '[]');
+                var data = {
+                    accountName: name,
+                    bankType: typeVal.textContent.trim(),
+                    branchName: branch,
+                    accountNo: no
+                };
+                if (window.location.hash === '#edit' && cards[editIndex]) {
+                    cards[editIndex] = data;
+                } else {
+                    cards.push(data);
+                }
+                sessionStorage.setItem('tmsBankCards', JSON.stringify(cards));
+            } catch (err) { /* ignore */ }
+            history.back();
+        });
+
+        // ==================== 返回 ====================
+        document.getElementById('navBack').addEventListener('click', function () {
+            history.back();
+        });
+    </script>
+</body>
+</html>

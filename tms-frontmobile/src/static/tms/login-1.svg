@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="top-cloud c2" viewBox="0 0 90 40" width="70" height="32">
+                <g fill="#fff" opacity="0.75">
+                    <ellipse cx="26" cy="24" rx="19" ry="12"/>
+                    <ellipse cx="45" cy="18" rx="16" ry="10"/>
+                    <ellipse cx="58" cy="25" rx="13" ry="8"/>
+                </g>
+            </svg>

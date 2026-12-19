@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zeroone.star.j1.role.mapper.RoleMapper">
+
+    <select id="countByEnterpriseAndRoleCode" resultType="java.lang.Long">
+        SELECT COUNT(1)
+        FROM t_role
+        WHERE enterprise_id = #{enterpriseId}
+          AND role_code = #{roleCode}
+        <if test="excludeRoleId != null">
+          AND role_id &lt;&gt; #{excludeRoleId}
+        </if>
+    </select>
+
+    <select id="selectPlatformFlagByEnterpriseId" resultType="java.lang.Integer">
+        SELECT platform_flag
+        FROM t_oa_enterprise
+        WHERE enterprise_id = #{enterpriseId}
+          AND deleted_flag = 0
+        LIMIT 1
+    </select>
+
+</mapper>

@@ -1,0 +1,8 @@
+server:
+  port: ${sp.sysmanager}
+  servlet:
+    # 设置应用上下文路径
+    context-path: /sysmanager
+spring:
+  application:
+    name: ${sn.sysmanager}

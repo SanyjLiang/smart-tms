@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zeroone.star.tmsShipper.mapper.mzjmapper.ShipperEditMapper">
+
+	<!-- void deleteShipperTypeByShipperId(@Param("shipperId") Long shipperId); -->
+	<delete id="deleteShipperTypeByShipperId" parameterType="long">
+		delete from t_shipper_type where shipper_id = #{shipperId}
+	</delete>
+
+	<!-- void insertShipperTypes(@Param("typeList") List<TShipperType> typeList); -->
+	<insert id="insertShipperTypes">
+		insert into t_shipper_type (type_id, shipper_id, shipper_type)
+		values
+			<foreach collection="typeList" item="type" separator=",">
+				(#{type.typeId}, #{type.shipperId}, #{type.shipperType})
+			</foreach>
+	</insert>
+
+	<!-- void deleteContactByShipperId(@Param("shipperId") Long shipperId); -->
+	<update id="deleteContactByShipperId" parameterType="long">
+		update t_shipper_contact set deleted_flag = 1
+		where shipper_id = #{shipperId} and deleted_flag = 0
+	</update>
+
+	<!-- void insertContacts(@Param("contacts") List<TShipperContact> contacts); -->
+	<insert id="insertContacts">
+		insert into t_shipper_contact (
+		contact_id, shipper_id, contact_name, contact_phone, position, remark,
+		province_code, province_name, city_code, city_name, district_code, district_name,
+		address, default_flag
+		)
+		values
+			<foreach collection="contacts" item="contact" separator=",">
+				(
+					#{contact.contactId}, #{contact.shipperId}, #{contact.contactName}, #{contact.contactPhone},
+					#{contact.position}, #{contact.remark}, #{contact.provinceCode}, #{contact.provinceName},
+					#{contact.cityCode}, #{contact.cityName}, #{contact.districtCode}, #{contact.districtName},
+					#{contact.address}, IFNULL(#{contact.defaultFlag}, 0)
+				)
+			</foreach>
+	</insert>
+
+	<!-- void deleteInvoiceByShipperId(@Param("shipperId") Long shipperId); -->
+	<update id="deleteInvoiceByShipperId" parameterType="long">
+		update t_shipper_invoice set deleted_flag = 1
+		where shipper_id = #{shipperId} and deleted_flag = 0
+	</update>
+
+	<!-- void insertInvoices(@Param("invoices") List<TShipperInvoice> invoices); -->
+	<insert id="insertInvoices">
+		insert into t_shipper_invoice (
+		invoice_id, shipper_id, invoice_no, invoice_name, invoice_phone, invoice_bank_name,
+		invoice_bank_account, invoice_bank_no, invoice_bank_address, loan_card_no,
+		invoice_address, attachment, disable_flag
+		)
+		values
+			<foreach collection="invoices" item="invoice" separator=",">
+				(
+					#{invoice.invoiceId}, #{invoice.shipperId}, #{invoice.invoiceNo}, #{invoice.invoiceName},
+					#{invoice.invoicePhone}, #{invoice.invoiceBankName}, #{invoice.invoiceBankAccount},
+					#{invoice.invoiceBankNo}, #{invoice.invoiceBankAddress}, #{invoice.loanCardNo},
+					#{invoice.invoiceAddress}, #{invoice.attachment}, IFNULL(#{invoice.disableFlag}, 0)
+				)
+			</foreach>
+	</insert>
+
+	<!-- void deletePaymentWayByShipperId(@Param("shipperId") Long shipperId); -->
+	<update id="deletePaymentWayByShipperId" parameterType="long">
+		update t_shipper_payment_way set deleted_flag = 1
+		where shipper_id = #{shipperId} and deleted_flag = 0
+	</update>
+
+	<!-- void insertPaymentWays(@Param("paymentWays") List<TShipperPaymentWay> paymentWays); -->
+	<insert id="insertPaymentWays">
+		insert into t_shipper_payment_way (
+		payment_way_id, shipper_id, payment_type, bank_name, bank_branch_name,
+		account_name, account_number, pay_image, receive_image,
+		public_account_flag, attachment, default_flag
+		)
+		values
+			<foreach collection="paymentWays" item="paymentWay" separator=",">
+				(
+					#{paymentWay.paymentWayId}, #{paymentWay.shipperId}, IFNULL(#{paymentWay.paymentType}, 0),
+					#{paymentWay.bankName}, #{paymentWay.bankBranchName}, #{paymentWay.accountName},
+					#{paymentWay.accountNumber}, #{paymentWay.payImage}, #{paymentWay.receiveImage},
+					IFNULL(#{paymentWay.publicAccountFlag}, 0), #{paymentWay.attachment},
+					IFNULL(#{paymentWay.defaultFlag}, 0)
+				)
+			</foreach>
+	</insert>
+
+	<!-- void deleteMailAddressByShipperId(@Param("shipperId") Long shipperId); -->
+	<update id="deleteMailAddressByShipperId" parameterType="long">
+		update t_shipper_mail_address set deleted_flag = 1
+		where shipper_id = #{shipperId} and deleted_flag = 0
+	</update>
+
+	<!-- void insertMailAddresses(@Param("mailAddresses") List<TShipperMailAddress> mailAddresses); -->
+	<insert id="insertMailAddresses">
+		insert into t_shipper_mail_address (
+		mail_address_id, shipper_id, receive_person, receive_person_phone,
+		receive_province_code, receive_province_name, receive_city_code, receive_city_name,
+		receive_district_code, receive_district_name, receive_address, default_flag
+		)
+		values
+			<foreach collection="mailAddresses" item="mailAddress" separator=",">
+				(
+					#{mailAddress.mailAddressId}, #{mailAddress.shipperId}, #{mailAddress.receivePerson},
+					#{mailAddress.receivePersonPhone}, #{mailAddress.receiveProvinceCode}, #{mailAddress.receiveProvinceName},
+					#{mailAddress.receiveCityCode}, #{mailAddress.receiveCityName}, #{mailAddress.receiveDistrictCode},
+					#{mailAddress.receiveDistrictName}, #{mailAddress.receiveAddress},
+					IFNULL(#{mailAddress.defaultFlag}, 0)
+				)
+			</foreach>
+	</insert>
+
+</mapper>

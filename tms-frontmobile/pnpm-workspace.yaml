@@ -1,0 +1,22 @@
+packages:
+  - docs
+  - packages/*
+  - apps/*
+
+overrides:
+  unconfig: 7.3.2
+
+# 原 .npmrc 里的设置：pnpm 11 不再读 .npmrc（只读认证/registry/TLS/proxy），
+# 必须写在这里才生效。uni-app 的 vite 插件会强制 resolve.preserveSymlinks = true，
+# 没有 public hoist 时它按「词法路径」找依赖，找不到 @vueuse/shared / jwt-decode / vue-demi。
+shamefullyHoist: true
+autoInstallPeers: true
+strictPeerDependencies: false
+ignoreWorkspaceRootCheck: true
+
+allowBuilds:
+  '@parcel/watcher': false
+  '@uni-helper/unocss-preset-uni': false
+  core-js: false
+  esbuild: false
+  vue-demi: false

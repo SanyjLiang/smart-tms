@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="bn-art" viewBox="0 0 180 150" fill="none">
+                            <circle cx="125" cy="24" r="46" fill="#fff" opacity="0.08"/>
+                            <path d="M25 118c30-14 22-46 52-56s52 12 62 34" stroke="#fff" stroke-width="3" stroke-dasharray="2 9" stroke-linecap="round" opacity="0.75"/>
+                            <circle cx="25" cy="118" r="6" fill="#fff" opacity="0.9"/>
+                            <g transform="translate(93 22)">
+                                <path d="M14 0C6.3 0 0 6.3 0 14c0 9.8 14 24 14 24s14-14.2 14-24C28 6.3 21.7 0 14 0z" fill="#fff" opacity="0.95"/>
+                                <circle cx="14" cy="13" r="5" fill="#1e6ef5"/>
+                            </g>
+                        </svg>

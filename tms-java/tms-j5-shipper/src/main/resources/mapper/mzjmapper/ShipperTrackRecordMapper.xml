@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zeroone.star.tmsShipper.mapper.mzjmapper.ShipperTrackRecordMapper">
+
+	<!-- String selectEmployeeName(@Param("employeeId") Long employeeId); -->
+	<select id="selectEmployeeName" parameterType="long" resultType="string">
+		select actual_name from t_employee where employee_id = #{employeeId}
+	</select>
+
+	<!-- String selectDepartmentName(@Param("employeeId") Long employeeId); -->
+	<select id="selectDepartmentName" parameterType="long" resultType="string">
+		select d.name
+		from t_employee e
+		left join t_department d on d.department_id = e.department_id
+		where e.employee_id = #{employeeId}
+	</select>
+
+</mapper>

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zeroone.star.j9.transport.waybill.mapper.WaybillVoucherMapper">
+
+    <resultMap id="waybillVoucherDOMap" type="com.zeroone.star.j9.transport.waybill.entity.WaybillVoucherDO">
+        <id column="waybill_voucher_id" property="waybillVoucherId"/>
+        <result column="waybill_id" property="waybillId"/>
+        <result column="type" property="type"/>
+        <result column="pound_list_attachment" property="poundListAttachment"/>
+    </resultMap>
+
+    <!-- 凭证类型 1 为装货，2 为卸货。对有磅单附件的记录返回原始路径。 -->
+    <select id="selectPoundListVouchersByWaybillId" resultMap="waybillVoucherDOMap">
+        SELECT waybill_voucher_id,
+               waybill_id,
+               type,
+               pound_list_attachment
+        FROM t_waybill_voucher
+        WHERE waybill_id = #{waybillId}
+          AND type IN (1, 2)
+          AND pound_list_attachment IS NOT NULL
+          AND pound_list_attachment &lt;&gt; ''
+        ORDER BY type
+    </select>
+</mapper>

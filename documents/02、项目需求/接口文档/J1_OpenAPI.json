@@ -1,0 +1,5291 @@
+{
+  "openapi": "3.0.1",
+  "info": {
+    "title": "J1组OpenAPI接口文档",
+    "description": "J1组登录、企业办公、系统设置和个人中心接口的统一聚合文档，统一通过 TMS 网关访问。",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:10001",
+      "description": "TMS Gateway"
+    }
+  ],
+  "paths": {
+    "/enterprise-office/organization/departments": {
+      "put": {
+        "tags": [
+          "企业办公-组织结构-部门管理"
+        ],
+        "summary": "修改部门",
+        "description": "业务校验：parentId 不能为空；部门必须存在。权限标识：system:department:update",
+        "operationId": "updateDepartment",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DepartmentUpdateForm"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonVOString"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "企业办公-组织结构-部门管理"
+        ],
+        "summary": "新增部门",
+        "description": "enterpriseId 由后端从登录凭证中获取，前端不传。权限标识：system:department:add",
+        "operationId": "addDepartment",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DepartmentAddForm"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonVOString"
+                }
+              }
+            }
+          }
+        }
+      },
+      "x-service-name": "J1-EMPLOYEE",
+      "x-original-server": "http://192.168.232.170:10202/enterprise-office/organization",
+      "x-original-path": "/departments"
+    },
+    "/enterprise-office/organization/departments/tree": {
+      "get": {
+        "tags": [
+          "企业办公-组织结构-部门管理"
+        ],
+        "summary": "获取部门名称树",
+        "description": "返回当前登录企业下的部门树。导图要求支持按部门名称筛选。权限：登录即可",
+        "operationId": "departmentTree",
+        "parameters": [
+          {
+            "name": "departmentName",
+            "in": "query",
+            "description": "部门名称",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "运输部"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonVOListDepartmentTreeVO"
+                }
+              }
+            }
+          }
+        }
+      },
+      "x-service-name": "J1-EMPLOYEE",
+      "x-original-server": "http://192.168.232.170:10202/enterprise-office/organization",
+      "x-original-path": "/departments/tree"
+    },
+    "/enterprise-office/organization/departments/{departmentId}": {
+      "get": {
+        "tags": [
+          "企业办公-组织结构-部门管理"
+        ],
+        "summary": "获取部门详情",
+        "description": "用于查看部门详情或修改表单回显。权限：登录即可",
+        "operationId": "getDepartment",
+        "parameters": [
+          {
+            "name": "departmentId",
+            "in": "path",
+            "description": "部门ID",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "example": 100
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonVODepartmentVO"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "企业办公-组织结构-部门管理"
+        ],
+        "summary": "删除部门",
+        "description": "业务校验：部门必须存在；不能存在子部门；部门下不能有未删除员工。权限标识：system:department:delete",
+        "operationId": "deleteDepartment",
+        "parameters": [
+          {
+            "name": "departmentId",
+            "in": "path",
+            "description": "部门ID",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "example": 100
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonVOString"
+                }
+              }
+            }
+          }
+        }
+      },
+      "x-service-name": "J1-EMPLOYEE",
+      "x-original-server": "http://192.168.232.170:10202/enterprise-office/organization",
+      "x-original-path": "/departments/{departmentId}"
+    },
+    "/enterprise-office/organization/employee-permissions": {
+      "put": {
+        "tags": [
+          "企业办公-组织结构-员工权限"
+        ],
+        "summary": "设置权限",
+        "description": "保存员工个人定制化菜单权限：先删除该员工原有 t_employee_menu 记录，再批量插入新的菜单ID。权限标识：system:employee:menu:update",
+        "operationId": "updateEmployeePermissions",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmployeeMenuUpdateForm"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonVOString"
+                }
+              }
+            }
+          }
+        }
+      },
+      "x-service-name": "J1-EMPLOYEE",
+      "x-original-server": "http://192.168.232.170:10202/enterprise-office/organization",
+      "x-original-path": "/employee-permissions"
+    },
+    "/enterprise-office/organization/employee-permissions/{employeeId}": {
+      "get": {
+        "tags": [
+          "企业办公-组织结构-员工权限"
+        ],
+        "summary": "获取权限",
+        "description": "返回员工有效菜单权限和完整菜单树。员工存在个人定制权限时返回个人权限，未设置时返回所属角色默认权限。权限：登录即可",
+        "operationId": "getEmployeePermissions",
+        "parameters": [
+          {
+            "name": "employeeId",
+            "in": "path",
+            "description": "员工ID",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "example": 10001
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonVOEmployeeMenuTreeVO"
+                }
+              }
+            }
+          }
+        }
+      },
+      "x-service-name": "J1-EMPLOYEE",
+      "x-original-server": "http://192.168.232.170:10202/enterprise-office/organization",
+      "x-original-path": "/employee-permissions/{employeeId}"
+    },
+    "/enterprise-office/organization/employees": {
+      "put": {
+        "tags": [
+          "企业办公-组织结构-员工管理"
+        ],
+        "summary": "修改员工",
+        "description": "传入 roleIdList 时会更新员工角色关联。权限标识：system:employee:update",
+        "operationId": "updateEmployee",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmployeeUpdateForm"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonVOString"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "企业办公-组织结构-员工管理"
+        ],
+        "summary": "新增员工",
+        "description": "成功后 data 返回初始密码。权限标识：system:employee:add",
+        "operationId": "addEmployee",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmployeeAddForm"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonVOString"
+                }
+              }
+            }
+          }
+        }
+      },
+      "x-service-name": "J1-EMPLOYEE",
+      "x-original-server": "http://192.168.232.170:10202/enterprise-office/organization",
+      "x-original-path": "/employees"
+    },
+    "/enterprise-office/organization/employees/batch": {
+      "delete": {
+        "tags": [
+          "企业办公-组织结构-员工管理"
+        ],
+        "summary": "删除员工（支持批量）",
+        "description": "逻辑删除，更新 t_employee.deleted_flag = true。请求体直接传员工ID数组，例如 [10001,10002]。权限标识：system:employee:delete",
+        "operationId": "batchUpdateDeleteFlag",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonVOString"
+                }
+              }
+            }
+          }
+        }
+      },
+      "x-service-name": "J1-EMPLOYEE",
+      "x-original-server": "http://192.168.232.170:10202/enterprise-office/organization",
+      "x-original-path": "/employees/batch"
+    },
+    "/enterprise-office/organization/employees/batch/department": {
+      "put": {
+        "tags": [
+          "企业办公-组织结构-员工管理"
+        ],
+        "summary": "调整部门（支持批量）",
+        "description": "批量把员工调整到指定部门，一次最多99个员工。权限标识：system:employee:department:update",
+        "operationId": "batchUpdateDepartment",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmployeeBatchUpdateDepartmentForm"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonVOString"
+                }
+              }
+            }
+          }
+        }
+      },
+      "x-service-name": "J1-EMPLOYEE",
+      "x-original-server": "http://192.168.232.170:10202/enterprise-office/organization",
+      "x-original-path": "/employees/batch/department"
+    },
+    "/enterprise-office/organization/employees/query": {
+      "get": {
+        "tags": [
+          "企业办公-组织结构-员工管理"
+        ],
+        "summary": "获取部门员工列表（条件+分页）",
+        "description": "组织架构右侧“部门人员”列表，支持按部门、关键字、在职/离职、禁用/启用筛选。权限标识：system:employee:query",
+        "operationId": "query",
+        "parameters": [
+          {
+            "name": "keyword",
+            "in": "query",
+            "description": "关键字，按姓名/手机号/登录账号模糊搜索",
+            "required": false,
+            "schema": {
+              "maxLength": 20,
+              "minLength": 0,
+              "type": "string",
+              "description": "关键字，按姓名/手机号/登录账号模糊搜索",
+              "example": "张"
+            },
+            "example": "张"
+          },
+          {
+            "name": "departmentId",
+            "in": "query",
+            "description": "部门ID，传入后会查询该部门及所有下级部门",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "部门ID，传入后会查询该部门及所有下级部门",
+              "example": 100
+            },
+            "example": 100
+          },
+          {
+            "name": "disabledFlag",
+            "in": "query",
+            "description": "是否禁用",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "是否禁用",
+              "example": false
+            },
+            "example": false
+          },
+          {
+            "name": "leaveFlag",
+            "in": "query",
+            "description": "是否离职",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "是否离职",
+              "example": false
+            },
+            "example": false
+          },
+          {
+            "name": "employeeIdList",
+            "in": "query",
+            "description": "员工ID集合",
+            "required": false,
+            "schema": {
+              "maxLength": 99,
+              "minLength": 0,
+              "type": "string",
+              "description": "员工ID集合"
+            }
+          },
+          {
+            "name": "roleId",
+            "in": "query",
+            "description": "角色ID",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "角色ID",
+              "example": 1
+            },
+            "example": 1
+          },
+          {
+            "name": "searchCount",
+            "in": "query",
+            "description": "是否查询总条数",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "是否查询总条数",
+              "example": true
+            },
+            "example": true
+          },
+          {
+            "name": "sortItemList",
+            "in": "query",
+            "description": "排序集合，最多10个",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "排序集合，最多10个"
+            }
+          },
+          {
+            "name": "pageIndex",
+            "in": "query",
+            "description": "查询页码",
+            "required": false,
+            "schema": {
+              "minimum": 1,
+              "type": "string",
+              "description": "查询页码",
+              "example": 1
+            },
+            "example": 1
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "description": "查询条数",
+            "required": false,
+            "schema": {
+              "minimum": 1,
+              "type": "string",
+              "description": "查询条数",
+              "example": 10
+            },
+            "example": 10
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonVOPageDTOEmployeeVO"
+                }
+              }
+            }
+          }
+        }
+      },
+      "x-service-name": "J1-EMPLOYEE",
+      "x-original-server": "http://192.168.232.170:10202/enterprise-office/organization",
+      "x-original-path": "/employees/query"
+    },
+    "/enterprise-office/organization/employees/{employeeId}": {
+      "get": {
+        "tags": [
+          "企业办公-组织结构-员工管理"
+        ],
+        "summary": "获取部门员工详情",
+        "description": "用于查看/修改员工时回显表单。权限：登录即可",
+        "operationId": "getDetail",
+        "parameters": [
+          {
+            "name": "employeeId",
+            "in": "path",
+            "description": "员工ID",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "example": 10001
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonVOEmployeeVO"
+                }
+              }
+            }
+          }
+        }
+      },
+      "x-service-name": "J1-EMPLOYEE",
+      "x-original-server": "http://192.168.232.170:10202/enterprise-office/organization",
+      "x-original-path": "/employees/{employeeId}"
+    },
+    "/enterprise-office/organization/employees/{employeeId}/password/reset": {
+      "put": {
+        "tags": [
+          "企业办公-组织结构-员工管理"
+        ],
+        "summary": "重置密码",
+        "description": "将密码重置为默认密码，并把默认密码返回给前端展示。权限标识：system:employee:password:reset",
+        "operationId": "resetPassword",
+        "parameters": [
+          {
+            "name": "employeeId",
+            "in": "path",
+            "description": "员工ID",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "example": 10001
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonVOString"
+                }
+              }
+            }
+          }
+        }
+      },
+      "x-service-name": "J1-EMPLOYEE",
+      "x-original-server": "http://192.168.232.170:10202/enterprise-office/organization",
+      "x-original-path": "/employees/{employeeId}/password/reset"
+    },
+    "/enterprise-office/organization/employees/{employeeId}/status": {
+      "put": {
+        "tags": [
+          "企业办公-组织结构-员工管理"
+        ],
+        "summary": "启/禁用员工",
+        "description": "切换员工启用/禁用状态。权限标识：system:employee:disabled",
+        "operationId": "updateDisableFlag",
+        "parameters": [
+          {
+            "name": "employeeId",
+            "in": "path",
+            "description": "员工ID",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "example": 10001
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonVOString"
+                }
+              }
+            }
+          }
+        }
+      },
+      "x-service-name": "J1-EMPLOYEE",
+      "x-original-server": "http://192.168.232.170:10202/enterprise-office/organization",
+      "x-original-path": "/employees/{employeeId}/status"
+    },
+    "/enterprise-office/role/data-scopes": {
+      "put": {
+        "tags": [
+          "企业办公-角色管理-数据范围"
+        ],
+        "summary": "保存角色数据范围设置",
+        "description": "覆盖保存指定角色的数据范围设置",
+        "operationId": "saveRoleDataScope",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveRoleDataScopeDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonVOString"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          }
+        ]
+      },
+      "x-service-name": "J1-ROLE",
+      "x-original-server": "http://192.168.232.170:10205/enterprise-office/role",
+      "x-original-path": "/data-scopes"
+    },
+    "/enterprise-office/role/data-scopes/options": {
+      "get": {
+        "tags": [
+          "企业办公-角色管理-数据范围"
+        ],
+        "summary": "获取可选数据范围",
+        "description": "获取系统支持配置数据范围的业务，以及每项业务可选的可见范围",
+        "operationId": "getDataScopeOptions",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonVOListDataScopeOptionVO"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          }
+        ]
+      },
+      "x-service-name": "J1-ROLE",
+      "x-original-server": "http://192.168.232.170:10205/enterprise-office/role",
+      "x-original-path": "/data-scopes/options"
+    },
+    "/enterprise-office/role/data-scopes/{roleId}": {
+      "get": {
+        "tags": [
+          "企业办公-角色管理-数据范围"
+        ],
+        "summary": "获取指定角色数据范围",
+        "description": "获取指定角色已保存的数据范围设置，用于设置页面回显",
+        "operationId": "getRoleDataScope",
+        "parameters": [
+          {
+            "name": "roleId",
+            "in": "path",
+            "description": "角色主键ID",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "example": 1001
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonVOListRoleDataScopeVO"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          }
+        ]
+      },
+      "x-service-name": "J1-ROLE",
+      "x-original-server": "http://192.168.232.170:10205/enterprise-office/role",
+      "x-original-path": "/data-scopes/{roleId}"
+    },
+    "/enterprise-office/role/employees": {
+      "get": {
+        "tags": [
+          "企业办公-角色管理-员工"
+        ],
+        "summary": "获取角色员工列表（条件+分页）",
+        "description": "按角色、员工姓名、登录帐号和手机号筛选并分页返回角色员工数据",
+        "operationId": "queryRoleEmployees",
+        "parameters": [
+          {
+            "name": "roleId",
+            "in": "query",
+            "description": "角色编号",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "角色编号",
+              "example": 1
+            },
+            "example": 1
+          },
+          {
+            "name": "actualName",
+            "in": "query",
+            "description": "员工姓名，模糊匹配",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "员工姓名，模糊匹配",
+              "example": "张"
+            },
+            "example": "张"
+          },
+          {
+            "name": "loginName",
+            "in": "query",
+            "description": "登录帐号，模糊匹配",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "登录帐号，模糊匹配",
+              "example": "zhangsan"
+            },
+            "example": "zhangsan"
+          },
+          {
+            "name": "phone",
+            "in": "query",
+            "description": "手机号码，模糊匹配",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "手机号码，模糊匹配",
+              "example": 138
+            },
+            "example": 138
+          },
+          {
+            "name": "pageIndex",
+            "in": "query",
+            "description": "查询页码",
+            "required": false,
+            "schema": {
+              "minimum": 1,
+              "type": "string",
+              "description": "查询页码",
+              "example": 1
+            },
+            "example": 1
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "description": "查询条数",
+            "required": false,
+            "schema": {
+              "minimum": 1,
+              "type": "string",
+              "description": "查询条数",
+              "example": 10
+            },
+            "example": 10
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonVOPageDTORoleEmployeeVO"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "企业办公-角色管理-员工"
+        ],
+        "summary": "添加员工到角色（支持批量）",
+        "description": "批量写入 t_role_employee，已存在的关联关系会被过滤，保证重复提交不报错",
+        "operationId": "addRoleEmployees",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoleEmployeeBatchDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonVOString"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "企业办公-角色管理-员工"
+        ],
+        "summary": "移除员工的角色（支持批量）",
+        "description": "按角色编号和员工编号集合批量删除 t_role_employee 中的关联关系，仅解除角色，不影响员工数据",
+        "operationId": "removeRoleEmployees",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoleEmployeeBatchDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonVOString"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          }
+        ]
+      },
+      "x-service-name": "J1-ROLE",
+      "x-original-server": "http://192.168.232.170:10205/enterprise-office/role",
+      "x-original-path": "/employees"
+    },
+    "/enterprise-office/role/management": {
+      "get": {
+        "tags": [
+          "企业办公-角色管理"
+        ],
+        "summary": "获取角色列表",
+        "description": "获取当前企业下的角色列表",
+        "operationId": "listRoles",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonVOListRoleVO"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "企业办公-角色管理"
+        ],
+        "summary": "修改角色",
+        "description": "修改当前企业下指定角色的信息",
+        "operationId": "updateRole",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoleUpdateDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonVOVoid"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "企业办公-角色管理"
+        ],
+        "summary": "新增角色",
+        "description": "新增当前企业下的角色",
+        "operationId": "addRole",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoleAddDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonVOVoid"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          }
+        ]
+      },
+      "x-service-name": "J1-ROLE",
+      "x-original-server": "http://192.168.232.170:10205/enterprise-office/role",
+      "x-original-path": "/management"
+    },
+    "/enterprise-office/role/management/names": {
+      "get": {
+        "tags": [
+          "企业办公-角色管理"
+        ],
+        "summary": "获取角色名称列表",
+        "description": "获取未删除角色的编号和显示名称，用于角色选择组件",
+        "operationId": "listRoleNames",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonVOListRoleNameVO"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          }
+        ]
+      },
+      "x-service-name": "J1-ROLE",
+      "x-original-server": "http://192.168.232.170:10205/enterprise-office/role",
+      "x-original-path": "/management/names"
+    },
+    "/enterprise-office/role/management/{roleId}": {
+      "delete": {
+        "tags": [
+          "企业办公-角色管理"
+        ],
+        "summary": "删除角色",
+        "description": "按角色编号删除角色，系统内置角色不可删除",
+        "operationId": "deleteRole",
+        "parameters": [
+          {
+            "name": "roleId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonVOVoid"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          }
+        ]
+      },
+      "x-service-name": "J1-ROLE",
+      "x-original-server": "http://192.168.232.170:10205/enterprise-office/role",
+      "x-original-path": "/management/{roleId}"
+    },
+    "/enterprise-office/role/menu-permissions": {
+      "put": {
+        "tags": [
+          "企业办公-角色管理-菜单权限"
+        ],
+        "summary": "保存角色功能权限设置",
+        "description": "覆盖保存指定角色的菜单权限，空集合表示清空权限",
+        "operationId": "saveRoleMenu",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoleMenuAssignDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonVOVoid"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          }
+        ]
+      },
+      "x-service-name": "J1-ROLE",
+      "x-original-server": "http://192.168.232.170:10205/enterprise-office/role",
+      "x-original-path": "/menu-permissions"
+    },
+    "/enterprise-office/role/menu-permissions/{roleId}": {
+      "get": {
+        "tags": [
+          "企业办公-角色管理-菜单权限"
+        ],
+        "summary": "获取指定角色功能权限",
+        "description": "获取指定角色已分配的菜单权限树，用于设置页面回显",
+        "operationId": "getMenuTree",
+        "parameters": [
+          {
+            "name": "roleId",
+            "in": "path",
+            "description": "角色主键ID",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "example": 5
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonVORoleMenuTreeVO"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          }
+        ]
+      },
+      "x-service-name": "J1-ROLE",
+      "x-original-server": "http://192.168.232.170:10205/enterprise-office/role",
+      "x-original-path": "/menu-permissions/{roleId}"
+    },
+    "/login/auth-login": {
+      "post": {
+        "tags": [
+          "登录-管理端"
+        ],
+        "summary": "账号登录",
+        "description": "使用企业ID、登录账号、密码和图形验证码完成员工身份认证并返回访问令牌",
+        "operationId": "authLogin",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "账号、密码或验证码错误",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonVOOauth2TokenDTO"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "登录请求处理完成",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonVOOauth2TokenDTO"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          }
+        ]
+      },
+      "x-service-name": "LOGIN",
+      "x-original-server": "http://192.168.232.170:10201/login",
+      "x-original-path": "/auth-login"
+    },
+    "/login/captcha": {
+      "get": {
+        "tags": [
+          "登录-图形验证码"
+        ],
+        "summary": "获取验证码",
+        "description": "生成登录页图形验证码，返回UUID、图片Base64和有效期",
+        "operationId": "generateCaptcha",
+        "responses": {
+          "200": {
+            "description": "验证码生成成功",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonVOCaptchaVO"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          }
+        ]
+      },
+      "x-service-name": "LOGIN",
+      "x-original-server": "http://192.168.232.170:10201/login",
+      "x-original-path": "/captcha"
+    },
+    "/login/captcha/verify": {
+      "post": {
+        "tags": [
+          "登录-图形验证码"
+        ],
+        "summary": "验证验证码",
+        "description": "根据UUID校验用户填写的图形验证码是否正确",
+        "operationId": "verifyCaptcha",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CaptchaVerifyDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "验证码校验完成",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonVOBoolean"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          }
+        ]
+      },
+      "x-service-name": "LOGIN",
+      "x-original-server": "http://192.168.232.170:10201/login",
+      "x-original-path": "/captcha/verify"
+    },
+    "/login/current-user": {
+      "get": {
+        "tags": [
+          "登录-管理端"
+        ],
+        "summary": "获取当前用户信息",
+        "description": "根据访问令牌返回当前登录员工的基础信息、角色和权限",
+        "operationId": "getCurrUser",
+        "responses": {
+          "200": {
+            "description": "当前用户信息查询完成",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonVOLoginVO"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录或访问令牌已过期",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonVOLoginVO"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          }
+        ]
+      },
+      "x-service-name": "LOGIN",
+      "x-original-server": "http://192.168.232.170:10201/login",
+      "x-original-path": "/current-user"
+    },
+    "/login/driver-login": {
+      "post": {
+        "tags": [
+          "登录-司机端"
+        ],
+        "summary": "司机登录",
+        "description": "使用企业ID、手机号和短信验证码完成司机身份认证并返回访问令牌",
+        "operationId": "driverLogin",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DriverLoginDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "手机号或短信验证码错误",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonVOOauth2TokenDTO"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "登录请求处理完成",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonVOOauth2TokenDTO"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          }
+        ]
+      },
+      "x-service-name": "LOGIN",
+      "x-original-server": "http://192.168.232.170:10201/login",
+      "x-original-path": "/driver-login"
+    },
+    "/login/driver-login-code": {
+      "post": {
+        "tags": [
+          "登录-司机端"
+        ],
+        "summary": "获取登录验证码",
+        "description": "向指定企业下已启用且审核通过的司机手机号发送登录短信验证码",
+        "operationId": "sendLoginCode",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DriverLoginCodeDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "手机号或企业信息不合法",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonVOSmsCodeVO"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "短信验证码发送完成",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonVOSmsCodeVO"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          }
+        ]
+      },
+      "x-service-name": "LOGIN",
+      "x-original-server": "http://192.168.232.170:10201/login",
+      "x-original-path": "/driver-login-code"
+    },
+    "/login/driver-logout": {
+      "post": {
+        "tags": [
+          "登录-司机端"
+        ],
+        "summary": "退出登录",
+        "description": "司机端注销当前访问令牌",
+        "operationId": "driverLogout",
+        "responses": {
+          "200": {
+            "description": "退出请求处理完成",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonVOString"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          }
+        ]
+      },
+      "x-service-name": "LOGIN",
+      "x-original-server": "http://192.168.232.170:10201/login",
+      "x-original-path": "/driver-logout"
+    },
+    "/login/enterprise": {
+      "get": {
+        "tags": [
+          "登录-管理端"
+        ],
+        "summary": "获取企业信息",
+        "description": "根据企业名称查询企业ID及登录页展示信息",
+        "operationId": "getLoginEnterprise",
+        "parameters": [
+          {
+            "name": "enterpriseName",
+            "in": "query",
+            "description": "企业名称",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "零壹物流"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "企业信息查询完成",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonVOLoginEnterpriseVO"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          }
+        ]
+      },
+      "x-service-name": "LOGIN",
+      "x-original-server": "http://192.168.232.170:10201/login",
+      "x-original-path": "/enterprise"
+    },
+    "/login/get-menus": {
+      "get": {
+        "tags": [
+          "登录-管理端"
+        ],
+        "summary": "获取当前用户菜单",
+        "description": "根据当前员工角色和菜单授权返回前端导航菜单树",
+        "operationId": "getMenus",
+        "responses": {
+          "200": {
+            "description": "菜单查询完成",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonVOListMenuTreeVO"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录或访问令牌已过期",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonVOListMenuTreeVO"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          }
+        ]
+      },
+      "x-service-name": "LOGIN",
+      "x-original-server": "http://192.168.232.170:10201/login",
+      "x-original-path": "/get-menus"
+    },
+    "/login/logout": {
+      "post": {
+        "tags": [
+          "登录-管理端"
+        ],
+        "summary": "退出登录",
+        "description": "管理端注销当前访问令牌",
+        "operationId": "logout",
+        "responses": {
+          "200": {
+            "description": "退出请求处理完成",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonVOString"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          }
+        ]
+      },
+      "x-service-name": "LOGIN",
+      "x-original-server": "http://192.168.232.170:10201/login",
+      "x-original-path": "/logout"
+    },
+    "/profile/mine": {
+      "get": {
+        "tags": [
+          "个人中心"
+        ],
+        "summary": "获取个人信息",
+        "operationId": "getProfile",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonVOProfileVO"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "个人中心"
+        ],
+        "summary": "修改个人信息",
+        "operationId": "updateProfile",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfileUpdateDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonVOString"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          }
+        ]
+      },
+      "x-service-name": "J1-PROFILE",
+      "x-original-server": "http://192.168.232.170:10204/profile",
+      "x-original-path": "/mine"
+    },
+    "/profile/mine/password": {
+      "put": {
+        "tags": [
+          "个人中心"
+        ],
+        "summary": "修改密码",
+        "operationId": "updatePassword",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordUpdateDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonVOString"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          }
+        ]
+      },
+      "x-service-name": "J1-PROFILE",
+      "x-original-server": "http://192.168.232.170:10204/profile",
+      "x-original-path": "/mine/password"
+    },
+    "/profile/mine/phone/code": {
+      "post": {
+        "tags": [
+          "个人中心"
+        ],
+        "summary": "获取更换手机号验证码",
+        "operationId": "getPhoneCode",
+        "parameters": [
+          {
+            "name": "phone",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonVOString"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          }
+        ]
+      },
+      "x-service-name": "J1-PROFILE",
+      "x-original-server": "http://192.168.232.170:10204/profile",
+      "x-original-path": "/mine/phone/code"
+    },
+    "/profile/refresh-perms": {
+      "put": {
+        "tags": [
+          "个人中心"
+        ],
+        "summary": "刷新权限",
+        "operationId": "refreshPermissions",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonVOListPermissionVO"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          }
+        ]
+      },
+      "x-service-name": "J1-PROFILE",
+      "x-original-server": "http://192.168.232.170:10204/profile",
+      "x-original-path": "/refresh-perms"
+    },
+    "/system-settings/menus": {
+      "put": {
+        "tags": [
+          "系统设置-菜单管理"
+        ],
+        "summary": "修改菜单",
+        "operationId": "modifyMenu",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MenuModifyDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonVOLong"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "系统设置-菜单管理"
+        ],
+        "summary": "新增菜单",
+        "operationId": "addMenu",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MenuAddDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonVOLong"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          }
+        ]
+      },
+      "x-service-name": "J1-MENU",
+      "x-original-server": "http://192.168.232.170:10203/system-settings",
+      "x-original-path": "/menus"
+    },
+    "/system-settings/menus/list": {
+      "get": {
+        "tags": [
+          "系统设置-菜单管理"
+        ],
+        "summary": "获取菜单列表(条件+分页)",
+        "operationId": "queryMenuList",
+        "parameters": [
+          {
+            "name": "menuName",
+            "in": "query",
+            "description": "菜单名称",
+            "required": false,
+            "schema": {
+              "maxLength": 200,
+              "type": "string",
+              "description": "菜单名称",
+              "example": "菜单管理"
+            },
+            "example": "菜单管理"
+          },
+          {
+            "name": "menuType",
+            "in": "query",
+            "description": "菜单类型（1 目录，2 菜单，3 功能点），省略时不限类型",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "菜单类型（1 目录，2 菜单，3 功能点），省略时不限类型",
+              "example": 2,
+              "enum": [
+                "1",
+                "2",
+                "3"
+              ]
+            },
+            "example": 2
+          },
+          {
+            "name": "platformFlag",
+            "in": "query",
+            "description": "是否为平台端菜单（0 否，1 是），省略时不限平台端",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "是否为平台端菜单（0 否，1 是），省略时不限平台端",
+              "example": 0,
+              "enum": [
+                "0",
+                "1"
+              ]
+            },
+            "example": 0
+          },
+          {
+            "name": "visibleFlag",
+            "in": "query",
+            "description": "显示状态（0 隐藏，1 显示），省略时不限显示状态",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "显示状态（0 隐藏，1 显示），省略时不限显示状态",
+              "example": 0,
+              "enum": [
+                "0",
+                "1"
+              ]
+            },
+            "example": 0
+          },
+          {
+            "name": "pageIndex",
+            "in": "query",
+            "description": "查询页码",
+            "required": false,
+            "schema": {
+              "minimum": 1,
+              "type": "string",
+              "description": "查询页码",
+              "example": 1
+            },
+            "example": 1
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "description": "查询条数",
+            "required": false,
+            "schema": {
+              "minimum": 1,
+              "type": "string",
+              "description": "查询条数",
+              "example": 10
+            },
+            "example": 10
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonVOPageDTOMenuListVO"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          }
+        ]
+      },
+      "x-service-name": "J1-MENU",
+      "x-original-server": "http://192.168.232.170:10203/system-settings",
+      "x-original-path": "/menus/list"
+    },
+    "/system-settings/menus/tree": {
+      "get": {
+        "tags": [
+          "系统设置-菜单管理"
+        ],
+        "summary": "获取菜单名称树",
+        "operationId": "queryMenuNameTree",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonVOListMenuNameTreeVO"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          }
+        ]
+      },
+      "x-service-name": "J1-MENU",
+      "x-original-server": "http://192.168.232.170:10203/system-settings",
+      "x-original-path": "/menus/tree"
+    },
+    "/system-settings/menus/{menuId}": {
+      "get": {
+        "tags": [
+          "系统设置-菜单管理"
+        ],
+        "summary": "获取指定菜单详情",
+        "operationId": "queryMenuDetail",
+        "parameters": [
+          {
+            "name": "menuId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonVOMenuDetailVO"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "系统设置-菜单管理"
+        ],
+        "summary": "删除菜单",
+        "operationId": "removeMenu",
+        "parameters": [
+          {
+            "name": "menuId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonVOLong"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          }
+        ]
+      },
+      "x-service-name": "J1-MENU",
+      "x-original-server": "http://192.168.232.170:10203/system-settings",
+      "x-original-path": "/menus/{menuId}"
+    }
+  },
+  "components": {
+    "schemas": {
+      "CaptchaVO": {
+        "required": [
+          "imageBase64",
+          "uuid"
+        ],
+        "type": "object",
+        "properties": {
+          "uuid": {
+            "type": "string",
+            "description": "验证码唯一标识，校验时需要回传",
+            "example": "a1b2c3d4e5f6"
+          },
+          "imageBase64": {
+            "type": "string",
+            "description": "验证码图片Base64内容",
+            "example": "data:image/png;base64,iVBORw0KGgo..."
+          },
+          "expireSeconds": {
+            "type": "integer",
+            "description": "验证码有效期，单位秒",
+            "format": "int32",
+            "example": 120
+          }
+        },
+        "description": "图形验证码生成结果"
+      },
+      "CaptchaVerifyDTO": {
+        "required": [
+          "code",
+          "uuid"
+        ],
+        "type": "object",
+        "properties": {
+          "uuid": {
+            "type": "string",
+            "description": "验证码唯一标识",
+            "example": "a1b2c3d4e5f6"
+          },
+          "code": {
+            "type": "string",
+            "description": "用户输入的四位数字验证码",
+            "example": "5827"
+          }
+        },
+        "description": "验证码校验请求"
+      },
+      "DataScopeOptionVO": {
+        "type": "object",
+        "properties": {
+          "dataScopeType": {
+            "type": "integer",
+            "description": "业务项编号",
+            "format": "int32"
+          },
+          "dataScopeTypeName": {
+            "type": "string",
+            "description": "业务项名称",
+            "example": "运单"
+          },
+          "viewTypeList": {
+            "type": "array",
+            "description": "该业务的可见范围选项",
+            "items": {
+              "$ref": "#/components/schemas/DataScopeViewOptionVO"
+            }
+          }
+        },
+        "description": "业务及其可选数据范围"
+      },
+      "DataScopeViewOptionVO": {
+        "type": "object",
+        "properties": {
+          "viewType": {
+            "type": "integer",
+            "description": "可见范围编码",
+            "format": "int32",
+            "example": 1
+          },
+          "viewTypeName": {
+            "type": "string",
+            "description": "可见范围名称",
+            "example": "本部门"
+          }
+        },
+        "description": "数据可见范围选项"
+      },
+      "DepartmentAddForm": {
+        "required": [
+          "name",
+          "sort"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "maxLength": 50,
+            "minLength": 0,
+            "type": "string",
+            "description": "部门名称",
+            "example": "调度部"
+          },
+          "sort": {
+            "type": "integer",
+            "description": "排序",
+            "format": "int32",
+            "example": 1
+          },
+          "managerId": {
+            "type": "integer",
+            "description": "部门负责人ID",
+            "format": "int64",
+            "example": 10001
+          },
+          "parentId": {
+            "type": "integer",
+            "description": "上级部门ID，顶级部门可不传",
+            "format": "int64",
+            "example": 0
+          }
+        },
+        "description": "新增部门表单"
+      },
+      "DepartmentTreeVO": {
+        "type": "object",
+        "properties": {
+          "departmentId": {
+            "type": "integer",
+            "description": "部门ID",
+            "format": "int64",
+            "example": 100
+          },
+          "name": {
+            "type": "string",
+            "description": "部门名称",
+            "example": "调度部"
+          },
+          "managerName": {
+            "type": "string",
+            "description": "部门负责人姓名",
+            "example": "张三"
+          },
+          "managerId": {
+            "type": "integer",
+            "description": "部门负责人ID",
+            "format": "int64",
+            "example": 10001
+          },
+          "parentId": {
+            "type": "integer",
+            "description": "父级部门ID，顶级部门为0或空",
+            "format": "int64",
+            "example": 0
+          },
+          "enterpriseId": {
+            "type": "integer",
+            "description": "企业ID",
+            "format": "int64",
+            "example": 1
+          },
+          "sort": {
+            "type": "integer",
+            "description": "排序",
+            "format": "int32",
+            "example": 1
+          },
+          "preId": {
+            "type": "integer",
+            "description": "同级上一个元素ID",
+            "format": "int64",
+            "example": 99
+          },
+          "nextId": {
+            "type": "integer",
+            "description": "同级下一个元素ID",
+            "format": "int64",
+            "example": 101
+          },
+          "children": {
+            "type": "array",
+            "description": "子部门列表",
+            "items": {
+              "$ref": "#/components/schemas/DepartmentTreeVO"
+            }
+          },
+          "selfAndAllChildrenIdList": {
+            "type": "array",
+            "description": "自己和所有递归子部门ID集合",
+            "items": {
+              "type": "integer",
+              "description": "自己和所有递归子部门ID集合",
+              "format": "int64"
+            }
+          }
+        },
+        "description": "部门树节点"
+      },
+      "DepartmentUpdateForm": {
+        "required": [
+          "departmentId",
+          "name",
+          "sort"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "maxLength": 50,
+            "minLength": 0,
+            "type": "string",
+            "description": "部门名称",
+            "example": "调度部"
+          },
+          "sort": {
+            "type": "integer",
+            "description": "排序",
+            "format": "int32",
+            "example": 1
+          },
+          "managerId": {
+            "type": "integer",
+            "description": "部门负责人ID",
+            "format": "int64",
+            "example": 10001
+          },
+          "parentId": {
+            "type": "integer",
+            "description": "上级部门ID，顶级部门可不传",
+            "format": "int64",
+            "example": 0
+          },
+          "departmentId": {
+            "type": "integer",
+            "description": "部门ID",
+            "format": "int64",
+            "example": 100
+          }
+        },
+        "description": "修改部门表单"
+      },
+      "DepartmentVO": {
+        "type": "object",
+        "properties": {
+          "departmentId": {
+            "type": "integer",
+            "description": "部门ID",
+            "format": "int64",
+            "example": 100
+          },
+          "name": {
+            "type": "string",
+            "description": "部门名称",
+            "example": "调度部"
+          },
+          "managerName": {
+            "type": "string",
+            "description": "部门负责人姓名",
+            "example": "张三"
+          },
+          "managerId": {
+            "type": "integer",
+            "description": "部门负责人ID",
+            "format": "int64",
+            "example": 10001
+          },
+          "parentId": {
+            "type": "integer",
+            "description": "父级部门ID，顶级部门为0或空",
+            "format": "int64",
+            "example": 0
+          },
+          "enterpriseId": {
+            "type": "integer",
+            "description": "企业ID",
+            "format": "int64",
+            "example": 1
+          },
+          "sort": {
+            "type": "integer",
+            "description": "排序",
+            "format": "int32",
+            "example": 1
+          }
+        },
+        "description": "部门信息"
+      },
+      "DriverLoginCodeDTO": {
+        "required": [
+          "enterpriseId",
+          "telephone"
+        ],
+        "type": "object",
+        "properties": {
+          "enterpriseId": {
+            "type": "integer",
+            "description": "企业ID",
+            "format": "int64",
+            "example": 1
+          },
+          "telephone": {
+            "type": "string",
+            "description": "司机手机号",
+            "example": "13800138000"
+          }
+        },
+        "description": "司机登录验证码获取请求"
+      },
+      "DriverLoginDTO": {
+        "required": [
+          "enterpriseId",
+          "smsCode",
+          "telephone"
+        ],
+        "type": "object",
+        "properties": {
+          "enterpriseId": {
+            "type": "integer",
+            "description": "企业ID",
+            "format": "int64",
+            "example": 1
+          },
+          "telephone": {
+            "type": "string",
+            "description": "司机手机号",
+            "example": "13800138000"
+          },
+          "smsCode": {
+            "type": "string",
+            "description": "短信验证码",
+            "example": "123456"
+          }
+        },
+        "description": "司机登录请求"
+      },
+      "EmployeeAddForm": {
+        "required": [
+          "actualName",
+          "departmentId",
+          "disabledFlag",
+          "leaveFlag",
+          "loginName",
+          "phone",
+          "roleIdList"
+        ],
+        "type": "object",
+        "properties": {
+          "actualName": {
+            "maxLength": 30,
+            "minLength": 0,
+            "type": "string",
+            "description": "员工姓名",
+            "example": "张三"
+          },
+          "loginName": {
+            "maxLength": 30,
+            "minLength": 0,
+            "type": "string",
+            "description": "登录账号",
+            "example": "zhangsan"
+          },
+          "gender": {
+            "type": "integer",
+            "description": "性别：0男、1女、2其它",
+            "format": "int32",
+            "example": 1
+          },
+          "departmentId": {
+            "type": "integer",
+            "description": "部门ID",
+            "format": "int64",
+            "example": 100
+          },
+          "leaveFlag": {
+            "type": "boolean",
+            "description": "是否离职",
+            "example": false
+          },
+          "disabledFlag": {
+            "type": "boolean",
+            "description": "是否禁用",
+            "example": false
+          },
+          "phone": {
+            "pattern": "^1[3-9]\\d{9}$",
+            "type": "string",
+            "description": "手机号",
+            "example": "13800000000"
+          },
+          "roleIdList": {
+            "type": "array",
+            "description": "角色ID列表",
+            "items": {
+              "type": "integer",
+              "description": "角色ID列表",
+              "format": "int64"
+            }
+          }
+        },
+        "description": "新增员工表单"
+      },
+      "EmployeeBatchUpdateDepartmentForm": {
+        "required": [
+          "departmentId",
+          "employeeIdList"
+        ],
+        "type": "object",
+        "properties": {
+          "employeeIdList": {
+            "maxItems": 99,
+            "minItems": 0,
+            "type": "array",
+            "description": "员工ID集合",
+            "items": {
+              "type": "integer",
+              "description": "员工ID集合",
+              "format": "int64"
+            }
+          },
+          "departmentId": {
+            "type": "integer",
+            "description": "目标部门ID",
+            "format": "int64",
+            "example": 200
+          }
+        },
+        "description": "批量调整部门表单"
+      },
+      "EmployeeMenuTreeVO": {
+        "type": "object",
+        "properties": {
+          "employeeId": {
+            "type": "integer",
+            "description": "员工ID",
+            "format": "int64",
+            "example": 10001
+          },
+          "menuTreeList": {
+            "type": "array",
+            "description": "菜单树",
+            "items": {
+              "$ref": "#/components/schemas/MenuSimpleTreeVO"
+            }
+          },
+          "selectedMenuId": {
+            "type": "array",
+            "description": "已选中的菜单ID",
+            "items": {
+              "type": "integer",
+              "description": "已选中的菜单ID",
+              "format": "int64"
+            }
+          }
+        },
+        "description": "员工权限树"
+      },
+      "EmployeeMenuUpdateForm": {
+        "required": [
+          "employeeId",
+          "menuIdList"
+        ],
+        "type": "object",
+        "properties": {
+          "employeeId": {
+            "type": "integer",
+            "description": "员工ID",
+            "format": "int64",
+            "example": 10001
+          },
+          "menuIdList": {
+            "type": "array",
+            "description": "选中的菜单ID集合；为空表示清空该员工的定制权限",
+            "items": {
+              "type": "integer",
+              "description": "选中的菜单ID集合；为空表示清空该员工的定制权限",
+              "format": "int64"
+            }
+          }
+        },
+        "description": "员工权限更新表单"
+      },
+      "EmployeeUpdateForm": {
+        "required": [
+          "actualName",
+          "departmentId",
+          "disabledFlag",
+          "employeeId",
+          "leaveFlag",
+          "loginName",
+          "phone",
+          "roleIdList"
+        ],
+        "type": "object",
+        "properties": {
+          "actualName": {
+            "maxLength": 30,
+            "minLength": 0,
+            "type": "string",
+            "description": "员工姓名",
+            "example": "张三"
+          },
+          "loginName": {
+            "maxLength": 30,
+            "minLength": 0,
+            "type": "string",
+            "description": "登录账号",
+            "example": "zhangsan"
+          },
+          "gender": {
+            "type": "integer",
+            "description": "性别：0男、1女、2其它",
+            "format": "int32",
+            "example": 1
+          },
+          "departmentId": {
+            "type": "integer",
+            "description": "部门ID",
+            "format": "int64",
+            "example": 100
+          },
+          "leaveFlag": {
+            "type": "boolean",
+            "description": "是否离职",
+            "example": false
+          },
+          "disabledFlag": {
+            "type": "boolean",
+            "description": "是否禁用",
+            "example": false
+          },
+          "phone": {
+            "pattern": "^1[3-9]\\d{9}$",
+            "type": "string",
+            "description": "手机号",
+            "example": "13800000000"
+          },
+          "roleIdList": {
+            "type": "array",
+            "description": "角色ID列表",
+            "items": {
+              "type": "integer",
+              "description": "角色ID列表",
+              "format": "int64"
+            }
+          },
+          "employeeId": {
+            "type": "integer",
+            "description": "员工ID",
+            "format": "int64",
+            "example": 10001
+          }
+        },
+        "description": "修改员工表单"
+      },
+      "EmployeeVO": {
+        "type": "object",
+        "properties": {
+          "employeeId": {
+            "type": "integer",
+            "description": "员工ID",
+            "format": "int64",
+            "example": 10001
+          },
+          "loginName": {
+            "type": "string",
+            "description": "登录账号",
+            "example": "zhangsan"
+          },
+          "gender": {
+            "type": "integer",
+            "description": "性别：0未知、1男、2女",
+            "format": "int32",
+            "example": 1
+          },
+          "actualName": {
+            "type": "string",
+            "description": "员工姓名",
+            "example": "张三"
+          },
+          "phone": {
+            "type": "string",
+            "description": "手机号",
+            "example": "13800000000"
+          },
+          "departmentId": {
+            "type": "integer",
+            "description": "部门ID",
+            "format": "int64",
+            "example": 100
+          },
+          "leaveFlag": {
+            "type": "boolean",
+            "description": "是否离职",
+            "example": false
+          },
+          "disabledFlag": {
+            "type": "boolean",
+            "description": "是否禁用",
+            "example": false
+          },
+          "administratorFlag": {
+            "type": "boolean",
+            "description": "是否超级管理员",
+            "example": false
+          },
+          "departmentName": {
+            "type": "string",
+            "description": "部门名称",
+            "example": "调度部"
+          },
+          "enterpriseId": {
+            "type": "integer",
+            "description": "企业ID",
+            "format": "int64",
+            "example": 1
+          },
+          "createTime": {
+            "type": "string",
+            "description": "创建时间",
+            "format": "date-time"
+          },
+          "roleIdList": {
+            "type": "array",
+            "description": "角色ID列表",
+            "items": {
+              "type": "integer",
+              "description": "角色ID列表",
+              "format": "int64"
+            }
+          },
+          "roleNameList": {
+            "type": "array",
+            "description": "角色名称列表",
+            "items": {
+              "type": "string",
+              "description": "角色名称列表"
+            }
+          }
+        },
+        "description": "员工信息"
+      },
+      "JsonVOBoolean": {
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "状态码",
+            "format": "int32",
+            "example": 10000
+          },
+          "message": {
+            "type": "string",
+            "description": "提示消息",
+            "example": "提示消息内容"
+          },
+          "data": {
+            "type": "boolean",
+            "description": "数据对象"
+          },
+          "status": {
+            "type": "string",
+            "writeOnly": true,
+            "enum": [
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "SERVER_ERROR",
+              "PARAMS_INVALID",
+              "CONTENT_TYPE_ERR",
+              "API_UN_IMPL",
+              "SERVER_BUSY",
+              "FAIL",
+              "SUCCESS"
+            ]
+          }
+        }
+      },
+      "JsonVOCaptchaVO": {
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "状态码",
+            "format": "int32",
+            "example": 10000
+          },
+          "message": {
+            "type": "string",
+            "description": "提示消息",
+            "example": "提示消息内容"
+          },
+          "data": {
+            "$ref": "#/components/schemas/CaptchaVO"
+          },
+          "status": {
+            "type": "string",
+            "writeOnly": true,
+            "enum": [
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "SERVER_ERROR",
+              "PARAMS_INVALID",
+              "CONTENT_TYPE_ERR",
+              "API_UN_IMPL",
+              "SERVER_BUSY",
+              "FAIL",
+              "SUCCESS"
+            ]
+          }
+        }
+      },
+      "JsonVODepartmentVO": {
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "状态码",
+            "format": "int32",
+            "example": 10000
+          },
+          "message": {
+            "type": "string",
+            "description": "提示消息",
+            "example": "提示消息内容"
+          },
+          "data": {
+            "$ref": "#/components/schemas/DepartmentVO"
+          },
+          "status": {
+            "type": "string",
+            "writeOnly": true,
+            "enum": [
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "SERVER_ERROR",
+              "PARAMS_INVALID",
+              "CONTENT_TYPE_ERR",
+              "API_UN_IMPL",
+              "SERVER_BUSY",
+              "FAIL",
+              "SUCCESS"
+            ]
+          }
+        }
+      },
+      "JsonVOEmployeeMenuTreeVO": {
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "状态码",
+            "format": "int32",
+            "example": 10000
+          },
+          "message": {
+            "type": "string",
+            "description": "提示消息",
+            "example": "提示消息内容"
+          },
+          "data": {
+            "$ref": "#/components/schemas/EmployeeMenuTreeVO"
+          },
+          "status": {
+            "type": "string",
+            "writeOnly": true,
+            "enum": [
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "SERVER_ERROR",
+              "PARAMS_INVALID",
+              "CONTENT_TYPE_ERR",
+              "API_UN_IMPL",
+              "SERVER_BUSY",
+              "FAIL",
+              "SUCCESS"
+            ]
+          }
+        }
+      },
+      "JsonVOEmployeeVO": {
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "状态码",
+            "format": "int32",
+            "example": 10000
+          },
+          "message": {
+            "type": "string",
+            "description": "提示消息",
+            "example": "提示消息内容"
+          },
+          "data": {
+            "$ref": "#/components/schemas/EmployeeVO"
+          },
+          "status": {
+            "type": "string",
+            "writeOnly": true,
+            "enum": [
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "SERVER_ERROR",
+              "PARAMS_INVALID",
+              "CONTENT_TYPE_ERR",
+              "API_UN_IMPL",
+              "SERVER_BUSY",
+              "FAIL",
+              "SUCCESS"
+            ]
+          }
+        }
+      },
+      "JsonVOListDataScopeOptionVO": {
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "状态码",
+            "format": "int32",
+            "example": 10000
+          },
+          "message": {
+            "type": "string",
+            "description": "提示消息",
+            "example": "提示消息内容"
+          },
+          "data": {
+            "type": "array",
+            "description": "数据对象",
+            "items": {
+              "$ref": "#/components/schemas/DataScopeOptionVO"
+            }
+          },
+          "status": {
+            "type": "string",
+            "writeOnly": true,
+            "enum": [
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "SERVER_ERROR",
+              "PARAMS_INVALID",
+              "CONTENT_TYPE_ERR",
+              "API_UN_IMPL",
+              "SERVER_BUSY",
+              "FAIL",
+              "SUCCESS"
+            ]
+          }
+        }
+      },
+      "JsonVOListDepartmentTreeVO": {
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "状态码",
+            "format": "int32",
+            "example": 10000
+          },
+          "message": {
+            "type": "string",
+            "description": "提示消息",
+            "example": "提示消息内容"
+          },
+          "data": {
+            "type": "array",
+            "description": "数据对象",
+            "items": {
+              "$ref": "#/components/schemas/DepartmentTreeVO"
+            }
+          },
+          "status": {
+            "type": "string",
+            "writeOnly": true,
+            "enum": [
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "SERVER_ERROR",
+              "PARAMS_INVALID",
+              "CONTENT_TYPE_ERR",
+              "API_UN_IMPL",
+              "SERVER_BUSY",
+              "FAIL",
+              "SUCCESS"
+            ]
+          }
+        }
+      },
+      "JsonVOListMenuNameTreeVO": {
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "状态码",
+            "format": "int32",
+            "example": 10000
+          },
+          "message": {
+            "type": "string",
+            "description": "提示消息",
+            "example": "提示消息内容"
+          },
+          "data": {
+            "type": "array",
+            "description": "数据对象",
+            "items": {
+              "$ref": "#/components/schemas/MenuNameTreeVO"
+            }
+          },
+          "status": {
+            "type": "string",
+            "writeOnly": true,
+            "enum": [
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "SERVER_ERROR",
+              "PARAMS_INVALID",
+              "CONTENT_TYPE_ERR",
+              "API_UN_IMPL",
+              "SERVER_BUSY",
+              "FAIL",
+              "SUCCESS"
+            ]
+          }
+        }
+      },
+      "JsonVOListMenuTreeVO": {
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "状态码",
+            "format": "int32",
+            "example": 10000
+          },
+          "message": {
+            "type": "string",
+            "description": "提示消息",
+            "example": "提示消息内容"
+          },
+          "data": {
+            "type": "array",
+            "description": "数据对象",
+            "items": {
+              "$ref": "#/components/schemas/MenuTreeVO"
+            }
+          },
+          "status": {
+            "type": "string",
+            "writeOnly": true,
+            "enum": [
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "SERVER_ERROR",
+              "PARAMS_INVALID",
+              "CONTENT_TYPE_ERR",
+              "API_UN_IMPL",
+              "SERVER_BUSY",
+              "FAIL",
+              "SUCCESS"
+            ]
+          }
+        }
+      },
+      "JsonVOListPermissionVO": {
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "状态码",
+            "format": "int32",
+            "example": 10000
+          },
+          "message": {
+            "type": "string",
+            "description": "提示消息",
+            "example": "提示消息内容"
+          },
+          "data": {
+            "type": "array",
+            "description": "数据对象",
+            "items": {
+              "$ref": "#/components/schemas/PermissionVO"
+            }
+          },
+          "status": {
+            "type": "string",
+            "writeOnly": true,
+            "enum": [
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "SERVER_ERROR",
+              "PARAMS_INVALID",
+              "CONTENT_TYPE_ERR",
+              "API_UN_IMPL",
+              "SERVER_BUSY",
+              "FAIL",
+              "SUCCESS"
+            ]
+          }
+        }
+      },
+      "JsonVOListRoleDataScopeVO": {
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "状态码",
+            "format": "int32",
+            "example": 10000
+          },
+          "message": {
+            "type": "string",
+            "description": "提示消息",
+            "example": "提示消息内容"
+          },
+          "data": {
+            "type": "array",
+            "description": "数据对象",
+            "items": {
+              "$ref": "#/components/schemas/RoleDataScopeVO"
+            }
+          },
+          "status": {
+            "type": "string",
+            "writeOnly": true,
+            "enum": [
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "SERVER_ERROR",
+              "PARAMS_INVALID",
+              "CONTENT_TYPE_ERR",
+              "API_UN_IMPL",
+              "SERVER_BUSY",
+              "FAIL",
+              "SUCCESS"
+            ]
+          }
+        }
+      },
+      "JsonVOListRoleNameVO": {
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "状态码",
+            "format": "int32",
+            "example": 10000
+          },
+          "message": {
+            "type": "string",
+            "description": "提示消息",
+            "example": "提示消息内容"
+          },
+          "data": {
+            "type": "array",
+            "description": "数据对象",
+            "items": {
+              "$ref": "#/components/schemas/RoleNameVO"
+            }
+          },
+          "status": {
+            "type": "string",
+            "writeOnly": true,
+            "enum": [
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "SERVER_ERROR",
+              "PARAMS_INVALID",
+              "CONTENT_TYPE_ERR",
+              "API_UN_IMPL",
+              "SERVER_BUSY",
+              "FAIL",
+              "SUCCESS"
+            ]
+          }
+        }
+      },
+      "JsonVOListRoleVO": {
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "状态码",
+            "format": "int32",
+            "example": 10000
+          },
+          "message": {
+            "type": "string",
+            "description": "提示消息",
+            "example": "提示消息内容"
+          },
+          "data": {
+            "type": "array",
+            "description": "数据对象",
+            "items": {
+              "$ref": "#/components/schemas/RoleVO"
+            }
+          },
+          "status": {
+            "type": "string",
+            "writeOnly": true,
+            "enum": [
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "SERVER_ERROR",
+              "PARAMS_INVALID",
+              "CONTENT_TYPE_ERR",
+              "API_UN_IMPL",
+              "SERVER_BUSY",
+              "FAIL",
+              "SUCCESS"
+            ]
+          }
+        }
+      },
+      "JsonVOLoginEnterpriseVO": {
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "状态码",
+            "format": "int32",
+            "example": 10000
+          },
+          "message": {
+            "type": "string",
+            "description": "提示消息",
+            "example": "提示消息内容"
+          },
+          "data": {
+            "$ref": "#/components/schemas/LoginEnterpriseVO"
+          },
+          "status": {
+            "type": "string",
+            "writeOnly": true,
+            "enum": [
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "SERVER_ERROR",
+              "PARAMS_INVALID",
+              "CONTENT_TYPE_ERR",
+              "API_UN_IMPL",
+              "SERVER_BUSY",
+              "FAIL",
+              "SUCCESS"
+            ]
+          }
+        }
+      },
+      "JsonVOLoginVO": {
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "状态码",
+            "format": "int32",
+            "example": 10000
+          },
+          "message": {
+            "type": "string",
+            "description": "提示消息",
+            "example": "提示消息内容"
+          },
+          "data": {
+            "$ref": "#/components/schemas/LoginVO"
+          },
+          "status": {
+            "type": "string",
+            "writeOnly": true,
+            "enum": [
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "SERVER_ERROR",
+              "PARAMS_INVALID",
+              "CONTENT_TYPE_ERR",
+              "API_UN_IMPL",
+              "SERVER_BUSY",
+              "FAIL",
+              "SUCCESS"
+            ]
+          }
+        }
+      },
+      "JsonVOLong": {
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "状态码",
+            "format": "int32",
+            "example": 10000
+          },
+          "message": {
+            "type": "string",
+            "description": "提示消息",
+            "example": "提示消息内容"
+          },
+          "data": {
+            "type": "integer",
+            "description": "数据对象",
+            "format": "int64"
+          },
+          "status": {
+            "type": "string",
+            "writeOnly": true,
+            "enum": [
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "SERVER_ERROR",
+              "PARAMS_INVALID",
+              "CONTENT_TYPE_ERR",
+              "API_UN_IMPL",
+              "SERVER_BUSY",
+              "FAIL",
+              "SUCCESS"
+            ]
+          }
+        }
+      },
+      "JsonVOMenuDetailVO": {
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "状态码",
+            "format": "int32",
+            "example": 10000
+          },
+          "message": {
+            "type": "string",
+            "description": "提示消息",
+            "example": "提示消息内容"
+          },
+          "data": {
+            "$ref": "#/components/schemas/MenuDetailVO"
+          },
+          "status": {
+            "type": "string",
+            "writeOnly": true,
+            "enum": [
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "SERVER_ERROR",
+              "PARAMS_INVALID",
+              "CONTENT_TYPE_ERR",
+              "API_UN_IMPL",
+              "SERVER_BUSY",
+              "FAIL",
+              "SUCCESS"
+            ]
+          }
+        }
+      },
+      "JsonVOOauth2TokenDTO": {
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "状态码",
+            "format": "int32",
+            "example": 10000
+          },
+          "message": {
+            "type": "string",
+            "description": "提示消息",
+            "example": "提示消息内容"
+          },
+          "data": {
+            "$ref": "#/components/schemas/Oauth2TokenDTO"
+          },
+          "status": {
+            "type": "string",
+            "writeOnly": true,
+            "enum": [
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "SERVER_ERROR",
+              "PARAMS_INVALID",
+              "CONTENT_TYPE_ERR",
+              "API_UN_IMPL",
+              "SERVER_BUSY",
+              "FAIL",
+              "SUCCESS"
+            ]
+          }
+        }
+      },
+      "JsonVOPageDTOEmployeeVO": {
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "状态码",
+            "format": "int32",
+            "example": 10000
+          },
+          "message": {
+            "type": "string",
+            "description": "提示消息",
+            "example": "提示消息内容"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PageDTOEmployeeVO"
+          },
+          "status": {
+            "type": "string",
+            "writeOnly": true,
+            "enum": [
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "SERVER_ERROR",
+              "PARAMS_INVALID",
+              "CONTENT_TYPE_ERR",
+              "API_UN_IMPL",
+              "SERVER_BUSY",
+              "FAIL",
+              "SUCCESS"
+            ]
+          }
+        }
+      },
+      "JsonVOPageDTOMenuListVO": {
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "状态码",
+            "format": "int32",
+            "example": 10000
+          },
+          "message": {
+            "type": "string",
+            "description": "提示消息",
+            "example": "提示消息内容"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PageDTOMenuListVO"
+          },
+          "status": {
+            "type": "string",
+            "writeOnly": true,
+            "enum": [
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "SERVER_ERROR",
+              "PARAMS_INVALID",
+              "CONTENT_TYPE_ERR",
+              "API_UN_IMPL",
+              "SERVER_BUSY",
+              "FAIL",
+              "SUCCESS"
+            ]
+          }
+        }
+      },
+      "JsonVOPageDTORoleEmployeeVO": {
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "状态码",
+            "format": "int32",
+            "example": 10000
+          },
+          "message": {
+            "type": "string",
+            "description": "提示消息",
+            "example": "提示消息内容"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PageDTORoleEmployeeVO"
+          },
+          "status": {
+            "type": "string",
+            "writeOnly": true,
+            "enum": [
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "SERVER_ERROR",
+              "PARAMS_INVALID",
+              "CONTENT_TYPE_ERR",
+              "API_UN_IMPL",
+              "SERVER_BUSY",
+              "FAIL",
+              "SUCCESS"
+            ]
+          }
+        }
+      },
+      "JsonVOProfileVO": {
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "状态码",
+            "format": "int32",
+            "example": 10000
+          },
+          "message": {
+            "type": "string",
+            "description": "提示消息",
+            "example": "提示消息内容"
+          },
+          "data": {
+            "$ref": "#/components/schemas/ProfileVO"
+          },
+          "status": {
+            "type": "string",
+            "writeOnly": true,
+            "enum": [
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "SERVER_ERROR",
+              "PARAMS_INVALID",
+              "CONTENT_TYPE_ERR",
+              "API_UN_IMPL",
+              "SERVER_BUSY",
+              "FAIL",
+              "SUCCESS"
+            ]
+          }
+        }
+      },
+      "JsonVORoleMenuTreeVO": {
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "状态码",
+            "format": "int32",
+            "example": 10000
+          },
+          "message": {
+            "type": "string",
+            "description": "提示消息",
+            "example": "提示消息内容"
+          },
+          "data": {
+            "$ref": "#/components/schemas/RoleMenuTreeVO"
+          },
+          "status": {
+            "type": "string",
+            "writeOnly": true,
+            "enum": [
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "SERVER_ERROR",
+              "PARAMS_INVALID",
+              "CONTENT_TYPE_ERR",
+              "API_UN_IMPL",
+              "SERVER_BUSY",
+              "FAIL",
+              "SUCCESS"
+            ]
+          }
+        }
+      },
+      "JsonVOSmsCodeVO": {
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "状态码",
+            "format": "int32",
+            "example": 10000
+          },
+          "message": {
+            "type": "string",
+            "description": "提示消息",
+            "example": "提示消息内容"
+          },
+          "data": {
+            "$ref": "#/components/schemas/SmsCodeVO"
+          },
+          "status": {
+            "type": "string",
+            "writeOnly": true,
+            "enum": [
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "SERVER_ERROR",
+              "PARAMS_INVALID",
+              "CONTENT_TYPE_ERR",
+              "API_UN_IMPL",
+              "SERVER_BUSY",
+              "FAIL",
+              "SUCCESS"
+            ]
+          }
+        }
+      },
+      "JsonVOString": {
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "状态码",
+            "format": "int32",
+            "example": 10000
+          },
+          "message": {
+            "type": "string",
+            "description": "提示消息",
+            "example": "提示消息内容"
+          },
+          "data": {
+            "type": "string",
+            "description": "数据对象"
+          },
+          "status": {
+            "type": "string",
+            "writeOnly": true,
+            "enum": [
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "SERVER_ERROR",
+              "PARAMS_INVALID",
+              "CONTENT_TYPE_ERR",
+              "API_UN_IMPL",
+              "SERVER_BUSY",
+              "FAIL",
+              "SUCCESS"
+            ]
+          }
+        }
+      },
+      "JsonVOVoid": {
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "状态码",
+            "format": "int32",
+            "example": 10000
+          },
+          "message": {
+            "type": "string",
+            "description": "提示消息",
+            "example": "提示消息内容"
+          },
+          "data": {
+            "type": "object",
+            "description": "数据对象"
+          },
+          "status": {
+            "type": "string",
+            "writeOnly": true,
+            "enum": [
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "SERVER_ERROR",
+              "PARAMS_INVALID",
+              "CONTENT_TYPE_ERR",
+              "API_UN_IMPL",
+              "SERVER_BUSY",
+              "FAIL",
+              "SUCCESS"
+            ]
+          }
+        }
+      },
+      "LoginDTO": {
+        "required": [
+          "enterpriseId",
+          "password",
+          "username"
+        ],
+        "type": "object",
+        "properties": {
+          "enterpriseId": {
+            "type": "integer",
+            "description": "企业ID，由获取企业信息接口返回",
+            "format": "int64",
+            "example": 1
+          },
+          "username": {
+            "type": "string",
+            "description": "登录账号",
+            "example": "admin"
+          },
+          "password": {
+            "type": "string",
+            "description": "登录密码",
+            "example": "123456"
+          },
+          "captchaUuid": {
+            "type": "string",
+            "description": "验证码唯一标识，由获取验证码接口返回",
+            "example": "a1b2c3d4e5f6"
+          },
+          "captchaCode": {
+            "type": "string",
+            "description": "用户输入的验证码",
+            "example": "8"
+          }
+        },
+        "description": "账号登录请求"
+      },
+      "LoginEnterpriseVO": {
+        "required": [
+          "enterpriseId",
+          "enterpriseName"
+        ],
+        "type": "object",
+        "properties": {
+          "enterpriseId": {
+            "type": "integer",
+            "description": "企业ID",
+            "format": "int64",
+            "example": 1
+          },
+          "enterpriseName": {
+            "type": "string",
+            "description": "企业名称",
+            "example": "零壹物流"
+          },
+          "enterpriseShortName": {
+            "type": "string",
+            "description": "企业简称",
+            "example": "零运"
+          },
+          "enterpriseLogo": {
+            "type": "string",
+            "description": "企业Logo地址"
+          },
+          "domainName": {
+            "type": "string",
+            "description": "域名列表，多个域名以逗号分隔"
+          },
+          "type": {
+            "type": "integer",
+            "description": "企业类型 1非网络货运平台企业 2网络货运平台企业",
+            "format": "int32",
+            "example": 1
+          },
+          "websiteName": {
+            "type": "string",
+            "description": "站点名称"
+          },
+          "websiteDesc": {
+            "type": "string",
+            "description": "站点描述"
+          }
+        },
+        "description": "登录页企业公开展示信息"
+      },
+      "LoginVO": {
+        "required": [
+          "id",
+          "isEnabled",
+          "userType",
+          "username"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "用户唯一编号",
+            "example": "1"
+          },
+          "username": {
+            "type": "string",
+            "description": "登录账号；司机端返回手机号",
+            "example": "admin"
+          },
+          "actualName": {
+            "type": "string",
+            "description": "用户姓名",
+            "example": "张明"
+          },
+          "userType": {
+            "type": "string",
+            "description": "登录用户类型",
+            "example": "EMPLOYEE",
+            "enum": [
+              "EMPLOYEE",
+              "DRIVER"
+            ]
+          },
+          "enterpriseId": {
+            "type": "integer",
+            "description": "所属企业ID",
+            "format": "int64",
+            "example": 1
+          },
+          "enterpriseName": {
+            "type": "string",
+            "description": "所属企业名称",
+            "example": "零壹物流"
+          },
+          "gender": {
+            "type": "integer",
+            "description": "性别 0男 1女 2其他；司机端 0女 1男",
+            "format": "int32"
+          },
+          "phone": {
+            "type": "string",
+            "description": "手机号码"
+          },
+          "isEnabled": {
+            "type": "string",
+            "description": "是否启用 1启用 0禁用",
+            "format": "byte",
+            "example": "MQ=="
+          },
+          "roles": {
+            "type": "array",
+            "description": "用户角色列表",
+            "example": "['ADMIN','MANAGER']",
+            "items": {
+              "type": "string",
+              "description": "用户角色列表",
+              "example": "['ADMIN','MANAGER']"
+            }
+          },
+          "perms": {
+            "type": "array",
+            "description": "用户权限列表，用于前端按钮渲染与显隐",
+            "items": {
+              "$ref": "#/components/schemas/PermissionVO"
+            }
+          }
+        },
+        "description": "当前登录用户信息"
+      },
+      "MenuAddDTO": {
+        "required": [
+          "menuName",
+          "menuType",
+          "parentId"
+        ],
+        "type": "object",
+        "properties": {
+          "menuName": {
+            "maxLength": 200,
+            "type": "string",
+            "description": "菜单名称",
+            "example": "菜单管理"
+          },
+          "menuType": {
+            "type": "integer",
+            "description": "菜单类型（1 目录，2 菜单，3 功能点）",
+            "format": "int32",
+            "example": 2,
+            "enum": [
+              1,
+              2,
+              3
+            ]
+          },
+          "parentId": {
+            "type": "integer",
+            "description": "父菜单 ID，顶级菜单填 0",
+            "format": "int64",
+            "example": 45
+          },
+          "platformFlag": {
+            "type": "integer",
+            "description": "是否为平台端菜单（0 否，1 是）",
+            "format": "int32",
+            "example": 1,
+            "default": 0
+          },
+          "sort": {
+            "type": "integer",
+            "description": "显示顺序",
+            "format": "int32",
+            "example": 0
+          },
+          "path": {
+            "maxLength": 255,
+            "type": "string",
+            "description": "路由地址",
+            "example": "/menu/list"
+          },
+          "component": {
+            "maxLength": 255,
+            "type": "string",
+            "description": "组件路径",
+            "example": "/system/menu/menu-list.vue"
+          },
+          "icon": {
+            "maxLength": 100,
+            "type": "string",
+            "description": "菜单图标",
+            "example": "CopyOutlined"
+          },
+          "perms": {
+            "type": "string",
+            "description": "接口权限字符串",
+            "example": "MenuController.queryMenuList"
+          },
+          "permsIdentifier": {
+            "type": "string",
+            "description": "权限标识",
+            "example": "system:menu:Query"
+          },
+          "contextMenuId": {
+            "type": "integer",
+            "description": "功能点关联的菜单 ID",
+            "format": "int64",
+            "example": 76
+          },
+          "frameFlag": {
+            "type": "integer",
+            "description": "是否为外链（0 否，1 是）",
+            "format": "int32",
+            "example": 0,
+            "default": 0
+          },
+          "cacheFlag": {
+            "type": "integer",
+            "description": "是否缓存（0 否，1 是）",
+            "format": "int32",
+            "example": 0,
+            "default": 0
+          },
+          "visibleFlag": {
+            "type": "integer",
+            "description": "显示状态（0 隐藏，1 显示）",
+            "format": "int32",
+            "example": 1,
+            "default": 1
+          },
+          "disabledFlag": {
+            "type": "integer",
+            "description": "禁用状态（0 正常，1 禁用）",
+            "format": "int32",
+            "example": 0,
+            "default": 0
+          }
+        },
+        "description": "新增菜单请求"
+      },
+      "MenuDetailVO": {
+        "required": [
+          "cacheFlag",
+          "disabledFlag",
+          "frameFlag",
+          "menuId",
+          "menuName",
+          "menuType",
+          "parentId",
+          "platformFlag",
+          "visibleFlag"
+        ],
+        "type": "object",
+        "properties": {
+          "menuId": {
+            "type": "integer",
+            "description": "菜单 ID",
+            "format": "int64",
+            "example": 26
+          },
+          "parentId": {
+            "type": "integer",
+            "description": "父菜单 ID，顶级菜单为 0",
+            "format": "int64",
+            "example": 45
+          },
+          "menuName": {
+            "maxLength": 200,
+            "type": "string",
+            "description": "菜单名称",
+            "example": "菜单管理"
+          },
+          "menuType": {
+            "type": "integer",
+            "description": "菜单类型（1 目录，2 菜单，3 功能点）",
+            "format": "int32",
+            "example": 2,
+            "enum": [
+              1,
+              2,
+              3
+            ]
+          },
+          "path": {
+            "maxLength": 255,
+            "type": "string",
+            "description": "路由地址",
+            "example": "/menu/list"
+          },
+          "component": {
+            "maxLength": 255,
+            "type": "string",
+            "description": "组件路径",
+            "example": "/system/menu/menu-list.vue"
+          },
+          "icon": {
+            "maxLength": 100,
+            "type": "string",
+            "description": "菜单图标",
+            "example": "CopyOutlined"
+          },
+          "sort": {
+            "type": "integer",
+            "description": "显示顺序",
+            "format": "int32",
+            "example": 1
+          },
+          "platformFlag": {
+            "type": "integer",
+            "description": "是否为平台端菜单（0 否，1 是）",
+            "format": "int32",
+            "example": 1,
+            "enum": [
+              0,
+              1
+            ]
+          },
+          "visibleFlag": {
+            "type": "integer",
+            "description": "显示状态（0 隐藏，1 显示）",
+            "format": "int32",
+            "example": 1,
+            "enum": [
+              0,
+              1
+            ]
+          },
+          "disabledFlag": {
+            "type": "integer",
+            "description": "禁用状态（0 正常，1 禁用）",
+            "format": "int32",
+            "example": 0,
+            "enum": [
+              0,
+              1
+            ]
+          },
+          "frameFlag": {
+            "type": "integer",
+            "description": "是否为外链（0 否，1 是）",
+            "format": "int32",
+            "example": 0,
+            "enum": [
+              0,
+              1
+            ]
+          },
+          "cacheFlag": {
+            "type": "integer",
+            "description": "是否缓存（0 否，1 是）",
+            "format": "int32",
+            "example": 0,
+            "enum": [
+              0,
+              1
+            ]
+          },
+          "perms": {
+            "type": "string",
+            "description": "权限字符串",
+            "example": "MenuController.queryMenuList"
+          },
+          "permsIdentifier": {
+            "type": "string",
+            "description": "权限字符串",
+            "example": "system:department:Add"
+          },
+          "contextMenuId": {
+            "type": "integer",
+            "description": "功能点关联菜单ID",
+            "format": "int64",
+            "example": 76
+          }
+        },
+        "description": "数据对象"
+      },
+      "MenuListVO": {
+        "required": [
+          "menuId",
+          "menuName",
+          "menuType",
+          "platformFlag",
+          "visibleFlag"
+        ],
+        "type": "object",
+        "properties": {
+          "menuId": {
+            "type": "integer",
+            "description": "菜单 ID",
+            "format": "int64",
+            "example": 26
+          },
+          "menuName": {
+            "maxLength": 200,
+            "type": "string",
+            "description": "菜单名称",
+            "example": "菜单管理"
+          },
+          "menuType": {
+            "type": "integer",
+            "description": "菜单类型（1 目录，2 菜单，3 功能点）",
+            "format": "int32",
+            "example": 2,
+            "enum": [
+              1,
+              2,
+              3
+            ]
+          },
+          "platformFlag": {
+            "type": "integer",
+            "description": "是否为平台端菜单（0 否，1 是）",
+            "format": "int32",
+            "example": 1,
+            "enum": [
+              0,
+              1
+            ]
+          },
+          "visibleFlag": {
+            "type": "integer",
+            "description": "显示状态（0 隐藏，1 显示）",
+            "format": "int32",
+            "example": 1,
+            "enum": [
+              0,
+              1
+            ]
+          },
+          "path": {
+            "maxLength": 255,
+            "type": "string",
+            "description": "路由地址",
+            "example": "/menu/list"
+          },
+          "component": {
+            "maxLength": 255,
+            "type": "string",
+            "description": "组件路径",
+            "example": "/system/menu/menu-list.vue"
+          },
+          "permsIdentifier": {
+            "type": "string",
+            "description": "权限字符串",
+            "example": "system:department:Add"
+          },
+          "children": {
+            "type": "array",
+            "description": "子菜单",
+            "items": {
+              "$ref": "#/components/schemas/MenuListVO"
+            }
+          }
+        },
+        "description": "当前页数据列表"
+      },
+      "MenuModifyDTO": {
+        "required": [
+          "menuId",
+          "menuName",
+          "menuType",
+          "parentId"
+        ],
+        "type": "object",
+        "properties": {
+          "menuName": {
+            "maxLength": 200,
+            "type": "string",
+            "description": "菜单名称",
+            "example": "菜单管理"
+          },
+          "menuType": {
+            "type": "integer",
+            "description": "菜单类型（1 目录，2 菜单，3 功能点）",
+            "format": "int32",
+            "example": 2,
+            "enum": [
+              1,
+              2,
+              3
+            ]
+          },
+          "parentId": {
+            "type": "integer",
+            "description": "父菜单 ID，顶级菜单填 0",
+            "format": "int64",
+            "example": 45
+          },
+          "platformFlag": {
+            "type": "integer",
+            "description": "是否为平台端菜单（0 否，1 是）",
+            "format": "int32",
+            "example": 1,
+            "default": 0
+          },
+          "sort": {
+            "type": "integer",
+            "description": "显示顺序",
+            "format": "int32",
+            "example": 0
+          },
+          "path": {
+            "maxLength": 255,
+            "type": "string",
+            "description": "路由地址",
+            "example": "/menu/list"
+          },
+          "component": {
+            "maxLength": 255,
+            "type": "string",
+            "description": "组件路径",
+            "example": "/system/menu/menu-list.vue"
+          },
+          "icon": {
+            "maxLength": 100,
+            "type": "string",
+            "description": "菜单图标",
+            "example": "CopyOutlined"
+          },
+          "perms": {
+            "type": "string",
+            "description": "接口权限字符串",
+            "example": "MenuController.queryMenuList"
+          },
+          "permsIdentifier": {
+            "type": "string",
+            "description": "权限标识",
+            "example": "system:menu:Query"
+          },
+          "contextMenuId": {
+            "type": "integer",
+            "description": "功能点关联的菜单 ID",
+            "format": "int64",
+            "example": 76
+          },
+          "frameFlag": {
+            "type": "integer",
+            "description": "是否为外链（0 否，1 是）",
+            "format": "int32",
+            "example": 0,
+            "default": 0
+          },
+          "cacheFlag": {
+            "type": "integer",
+            "description": "是否缓存（0 否，1 是）",
+            "format": "int32",
+            "example": 0,
+            "default": 0
+          },
+          "visibleFlag": {
+            "type": "integer",
+            "description": "显示状态（0 隐藏，1 显示）",
+            "format": "int32",
+            "example": 1,
+            "default": 1
+          },
+          "disabledFlag": {
+            "type": "integer",
+            "description": "禁用状态（0 正常，1 禁用）",
+            "format": "int32",
+            "example": 0,
+            "default": 0
+          },
+          "menuId": {
+            "type": "integer",
+            "description": "要修改的菜单 ID",
+            "format": "int64",
+            "example": 26
+          }
+        },
+        "description": "修改菜单"
+      },
+      "MenuNameTreeVO": {
+        "required": [
+          "menuId",
+          "menuName",
+          "menuType"
+        ],
+        "type": "object",
+        "properties": {
+          "menuId": {
+            "type": "integer",
+            "description": "菜单 ID",
+            "format": "int64",
+            "example": 26
+          },
+          "menuName": {
+            "maxLength": 200,
+            "type": "string",
+            "description": "菜单名称",
+            "example": "菜单管理"
+          },
+          "menuType": {
+            "type": "integer",
+            "description": "菜单类型（1 目录，2 菜单，3 功能点）",
+            "format": "int32",
+            "example": 2,
+            "enum": [
+              1,
+              2,
+              3
+            ]
+          },
+          "children": {
+            "type": "array",
+            "description": "子菜单",
+            "items": {
+              "$ref": "#/components/schemas/MenuNameTreeVO"
+            }
+          }
+        },
+        "description": "数据对象"
+      },
+      "MenuSimpleTreeVO": {
+        "type": "object",
+        "properties": {
+          "menuId": {
+            "type": "integer",
+            "description": "菜单ID",
+            "format": "int64",
+            "example": 128
+          },
+          "menuName": {
+            "type": "string",
+            "description": "菜单名称",
+            "example": "员工管理"
+          },
+          "contextMenuId": {
+            "type": "integer",
+            "description": "功能点关联菜单ID",
+            "format": "int64",
+            "example": 46
+          },
+          "parentId": {
+            "type": "integer",
+            "description": "父级菜单ID",
+            "format": "int64",
+            "example": 0
+          },
+          "menuType": {
+            "type": "integer",
+            "description": "菜单类型",
+            "format": "int32",
+            "example": 2
+          },
+          "children": {
+            "type": "array",
+            "description": "子菜单列表",
+            "items": {
+              "$ref": "#/components/schemas/MenuSimpleTreeVO"
+            }
+          }
+        },
+        "description": "菜单树节点"
+      },
+      "MenuTreeVO": {
+        "type": "object",
+        "properties": {
+          "tnId": {
+            "type": "string",
+            "writeOnly": true
+          },
+          "tnPid": {
+            "type": "string",
+            "writeOnly": true
+          },
+          "tnDepth": {
+            "type": "integer",
+            "format": "int32",
+            "writeOnly": true
+          },
+          "id": {
+            "type": "string",
+            "description": "菜单ID",
+            "example": "1"
+          },
+          "text": {
+            "type": "string",
+            "description": "菜单名称",
+            "example": "主页"
+          },
+          "icon": {
+            "type": "string",
+            "description": "图标",
+            "example": "dashboard"
+          },
+          "href": {
+            "type": "string",
+            "description": "路由地址",
+            "example": "/dashboard"
+          },
+          "component": {
+            "type": "string",
+            "description": "前端组件路径",
+            "example": "pit/sample/index"
+          },
+          "menuType": {
+            "type": "integer",
+            "description": "菜单类型 1目录 2菜单 3功能点",
+            "format": "int32",
+            "example": 2
+          },
+          "pid": {
+            "type": "string",
+            "description": "父级菜单编号",
+            "example": "0"
+          },
+          "perms": {
+            "type": "string",
+            "description": "权限字符串"
+          },
+          "permsIdentifier": {
+            "type": "string",
+            "description": "权限标识"
+          },
+          "platformFlag": {
+            "type": "integer",
+            "description": "是否为平台端菜单 0否 1是",
+            "format": "int32"
+          },
+          "sort": {
+            "type": "integer",
+            "description": "显示顺序",
+            "format": "int32"
+          },
+          "visibleFlag": {
+            "type": "integer",
+            "description": "显示状态 1显示 0隐藏",
+            "format": "int32"
+          },
+          "children": {
+            "type": "array",
+            "description": "节点包含的子节点",
+            "items": {
+              "$ref": "#/components/schemas/MenuTreeVO"
+            }
+          }
+        },
+        "description": "树状菜单显示数据"
+      },
+      "Oauth2TokenDTO": {
+        "required": [
+          "refreshToken",
+          "token",
+          "tokenHead"
+        ],
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "授权令牌",
+            "example": "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX25hbWUiOiJhZG1pbiIsInNjb3BlIjpbImFsbCJdLCJpZCI6MSwiZXhwIjoxNjAwNzU4NjEzLCJhdXRob3JpdGllcyI6WyJBRE1JTiJdLCJqdGkiOiI2ZWY3MTkzNS04Yjk0LTQ0YzQtOGRhNC0wODhhMTVmOGQ5NzkiLCJjbGllbnRfaWQiOiJoZWFsdGgtY2xpZW50In0.RY6Eu9O35SRbtxOKrP0Db-kl7A9QK8XBr7KCP2Qnx1bGCoHm9v3OnXbOgZ95QMuo117wS3t8KyCAHIhclrDykl5kf_sV2_FrnrzZWYb8kSDB6pPKSSJLTWTud1eN9W07K2OKh9DHtDEW3CdnHXeV9I3yGJhIYuSaWcmq4pqOSd3UFktEcvUIQewcbdppsgT_CWngaXn88wNCmHjClvBuFuXL9r67_QwvWqJr1iCMrF9tOo993PzxP1P2zDkRwnINy9lRxly7lIkJ4Um5w7v4eeJmYo5e3VliagACKM-MOKqB6cy8nqUMkLW5r-t_74h_yxcjKdan0jRcjcpCXcHsrA"
+          },
+          "refreshToken": {
+            "type": "string",
+            "description": "刷新令牌",
+            "example": "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX25hbWUiOiJhZG1pbiIsInNjb3BlIjpbImFsbCJdLCJhdGkiOiI2ZWY3MTkzNS04Yjk0LTQ0YzQtOGRhNC0wODhhMTVmOGQ5NzkiLCJpZCI6MSwiZXhwIjoxNjAwODQxNDEzLCJhdXRob3JpdGllcyI6WyJBRE1JTiJdLCJqdGkiOiJlMjU3ZDFjNi02Mzk0LTRkODItYmIxOC1mY2I4ZDBkOTczNzciLCJjbGllbnRfaWQiOiJoZWFsdGgtY2xpZW50In0.I2kxj_sOJZ2Ui2Hd8aPCPzCE-vP8kq4L6WXjBgrFUXahismN2ipRuqaMTzxC_sWBPaSjTSsElmYiN5q95ktm_QwLZbQkPb0wi2l9CggVKWSOpoz6QorIfpCh63Tc_GR3vPT6W9M2tdBiDtX477O5ddAmgAoXf62foOL-AjcCxSryTLrdICGbBq2ZArOGvKhF5NInF7BHX2LYTJF5Yt9B0y5YMdKdmIoMJwQLgPWwxktfHOjx2s-DordJEKjKSmLWkq9qa6MgxgYJQM7Ex-8obEtoxkEDDloC3SAZK_53YffnO14kY4025cWLH4N0p_RbrGPPz9bBthVO8YOog9nfGA"
+          },
+          "tokenHead": {
+            "type": "string",
+            "description": "访问令牌前缀",
+            "example": "Bearer "
+          },
+          "expiresIn": {
+            "type": "integer",
+            "description": "有效时间（秒）",
+            "format": "int32",
+            "example": 35999
+          }
+        },
+        "description": "授权登录响应数据对象"
+      },
+      "PageDTOEmployeeVO": {
+        "required": [
+          "pageIndex",
+          "pageSize",
+          "pages",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "pageIndex": {
+            "type": "integer",
+            "description": "当前页码",
+            "format": "int64",
+            "example": 1
+          },
+          "pageSize": {
+            "type": "integer",
+            "description": "每页显示最大数据条数",
+            "format": "int64",
+            "example": 10
+          },
+          "total": {
+            "type": "integer",
+            "description": "总条数",
+            "format": "int64",
+            "example": 100000
+          },
+          "pages": {
+            "type": "integer",
+            "description": "总页数",
+            "format": "int64",
+            "example": 100
+          },
+          "rows": {
+            "type": "array",
+            "description": "当前页数据列表",
+            "items": {
+              "$ref": "#/components/schemas/EmployeeVO"
+            }
+          }
+        },
+        "description": "数据对象"
+      },
+      "PageDTOMenuListVO": {
+        "required": [
+          "pageIndex",
+          "pageSize",
+          "pages",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "pageIndex": {
+            "type": "integer",
+            "description": "当前页码",
+            "format": "int64",
+            "example": 1
+          },
+          "pageSize": {
+            "type": "integer",
+            "description": "每页显示最大数据条数",
+            "format": "int64",
+            "example": 10
+          },
+          "total": {
+            "type": "integer",
+            "description": "总条数",
+            "format": "int64",
+            "example": 100000
+          },
+          "pages": {
+            "type": "integer",
+            "description": "总页数",
+            "format": "int64",
+            "example": 100
+          },
+          "rows": {
+            "type": "array",
+            "description": "当前页数据列表",
+            "items": {
+              "$ref": "#/components/schemas/MenuListVO"
+            }
+          }
+        },
+        "description": "数据对象"
+      },
+      "PageDTORoleEmployeeVO": {
+        "required": [
+          "pageIndex",
+          "pageSize",
+          "pages",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "pageIndex": {
+            "type": "integer",
+            "description": "当前页码",
+            "format": "int64",
+            "example": 1
+          },
+          "pageSize": {
+            "type": "integer",
+            "description": "每页显示最大数据条数",
+            "format": "int64",
+            "example": 10
+          },
+          "total": {
+            "type": "integer",
+            "description": "总条数",
+            "format": "int64",
+            "example": 100000
+          },
+          "pages": {
+            "type": "integer",
+            "description": "总页数",
+            "format": "int64",
+            "example": 100
+          },
+          "rows": {
+            "type": "array",
+            "description": "当前页数据列表",
+            "items": {
+              "$ref": "#/components/schemas/RoleEmployeeVO"
+            }
+          }
+        },
+        "description": "数据对象"
+      },
+      "PasswordUpdateDTO": {
+        "required": [
+          "confirmNewPassword",
+          "newPassword",
+          "oldPassword"
+        ],
+        "type": "object",
+        "properties": {
+          "oldPassword": {
+            "type": "string",
+            "description": "原密码",
+            "example": "123456"
+          },
+          "newPassword": {
+            "maxLength": 20,
+            "minLength": 6,
+            "type": "string",
+            "description": "新密码",
+            "example": "654321"
+          },
+          "confirmNewPassword": {
+            "type": "string",
+            "description": "确认新密码",
+            "example": "654321"
+          }
+        },
+        "description": "修改密码DTO"
+      },
+      "PermissionVO": {
+        "required": [
+          "code",
+          "menuId",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "权限编码，前端按钮显隐指令比对用",
+            "example": "sample:add"
+          },
+          "name": {
+            "type": "string",
+            "description": "权限名称，即按钮文案，取自菜单表对应按钮行的名称",
+            "example": "添加"
+          },
+          "menuId": {
+            "type": "string",
+            "description": "归属菜单编号，即按钮所在的页面菜单编号，用于和菜单树对上后把按钮挂到页面上",
+            "example": "2"
+          }
+        },
+        "description": "权限资源显示对象"
+      },
+      "ProfileUpdateDTO": {
+        "required": [
+          "actualName",
+          "gender"
+        ],
+        "type": "object",
+        "properties": {
+          "actualName": {
+            "maxLength": 30,
+            "minLength": 0,
+            "type": "string",
+            "description": "员工名称",
+            "example": "零运"
+          },
+          "gender": {
+            "type": "string",
+            "description": "员工性别(0:男, 1:女, 2:其他)",
+            "format": "byte",
+            "example": "MA=="
+          },
+          "phone": {
+            "pattern": "^1[3-9]\\d{9}$",
+            "type": "string",
+            "description": "新手机号码（与当前一致时无需验证码）",
+            "example": "13700000001"
+          },
+          "smsCode": {
+            "pattern": "^\\d{6}$",
+            "type": "string",
+            "description": "换绑手机号验证码（更换手机号时必填）",
+            "example": "123456"
+          },
+          "remark": {
+            "maxLength": 200,
+            "minLength": 0,
+            "type": "string",
+            "description": "备注",
+            "example": "无"
+          }
+        },
+        "description": "修改个人资料DTO"
+      },
+      "ProfileVO": {
+        "required": [
+          "actualName",
+          "employeeId",
+          "loginName"
+        ],
+        "type": "object",
+        "properties": {
+          "employeeId": {
+            "type": "integer",
+            "description": "员工ID",
+            "format": "int64",
+            "example": 10
+          },
+          "loginName": {
+            "type": "string",
+            "description": "登录账号",
+            "example": "admin"
+          },
+          "actualName": {
+            "type": "string",
+            "description": "员工名称",
+            "example": "零运"
+          },
+          "gender": {
+            "type": "string",
+            "description": "员工性别(0:男, 1:女, 2:其他)",
+            "format": "byte",
+            "example": "MA=="
+          },
+          "phone": {
+            "type": "string",
+            "description": "手机号码",
+            "example": "13700000001"
+          },
+          "departmentId": {
+            "type": "integer",
+            "description": "部门ID",
+            "format": "int64",
+            "example": 10
+          },
+          "enterpriseId": {
+            "type": "integer",
+            "description": "企业ID",
+            "format": "int64",
+            "example": 1
+          },
+          "remark": {
+            "type": "string",
+            "description": "备注",
+            "example": "无"
+          },
+          "createTime": {
+            "type": "string",
+            "description": "创建时间",
+            "format": "date-time"
+          },
+          "updateTime": {
+            "type": "string",
+            "description": "更新时间",
+            "format": "date-time"
+          }
+        },
+        "description": "个人资料视图对象"
+      },
+      "RoleAddDTO": {
+        "required": [
+          "roleCode",
+          "roleName"
+        ],
+        "type": "object",
+        "properties": {
+          "roleName": {
+            "maxLength": 256,
+            "minLength": 0,
+            "type": "string",
+            "description": "角色名称",
+            "example": "财务"
+          },
+          "roleCode": {
+            "maxLength": 256,
+            "minLength": 0,
+            "type": "string",
+            "description": "角色代码",
+            "example": "finance"
+          },
+          "remark": {
+            "type": "string",
+            "description": "角色备注",
+            "example": "财务角色"
+          },
+          "systemFlag": {
+            "type": "string",
+            "description": "系统角色标志",
+            "format": "byte",
+            "example": "MA=="
+          },
+          "enterpriseId": {
+            "type": "integer",
+            "description": "企业ID",
+            "format": "int64",
+            "example": 1
+          }
+        },
+        "description": "角色新增DTO"
+      },
+      "RoleDataScopeVO": {
+        "type": "object",
+        "properties": {
+          "dataScopeType": {
+            "type": "integer",
+            "description": "业务项编号,匹配可选数据范围中的业务",
+            "format": "int32"
+          },
+          "viewType": {
+            "type": "integer",
+            "description": "该业务已选的可见范围编码",
+            "format": "int32",
+            "example": 1
+          }
+        },
+        "description": "角色已保存的数据范围"
+      },
+      "RoleEmployeeBatchDTO": {
+        "required": [
+          "employeeIds",
+          "roleId"
+        ],
+        "type": "object",
+        "properties": {
+          "roleId": {
+            "type": "integer",
+            "description": "角色编号",
+            "format": "int64",
+            "example": 1
+          },
+          "employeeIds": {
+            "type": "array",
+            "description": "员工编号集合",
+            "example": [
+              101,
+              102
+            ],
+            "items": {
+              "type": "integer",
+              "description": "员工编号集合",
+              "format": "int64"
+            }
+          }
+        },
+        "description": "角色员工批量操作数据对象"
+      },
+      "RoleEmployeeVO": {
+        "required": [
+          "actualName",
+          "departmentId",
+          "departmentName",
+          "disabledFlag",
+          "employeeId",
+          "enterpriseName",
+          "loginName"
+        ],
+        "type": "object",
+        "properties": {
+          "employeeId": {
+            "type": "integer",
+            "description": "员工编号",
+            "format": "int64",
+            "example": 101
+          },
+          "actualName": {
+            "type": "string",
+            "description": "员工姓名",
+            "example": "张三"
+          },
+          "departmentName": {
+            "type": "string",
+            "description": "部门名称",
+            "example": "开发部"
+          },
+          "enterpriseName": {
+            "type": "string",
+            "description": "企业名称",
+            "example": "零一星科技"
+          },
+          "loginName": {
+            "type": "string",
+            "description": "登录帐号",
+            "example": "zhangsan"
+          },
+          "phone": {
+            "type": "string",
+            "description": "手机号码",
+            "example": "13800138000"
+          },
+          "departmentId": {
+            "type": "integer",
+            "description": "部门编号",
+            "format": "int64",
+            "example": 12
+          },
+          "disabledFlag": {
+            "type": "integer",
+            "description": "禁用状态",
+            "format": "int32",
+            "example": 1
+          }
+        },
+        "description": "角色员工显示对象"
+      },
+      "RoleMenuAssignDTO": {
+        "required": [
+          "roleId"
+        ],
+        "type": "object",
+        "properties": {
+          "roleId": {
+            "type": "integer",
+            "description": "角色ID",
+            "format": "int64",
+            "example": 5
+          },
+          "menuIdList": {
+            "type": "array",
+            "description": "分配的菜单ID集合，空集合代表清空该角色菜单权限",
+            "example": [
+              347,
+              136,
+              137
+            ],
+            "items": {
+              "type": "integer",
+              "description": "分配的菜单ID集合，空集合代表清空该角色菜单权限",
+              "format": "int64"
+            }
+          }
+        },
+        "description": "角色分配菜单权限传输对象"
+      },
+      "RoleMenuTreeVO": {
+        "type": "object",
+        "properties": {
+          "menuId": {
+            "type": "integer",
+            "description": "菜单ID",
+            "format": "int64",
+            "example": 177
+          },
+          "menuName": {
+            "type": "string",
+            "description": "菜单名称",
+            "example": "通知消息"
+          },
+          "contextMenuId": {
+            "type": "integer",
+            "description": "上下文菜单ID",
+            "format": "int64"
+          },
+          "parentId": {
+            "type": "integer",
+            "description": "父菜单ID",
+            "format": "int64",
+            "example": 0
+          },
+          "menuType": {
+            "type": "integer",
+            "description": "菜单类型：1目录 2页面 3按钮",
+            "format": "int32",
+            "example": 1
+          },
+          "children": {
+            "type": "array",
+            "description": "子菜单列表",
+            "items": {
+              "$ref": "#/components/schemas/RoleMenuTreeVO"
+            }
+          }
+        },
+        "description": "角色菜单树节点VO"
+      },
+      "RoleNameVO": {
+        "required": [
+          "roleCode",
+          "roleId",
+          "roleName"
+        ],
+        "type": "object",
+        "properties": {
+          "roleId": {
+            "type": "integer",
+            "description": "角色ID",
+            "format": "int64",
+            "example": 1
+          },
+          "roleName": {
+            "type": "string",
+            "description": "角色名称",
+            "example": "销售"
+          },
+          "roleCode": {
+            "type": "string",
+            "description": "角色代码",
+            "example": "sales_role"
+          }
+        },
+        "description": "角色名称视图显示对象"
+      },
+      "RoleUpdateDTO": {
+        "required": [
+          "roleCode",
+          "roleId",
+          "roleName"
+        ],
+        "type": "object",
+        "properties": {
+          "roleId": {
+            "type": "integer",
+            "description": "角色ID",
+            "format": "int64"
+          },
+          "roleName": {
+            "maxLength": 256,
+            "minLength": 0,
+            "type": "string",
+            "description": "角色名称",
+            "example": "财务"
+          },
+          "roleCode": {
+            "maxLength": 256,
+            "minLength": 0,
+            "type": "string",
+            "description": "角色代码",
+            "example": "finance"
+          },
+          "remark": {
+            "type": "string",
+            "description": "角色备注",
+            "example": "财务角色"
+          },
+          "systemFlag": {
+            "type": "string",
+            "description": "系统角色标志",
+            "format": "byte",
+            "example": "MA=="
+          }
+        },
+        "description": "角色新增DTO"
+      },
+      "RoleVO": {
+        "required": [
+          "remark",
+          "roleCode",
+          "roleId",
+          "roleName",
+          "systemFlag"
+        ],
+        "type": "object",
+        "properties": {
+          "roleId": {
+            "type": "integer",
+            "description": "角色ID",
+            "format": "int64",
+            "example": 1
+          },
+          "roleName": {
+            "type": "string",
+            "description": "角色名称",
+            "example": "销售"
+          },
+          "roleCode": {
+            "type": "string",
+            "description": "角色代码",
+            "example": "sales_role"
+          },
+          "systemFlag": {
+            "type": "string",
+            "description": "系统标志, 1:表示系统内置角色（不可编辑，删除）, 0:表示非系统内置角色",
+            "format": "byte",
+            "example": "MQ=="
+          },
+          "remark": {
+            "type": "string",
+            "description": "角色备注",
+            "example": "销售角色"
+          }
+        },
+        "description": "角色视图显示对象"
+      },
+      "SaveRoleDataScopeDTO": {
+        "required": [
+          "dataScopeItemList",
+          "roleId"
+        ],
+        "type": "object",
+        "properties": {
+          "roleId": {
+            "type": "integer",
+            "description": "要设置的角色ID",
+            "format": "int64",
+            "example": 1001
+          },
+          "dataScopeItemList": {
+            "type": "array",
+            "description": "各项业务新选的可见范围",
+            "items": {
+              "$ref": "#/components/schemas/ScopeItem"
+            }
+          }
+        },
+        "description": "保存角色数据范围的请求"
+      },
+      "ScopeItem": {
+        "required": [
+          "dataScopeType",
+          "viewType"
+        ],
+        "type": "object",
+        "properties": {
+          "dataScopeType": {
+            "type": "integer",
+            "description": "业务项编号",
+            "format": "int32"
+          },
+          "viewType": {
+            "type": "integer",
+            "description": "选的可见范围编码",
+            "format": "int32",
+            "example": 1
+          }
+        },
+        "description": "各项业务新选的可见范围"
+      },
+      "SmsCodeVO": {
+        "type": "object",
+        "properties": {
+          "expireSeconds": {
+            "type": "integer",
+            "description": "验证码有效期，单位秒",
+            "format": "int32",
+            "example": 300
+          },
+          "resendIntervalSeconds": {
+            "type": "integer",
+            "description": "允许再次发送的间隔，单位秒",
+            "format": "int32",
+            "example": 60
+          }
+        },
+        "description": "短信验证码发送结果"
+      }
+    },
+    "securitySchemes": {
+      "Authorization": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    }
+  },
+  "security": [
+    {
+      "Authorization": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "登录-图形验证码",
+      "description": "登录页图形验证码的获取与校验接口",
+      "x-order": 76
+    },
+    {
+      "name": "登录-司机端",
+      "description": "司机端短信验证码登录与退出接口",
+      "x-order": 15
+    },
+    {
+      "name": "登录-管理端",
+      "description": "管理端企业信息、账号登录、当前用户、菜单和退出接口",
+      "x-order": 33
+    },
+    {
+      "name": "企业办公-组织结构-部门管理",
+      "description": "部门树查询、部门详情及部门增删改接口"
+    },
+    {
+      "name": "企业办公-组织结构-员工权限",
+      "description": "员工个人定制菜单权限的获取与设置接口"
+    },
+    {
+      "name": "企业办公-组织结构-员工管理",
+      "description": "部门员工分页查询、员工详情及员工增删改、密码与状态管理接口"
+    },
+    {
+      "name": "系统设置-菜单管理",
+      "description": "菜单名称树、列表、详情及菜单增删改接口",
+      "x-order": 3
+    },
+    {
+      "name": "个人中心",
+      "description": "权限刷新、个人信息查询/修改、换绑手机号、修改密码接口",
+      "x-order": 40
+    },
+    {
+      "name": "企业办公-角色管理-员工",
+      "description": "角色员工列表的查询以及员工批量添加、移除接口",
+      "x-order": 93
+    },
+    {
+      "name": "企业办公-角色管理-菜单权限",
+      "description": "角色功能权限的查询和保存接口",
+      "x-order": 25
+    },
+    {
+      "name": "企业办公-角色管理",
+      "description": "角色名称、角色列表和新增角色接口",
+      "x-order": 71
+    },
+    {
+      "name": "企业办公-角色管理-数据范围",
+      "description": "角色数据范围的查询和保存接口",
+      "x-order": 11
+    }
+  ]
+}

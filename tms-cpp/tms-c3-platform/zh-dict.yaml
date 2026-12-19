@@ -1,0 +1,178 @@
+﻿fleet:
+ log:
+  module: 车队管理
+  delete-content: 删除车队，车队ID：
+  delete-fail: 删除车队失败
+  audit-content: 审核车队，车队ID：
+  audit-result: ，审核结果：
+  audit-approved: 通过
+  audit-rejected: 驳回
+  audit-remark: ，审核备注：
+  audit-fail: 审核车队失败
+  add-vehicle-content: 添加车辆，车队ID：
+  add-vehicle-vehicle: ，车辆ID：
+  add-vehicle-fail: 添加车辆失败
+  remove-vehicle-content: 移除车辆，车队关联ID：
+  remove-vehicle-fail: 移除车辆失败
+  query-drivers-content: 获取司机列表
+  query-drivers-fail: 获取司机列表失败
+ tag: 车队
+ query-all-drivers:
+  summary: 获取司机列表
+ add-vehicle:
+  summary: 添加车辆
+ remove-vehicle:
+  summary: 移除车辆
+ delete-fleet:
+  summary: 删除车队
+  description: 删除车队(软删除，只置 deleted_flag=1,不物理删除，也不会清理关联表)。
+ update-fleet-audit:
+  summary: 审核车队
+  description: 审核车队。auditStatus 只能为 2(通过) 或 3(驳回),auditRemark 可选。仅"待审核(1)"状态的车队可审核，重复审核会失败。
+ list-all-vehicle:
+  summary: 获取车队车辆列表
+  description: 查询某车队下的车辆列表，仅返回"审核通过且未删除"的车辆，按 token 中的企业隔离。
+ query-all:
+  summary: 获取车队列表（条件+分页）
+ query-one:
+  summary: 获取车队详情
+ add-fleet:
+  summary: 新增车队
+ mod-fleet:
+  summary: 修改车队
+ add-driver:
+  summary: 添加司机
+ del-driver:
+  summary: 移除司机
+ field:
+  fleetVehicles: 车队车辆列表
+  itemId: 关联id
+  fleetItemId: 车队关联ID
+  vehicleId: 车辆Id
+  driverId: 司机编号
+  driverName: 司机姓名
+  telephone: 手机号码
+  vehicleClass: 准驾车型
+  fleetId: 车队编号
+  auditStatus: 审核状态
+  auditRemark: 审核备注
+  fleetName: 车队名称
+  captainName: 车队长名称
+  captainTelephone: 车队长联系方式
+  captainPhone: 车队长联系方式
+  shorthandCode: 速记码
+  managerId: 负责人
+  remark: 备注
+  keywords: 关键词
+  createTime: 创建时间
+  createUserName: 创建人
+  banks: 银行卡列表
+  captainIdCardBackPic: 身份证（人像面）
+  captainIdCardFrontPic: 身份证（国徽面）
+  captainIdCard: 身份证号
+  bankType: 银行类型
+  bankName: 银行名称
+  accountName: 开户名
+  bankAccount: 银行账号
+  bankBranchName: 支行名称
+  defaultFlag: 是否默认
+  attachment: 附件
+  driverBankInfo: 获取司机银⾏卡名称列表
+  driverIds: 要加入车队的司机主键
+vehicle:
+ field:
+  vehicleNumber: 车牌号
+  vehicleType: 车辆类型
+cost:
+  tag: 费用
+  list:
+    summary: 获取费用列表（条件+分页）
+    description: 按条件查询自有车费用列表，支持分页。pageIndex 从 1 开始，moduleType 与 auditStatus 见字段说明。
+  detail:
+    summary: 获取费用详情
+    description: 按 moduleId + moduleType 定位一条自有车费用记录，返回费用、运单、司机、车辆及审核信息。
+  audit:
+    summary: 审核费用
+    description: 对一条待审核的自有车费用记录进行审核，auditStatus 只能为 2（通过）或 3（驳回）；仅待审核状态可审核，重复审核返回失败。auditRemark 最多 200 字符，驳回时必填。审核结果同步更新费用主表与对应明细表。
+  log:
+    module: 费用管理
+    audit-content: 审核费用，ID=
+    audit-result: ，结果=
+    audit-approved: 通过
+    audit-rejected: 驳回
+    audit-remark: ，备注=
+    audit-fail: 审核费用失败（记录不存在、已审核或数据库错误）
+  fields:
+    tabulationId: 费用列表ID
+    waybillId: 运单ID
+    waybillNumber: 运单编号
+    orderNo: 订单编号
+    moduleId: 模块业务ID
+    moduleType: 模块类型（1现金申请 2油卡充值 3现金支出 4油费支出 5ETC支出 6尿素支出）
+    amount: 费用金额
+    auditStatus: 审核状态（1待审核 2已通过 3已驳回）
+    auditRemark: 审核备注
+    driverId: 司机ID
+    driverName: 司机姓名
+    vehicleId: 车辆ID
+    vehicleNumber: 车牌号
+    shortName: 车辆简称
+    categoryId: 费用类目ID
+    categoryName: 费用类目名称
+    costType: 费用类型（10现金 20油卡 30ETC 40尿素）
+    bizType: 业务类型（1现金申请 2油卡充值 3现金支出 4油费支出 5ETC支出 6尿素支出，与moduleType等价）
+    oilCardId: 油卡ID
+    oilCardNo: 油卡号
+    oilConsumption: 油耗（升，仅油费支出）
+    fuelType: 燃油类型（1柴油卡 2汽油卡 0不适用）
+    payMode: 支付方式（1现金 2油卡 3ETC卡）
+    containerNumber: 集装箱号
+    routeName: 线路名称
+    loadTime: 装货时间
+    businessDate: 业务日期
+    remark: 备注
+    attachment: 附件地址列表
+    createTime: 创建时间
+    keywords: 关键字（匹配运单号或车牌号）
+    pageIndex: 当前页码
+    pageSize: 每页条数
+syslog:
+  field:
+    operate_log_add:
+      operate_user_id: 操作人ID
+      operate_user_name: 操作人名称
+      enterprise_id: 企业ID
+      module: 操作模块
+      content: 操作内容
+      url: 请求路径
+      method: 请求方法
+      param: 请求参数
+      success_flag: 请求结果 0失败 1成功
+      fail_reason: 失败原因（请求失败时填写）
+      ip: 请求IP地址
+      user_agent: 浏览器标识（User-Agent）
+    data_tracer:
+      business_id: 单据ID
+      business_type: 单据类型
+      business_type_desc: 单据类型对应的中文
+      operate_type: 操作类型 1保存 2更新 3删除 4审核
+      operate_type_desc: 操作类型对应的中文
+      operate_content: 操作内容
+      diff: 变更差异，统一 diff 文本，前端用 diff2html 渲染
+      operator_id: 操作人ID，服务端从凭证注入时可不传
+      operator_name: 操作人名称，服务端从凭证注入时可不传
+      operator_type: 操作人类型 1员工 2司机 3货主 4系统
+      operator_type_desc: 操作人类型描述
+      extra_data: 额外信息，JSON 串，含变更前/后对象与 objectClass
+      ip: 操作IP，服务端注入时可不传
+      user_agent: 浏览器标识，服务端注入时可不传
+    type:
+      business:
+        fleet: 车队
+        car-cost: 自有车费用
+      operate:
+        update: 更新
+        delete: 删除
+        audit: 审核
+      operator:
+        employee: 员工

@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>零壹TMS · 更新日志</title>
+    <link rel="stylesheet" href="css/common.css">
+    <style>
+        /* 筛选下拉框（与输入框同款风格） */
+        .filter-select {
+            padding: 7px 12px;
+            border: 1px solid #d9d9d9;
+            border-radius: 4px;
+            font-size: 13px;
+            outline: none;
+            color: #1f2329;
+            background: #fff;
+            cursor: pointer;
+            transition: border-color 0.15s;
+        }
+
+        .filter-select:focus {
+            border-color: #1a68e8;
+        }
+
+        .filter-date {
+            padding: 7px 12px;
+            border: 1px solid #d9d9d9;
+            border-radius: 4px;
+            font-size: 13px;
+            outline: none;
+            color: #1f2329;
+            background: #fff;
+            width: 150px;
+            transition: border-color 0.15s;
+        }
+
+        .filter-date:focus {
+            border-color: #1a68e8;
+        }
+
+        .date-sep {
+            font-size: 13px;
+            color: #86909c;
+        }
+
+        /* 表单禁用态（编辑模式下锁定版本号） */
+        .form-input:disabled {
+            background: #f5f6f7;
+            color: #86909c;
+            cursor: not-allowed;
+        }
+
+        /* 版本号单元格 */
+        .version-cell {
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+            font-size: 13px;
+            font-weight: 600;
+            color: #1a68e8;
+            white-space: nowrap;
+        }
+
+        /* 更新类型徽标 */
+        .type-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            font-size: 11.5px;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-weight: 500;
+            white-space: nowrap;
+        }
+
+        .type-badge.major { background: #f3e8ff; color: #722ed1; }
+        .type-badge.feature { background: #e8f3ff; color: #1a68e8; }
+        .type-badge.bugfix { background: #fff7e8; color: #ff7d00; }
+
+        .time-cell {
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+            font-size: 12px;
+            color: #4e5969;
+            white-space: nowrap;
+        }
+
+        /* ========== 详情弹窗 ========== */
+        .detail-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px 24px;
+            margin-bottom: 20px;
+        }
+
+        .detail-item {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            min-width: 0;
+        }
+
+        .detail-item.full {
+            grid-column: 1 / -1;
+        }
+
+        .detail-item .label {
+            font-size: 12px;
+            color: #86909c;
+        }
+
+        .detail-item .value {
+            font-size: 13px;
+            color: #1f2329;
+            word-break: break-all;
+        }
+
+        .detail-item .value.mono {
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+            font-size: 12.5px;
+            color: #4e5969;
+        }
+
+        .detail-block {
+            margin-bottom: 18px;
+        }
+
+        .detail-block:last-child {
+            margin-bottom: 0;
+        }
+
+        .detail-block-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: #1f2329;
+            padding-bottom: 8px;
+            margin-bottom: 10px;
+            border-bottom: 1px solid #f0f2f5;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .detail-block-title::before {
+            content: "";
+            width: 3px;
+            height: 14px;
+            background: #1a68e8;
+            border-radius: 2px;
+        }
+
+        /* 更新内容条目列表 */
+        .release-list {
+            background: #f7f8fa;
+            border: 1px solid #e8eaec;
+            border-radius: 6px;
+            padding: 14px 16px;
+            max-height: 320px;
+            overflow-y: auto;
+        }
+
+        .release-item {
+            display: flex;
+            gap: 10px;
+            font-size: 13px;
+            line-height: 1.8;
+            color: #1f2329;
+        }
+
+        .release-item::before {
+            content: "";
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            background: #1a68e8;
+            margin-top: 9px;
+            flex-shrink: 0;
+        }
+
+        /* 跳转链接 */
+        .link-value {
+            color: #1a68e8;
+            cursor: pointer;
+            text-decoration: none;
+            word-break: break-all;
+        }
+
+        .link-value:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <aside class="sidebar"></aside>
+
+    <div class="main-wrapper">
+        <header class="top-header"></header>
+
+        <div class="content-area">
+            <div class="filter-card">
+                <div class="filter-left">
+                    <div class="filter-item">
+                        <span class="filter-label">关键字：</span>
+                        <input type="text" class="filter-input" id="filterKeyword" placeholder="版本号 / 发布人 / 更新内容" style="width: 220px;">
+                    </div>
+                    <div class="filter-item">
+                        <span class="filter-label">更新类型：</span>
+                        <select class="filter-select" id="filterType">
+                            <option value="">全部类型</option>
+                            <option value="1">特大版本功能更新</option>
+                            <option value="2">功能更新</option>
+                            <option value="3">bug修复</option>
+                        </select>
+                    </div>
+                    <div class="filter-item">
+                        <span class="filter-label">发布日期：</span>
+                        <input type="date" class="filter-date" id="filterStartDate">
+                        <span class="date-sep">至</span>
+                        <input type="date" class="filter-date" id="filterEndDate">
+                    </div>
+                </div>
+                <div class="filter-right">
+                    <button class="btn-secondary" id="btnReset">重置</button>
+                    <button class="btn-primary" id="btnSearch">🔍 查询</button>
+                    <button class="btn-primary" id="btnAdd">+ 添加发布日志</button>
+                </div>
+            </div>
+
+            <div class="table-card">
+                <div class="table-card-body">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 130px;">版本</th>
+                                <th style="width: 190px;">更新类型</th>
+                                <th style="width: 130px;">发布人</th>
+                                <th style="width: 140px;">发布日期</th>
+                                <th style="width: 90px;">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="logTableBody"></tbody>
+                    </table>
+                </div>
+
+                <div class="pagination">
+                    <span>共 <strong id="totalCount" style="color:#1a68e8;">0</strong> 条</span>
+                    <div class="pagination-controls">
+                        <button class="page-nav-btn" id="prevBtn">‹</button>
+                        <span id="pageNumbers" style="display:flex; gap:6px;"></span>
+                        <button class="page-nav-btn" id="nextBtn">›</button>
+                        <select class="page-size-select" id="pageSizeSelect">
+                            <option value="10" selected>10 条/页</option>
+                            <option value="20">20 条/页</option>
+                            <option value="50">50 条/页</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== 更新日志详情弹窗 ========== -->
+    <div class="modal-overlay" id="detailModal">
+        <div class="modal-card" style="max-width: 720px;">
+            <div class="modal-header">
+                <div class="modal-title">更新日志详情</div>
+                <button class="modal-close" id="btnCloseDetail">✕</button>
+            </div>
+            <div class="modal-body" id="detailBody"></div>
+            <div class="modal-footer">
+                <button class="btn-outline" id="btnDetailClose">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== 添加发布日志弹窗 ========== -->
+    <div class="modal-overlay" id="addModal">
+        <div class="modal-card" style="max-width: 640px;">
+            <div class="modal-header">
+                <div class="modal-title" id="addModalTitle">添加发布日志</div>
+                <button class="modal-close" id="btnCloseAdd">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label class="form-label"><span class="required-star">*</span>版本号</label>
+                        <input type="text" class="form-input" id="addVersion" placeholder="如 3.3.0（版本号唯一）">
+                        <span class="field-hint" id="versionHint" style="display:none;">版本号发布后不可修改</span>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label"><span class="required-star">*</span>更新类型</label>
+                        <select class="form-select" id="addType">
+                            <option value="">请选择</option>
+                            <option value="1">特大版本功能更新</option>
+                            <option value="2">功能更新</option>
+                            <option value="3">bug修复</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label"><span class="required-star">*</span>发布人</label>
+                        <input type="text" class="form-input" id="addAuthor" placeholder="请输入发布人姓名">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label"><span class="required-star">*</span>发布日期</label>
+                        <input type="date" class="form-input" id="addPublicDate">
+                    </div>
+                    <div class="form-group full-width">
+                        <label class="form-label"><span class="required-star">*</span>更新内容</label>
+                        <textarea class="form-textarea" id="addContent" rows="6" placeholder="每行一条更新项，例如：&#10;新增 XXX 功能&#10;修复 XXX 问题"></textarea>
+                        <span class="field-hint">每行一条更新项，详情页将按行展示</span>
+                    </div>
+                    <div class="form-group full-width">
+                        <label class="form-label">跳转链接</label>
+                        <input type="text" class="form-input" id="addLink" placeholder="选填，如 https://docs.zhiyun-tms.com/releases/v3.3.0">
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-outline" id="btnCancelAdd">取消</button>
+                <button class="btn-solid" id="btnSaveAdd">保存发布</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script src="../js/common.js"></script>
+    <script>
+        // 动态渲染统一侧边栏与顶部导航（菜单数据统一维护在根目录 js/common.js）
+        renderSidebar({ active: '系统日志/更新日志.html', depth: 1 });
+        renderTopbar({ module: '系统日志', page: '更新日志' });
+    </script>
+
+    <script>
+        // ========== 更新日志数据（对应 t_change_log 表结构） ==========
+        let logData = [
+            { changeLogId: 15, version: 'v3.2.0', type: 2, typeDesc: '功能更新', publishAuthor: '李敏', publicDate: '2026-10-13', content: '新增「更新日志」页面，支持按版本、类型、发布日期多维度查询\n系统日志模块完善：单据日志、操作日志、更新日志三类日志视图\n优化列表页查询性能，大数据量场景加载速度提升 40%', link: null, createTime: '2026-10-13 17:20:11', updateTime: '2026-10-13 17:20:11' },
+            { changeLogId: 14, version: 'v3.1.2', type: 3, typeDesc: 'bug修复', publishAuthor: '王志强', publicDate: '2026-10-08', content: '修复运单导出 Excel 时车牌号显示乱码的问题\n修复资产盘点单部分字段保存后丢失的问题\n修复司机 APP 在弱网环境下重复提交在途上报的问题', link: null, createTime: '2026-10-08 10:05:33', updateTime: '2026-10-08 10:05:33' },
+            { changeLogId: 13, version: 'v3.1.1', type: 3, typeDesc: 'bug修复', publishAuthor: '王志强', publicDate: '2026-09-25', content: '修复付款单审核通过后金额展示异常的问题\n修复合同模板预览打印分页错乱的问题', link: null, createTime: '2026-09-25 15:42:08', updateTime: '2026-09-25 15:42:08' },
+            { changeLogId: 12, version: 'v3.1.0', type: 2, typeDesc: '功能更新', publishAuthor: '李敏', publicDate: '2026-09-18', content: '新增挂靠车费用登记与报表功能\n合同模板支持变量插入与在线预览\n数据字典支持批量导入导出', link: 'https://docs.zhiyun-tms.com/releases/v3.1.0', createTime: '2026-09-18 09:30:26', updateTime: '2026-09-18 09:30:26' },
+            { changeLogId: 11, version: 'v3.0.3', type: 3, typeDesc: 'bug修复', publishAuthor: '张伟', publicDate: '2026-09-05', content: '修复油卡充值记录重复显示的问题\n修复 ETC 账单对账差异统计不准确的问题', link: null, createTime: '2026-09-05 11:18:54', updateTime: '2026-09-05 11:18:54' },
+            { changeLogId: 10, version: 'v3.0.2', type: 3, typeDesc: 'bug修复', publishAuthor: '王志强', publicDate: '2026-08-28', content: '修复菜单管理保存后侧边栏不刷新的问题\n修复地区管理删除时级联校验缺失的问题', link: null, createTime: '2026-08-28 14:26:47', updateTime: '2026-08-28 14:26:47' },
+            { changeLogId: 9, version: 'v3.0.1', type: 3, typeDesc: 'bug修复', publishAuthor: '张伟', publicDate: '2026-08-15', content: '修复固定资产盘点单打印模板错位问题\n修复易耗品领用数量为小数时校验失效的问题', link: null, createTime: '2026-08-15 16:05:19', updateTime: '2026-08-15 16:05:19' },
+            { changeLogId: 8, version: 'v3.0.0', type: 1, typeDesc: '特大版本功能更新', publishAuthor: '王建国', publicDate: '2026-08-01', content: '全新首页工作台，聚合待办、预警、经营数据概览\n新增固定资产全流程管理（采购、领用、调拨、维修、盘点）\n新增易耗品管理与挂靠车费用管理\n系统日志中心上线：单据日志、操作日志全量记录\n全面升级 UI 交互与性能体验', link: 'https://docs.zhiyun-tms.com/releases/v3.0.0', createTime: '2026-08-01 08:00:00', updateTime: '2026-08-01 08:00:00' },
+            { changeLogId: 7, version: 'v2.9.0', type: 2, typeDesc: '功能更新', publishAuthor: '李敏', publicDate: '2026-07-10', content: '新增油卡、ETC 管理模块\n新增收款单、付款单审核流程配置', link: 'https://docs.zhiyun-tms.com/releases/v2.9.0', createTime: '2026-07-10 10:12:36', updateTime: '2026-07-10 10:12:36' },
+            { changeLogId: 6, version: 'v2.8.5', type: 3, typeDesc: 'bug修复', publishAuthor: '王志强', publicDate: '2026-06-26', content: '修复运单调度分配车辆后司机端状态不同步的问题\n修复合同到期提醒延迟一天发送的问题', link: null, createTime: '2026-06-26 15:38:22', updateTime: '2026-06-26 15:38:22' },
+            { changeLogId: 5, version: 'v2.8.4', type: 3, typeDesc: 'bug修复', publishAuthor: '张伟', publicDate: '2026-06-12', content: '修复订单批量导入时部分字段解析错误的问题', link: null, createTime: '2026-06-12 09:52:41', updateTime: '2026-06-12 09:52:41' },
+            { changeLogId: 4, version: 'v2.8.0', type: 2, typeDesc: '功能更新', publishAuthor: '王建国', publicDate: '2026-06-01', content: '新增合同模板与合同类型管理\n新增费用项目管理\n优化车辆档案、司机档案维护体验', link: 'https://docs.zhiyun-tms.com/releases/v2.8.0', createTime: '2026-06-01 09:00:00', updateTime: '2026-06-01 09:00:00' }
+        ];
+
+        let currentPage = 1;
+        let pageSize = 10;
+
+        // ========== DOM ==========
+        const tbody = document.getElementById('logTableBody');
+        const totalCountEl = document.getElementById('totalCount');
+        const pageNumbers = document.getElementById('pageNumbers');
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const pageSizeSelect = document.getElementById('pageSizeSelect');
+
+        const filterKeyword = document.getElementById('filterKeyword');
+        const filterType = document.getElementById('filterType');
+        const filterStartDate = document.getElementById('filterStartDate');
+        const filterEndDate = document.getElementById('filterEndDate');
+        const btnSearch = document.getElementById('btnSearch');
+        const btnReset = document.getElementById('btnReset');
+
+        const detailModal = document.getElementById('detailModal');
+        const detailBody = document.getElementById('detailBody');
+        const btnCloseDetail = document.getElementById('btnCloseDetail');
+        const btnDetailClose = document.getElementById('btnDetailClose');
+
+        const btnAdd = document.getElementById('btnAdd');
+        const addModal = document.getElementById('addModal');
+        const addModalTitle = document.getElementById('addModalTitle');
+        const addVersion = document.getElementById('addVersion');
+        const addType = document.getElementById('addType');
+        const addAuthor = document.getElementById('addAuthor');
+        const addPublicDate = document.getElementById('addPublicDate');
+        const addContent = document.getElementById('addContent');
+        const addLink = document.getElementById('addLink');
+        const btnCloseAdd = document.getElementById('btnCloseAdd');
+        const btnCancelAdd = document.getElementById('btnCancelAdd');
+        const btnSaveAdd = document.getElementById('btnSaveAdd');
+
+        // ========== 更新类型徽标 ==========
+        const TYPE_CLASS_MAP = {
+            1: 'major',
+            2: 'feature',
+            3: 'bugfix'
+        };
+
+        function typeBadgeHtml(item) {
+            const cls = TYPE_CLASS_MAP[item.type] || '';
+            return `<span class="type-badge ${cls}">${escapeHtml(item.typeDesc || '—')}</span>`;
+        }
+
+        // ========== 数据过滤 ==========
+        function getFilteredList() {
+            const keyword = filterKeyword.value.trim().toLowerCase();
+            const typeVal = filterType.value;
+            const startDate = filterStartDate.value;
+            const endDate = filterEndDate.value;
+
+            return logData.filter(item => {
+                if (typeVal && String(item.type) !== typeVal) return false;
+                if (startDate && item.publicDate < startDate) return false;
+                if (endDate && item.publicDate > endDate) return false;
+                // 关键字模糊匹配：版本号 / 发布人 / 更新内容
+                if (keyword) {
+                    const version = (item.version || '').toLowerCase();
+                    const author = (item.publishAuthor || '').toLowerCase();
+                    const content = (item.content || '').toLowerCase();
+                    if (version.indexOf(keyword) === -1 && author.indexOf(keyword) === -1 && content.indexOf(keyword) === -1) return false;
+                }
+                return true;
+            });
+        }
+
+        // ========== 渲染表格 ==========
+        function renderTable() {
+            const filtered = getFilteredList();
+            const total = filtered.length;
+            const totalPages = Math.max(1, Math.ceil(total / pageSize));
+            if (currentPage > totalPages) currentPage = totalPages;
+            if (currentPage < 1) currentPage = 1;
+            const start = (currentPage - 1) * pageSize;
+            const pageData = filtered.slice(start, start + pageSize);
+
+            tbody.innerHTML = '';
+            totalCountEl.textContent = total;
+
+            if (total === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="5">
+                            <div class="empty-state">
+                                <div class="empty-icon">🔍</div>
+                                <div class="empty-text">暂无符合条件的更新日志</div>
+                                <div class="empty-hint">请调整筛选条件后重试</div>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+                renderPagination(total, totalPages);
+                return;
+            }
+
+            pageData.forEach(item => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td><span class="version-cell">${escapeHtml(item.version)}</span></td>
+                    <td>${typeBadgeHtml(item)}</td>
+                    <td>${escapeHtml(item.publishAuthor)}</td>
+                    <td><span class="time-cell">${item.publicDate}</span></td>
+                    <td>
+                        <div class="action-buttons">
+                            <button class="action-btn" data-action="view" data-id="${item.changeLogId}">查看详情</button>
+                            <button class="action-btn" data-action="edit" data-id="${item.changeLogId}">编辑</button>
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            renderPagination(total, totalPages);
+        }
+
+        // ========== 详情弹窗 ==========
+        function openDetail(id) {
+            const item = logData.find(l => l.changeLogId === id);
+            if (!item) return;
+
+            // 更新内容按行渲染为条目列表
+            const releaseItems = (item.content || '')
+                .split('\n')
+                .filter(line => line.trim())
+                .map(line => `<div class="release-item">${escapeHtml(line.trim())}</div>`)
+                .join('');
+
+            const linkHtml = item.link
+                ? `<a class="link-value" href="${escapeHtml(item.link)}" target="_blank" rel="noopener">${escapeHtml(item.link)}</a>`
+                : '<span class="value" style="color:#c9cdd4;">—</span>';
+
+            detailBody.innerHTML = `
+                <div class="detail-grid">
+                    <div class="detail-item">
+                        <span class="label">版本</span>
+                        <span class="value mono" style="font-weight:600;color:#1a68e8;">${escapeHtml(item.version)}</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="label">更新类型</span>
+                        <span class="value">${typeBadgeHtml(item)}</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="label">发布人</span>
+                        <span class="value">${escapeHtml(item.publishAuthor)}</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="label">发布日期</span>
+                        <span class="value mono">${item.publicDate}</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="label">创建时间</span>
+                        <span class="value mono">${item.createTime}</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="label">更新时间</span>
+                        <span class="value mono">${item.updateTime}</span>
+                    </div>
+                    <div class="detail-item full">
+                        <span class="label">跳转链接</span>
+                        ${linkHtml}
+                    </div>
+                </div>
+
+                <div class="detail-block">
+                    <div class="detail-block-title">更新内容</div>
+                    <div class="release-list">
+                        ${releaseItems || '<div style="color:#c9cdd4;">—</div>'}
+                    </div>
+                </div>
+            `;
+
+            detailModal.classList.add('show');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeDetail() {
+            detailModal.classList.remove('show');
+            document.body.style.overflow = '';
+        }
+
+        // ========== 事件绑定 ==========
+        tbody.addEventListener('click', function (e) {
+            const btn = e.target.closest('[data-action="view"], [data-action="edit"]');
+            if (!btn) return;
+            const id = Number(btn.getAttribute('data-id'));
+            if (btn.getAttribute('data-action') === 'edit') openEditModal(id);
+            else openDetail(id);
+        });
+
+        btnCloseDetail.addEventListener('click', closeDetail);
+        btnDetailClose.addEventListener('click', closeDetail);
+        detailModal.addEventListener('click', function (e) {
+            if (e.target === detailModal) closeDetail();
+        });
+
+        btnSearch.addEventListener('click', function () {
+            if (filterStartDate.value && filterEndDate.value && filterStartDate.value > filterEndDate.value) {
+                showToast('开始日期不能晚于结束日期', 'error');
+                return;
+            }
+            currentPage = 1;
+            renderTable();
+        });
+
+        btnReset.addEventListener('click', function () {
+            filterKeyword.value = '';
+            filterType.value = '';
+            filterStartDate.value = '';
+            filterEndDate.value = '';
+            currentPage = 1;
+            renderTable();
+        });
+
+        // 输入框回车触发查询
+        filterKeyword.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter') btnSearch.click();
+        });
+
+        // ========== 添加发布日志 ==========
+        const TYPE_DESC_MAP = {
+            1: '特大版本功能更新',
+            2: '功能更新',
+            3: 'bug修复'
+        };
+
+        function pad(n) { return n < 10 ? '0' + n : '' + n; }
+
+        function formatDate(d) {
+            return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+        }
+
+        function formatDateTime(d) {
+            return formatDate(d) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+        }
+
+        // 编辑中的记录ID，null 表示新增模式
+        let editingId = null;
+
+        function openAddModal() {
+            editingId = null;
+            addModalTitle.textContent = '添加发布日志';
+            btnSaveAdd.textContent = '保存发布';
+            addVersion.disabled = false;
+            document.getElementById('versionHint').style.display = 'none';
+            addVersion.value = '';
+            addType.value = '';
+            addAuthor.value = '';
+            addPublicDate.value = formatDate(new Date());
+            addContent.value = '';
+            addLink.value = '';
+            addModal.classList.add('show');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function openEditModal(id) {
+            const item = logData.find(l => l.changeLogId === id);
+            if (!item) return;
+            editingId = id;
+            addModalTitle.textContent = '编辑发布日志';
+            btnSaveAdd.textContent = '保存修改';
+            // 方案B：版本号作为唯一标识，发布后锁定不可修改
+            addVersion.disabled = true;
+            document.getElementById('versionHint').style.display = 'block';
+            addVersion.value = item.version;
+            addType.value = String(item.type);
+            addAuthor.value = item.publishAuthor;
+            addPublicDate.value = item.publicDate;
+            addContent.value = item.content;
+            addLink.value = item.link || '';
+            addModal.classList.add('show');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeAddModal() {
+            addModal.classList.remove('show');
+            document.body.style.overflow = '';
+        }
+
+        btnAdd.addEventListener('click', openAddModal);
+        btnCloseAdd.addEventListener('click', closeAddModal);
+        btnCancelAdd.addEventListener('click', closeAddModal);
+        addModal.addEventListener('click', function (e) {
+            if (e.target === addModal) closeAddModal();
+        });
+
+        btnSaveAdd.addEventListener('click', function () {
+            let version = addVersion.value.trim();
+            const typeVal = addType.value;
+            const author = addAuthor.value.trim();
+            const publicDate = addPublicDate.value;
+            const content = addContent.value.trim();
+            const link = addLink.value.trim();
+
+            if (!version) { showToast('请输入版本号', 'error'); addVersion.focus(); return; }
+            if (!typeVal) { showToast('请选择更新类型', 'error'); return; }
+            if (!author) { showToast('请输入发布人', 'error'); addAuthor.focus(); return; }
+            if (!publicDate) { showToast('请选择发布日期', 'error'); return; }
+            if (!content) { showToast('请输入更新内容', 'error'); addContent.focus(); return; }
+
+            // 版本号规范化：统一带 v 前缀
+            if (!version.startsWith('v')) version = 'v' + version;
+
+            // 版本号唯一校验（对应 version_unique 唯一键，编辑时排除自身）
+            if (logData.some(l => l.changeLogId !== editingId && l.version.toLowerCase() === version.toLowerCase())) {
+                showToast('版本号已存在，请更换（版本号唯一）', 'error');
+                addVersion.focus();
+                return;
+            }
+
+            const now = new Date();
+            if (editingId === null) {
+                // 新增：插入列表顶部
+                logData.unshift({
+                    changeLogId: Math.max.apply(null, logData.map(l => l.changeLogId)) + 1,
+                    version: version,
+                    type: Number(typeVal),
+                    typeDesc: TYPE_DESC_MAP[typeVal],
+                    publishAuthor: author,
+                    publicDate: publicDate,
+                    content: content,
+                    link: link || null,
+                    createTime: formatDateTime(now),
+                    updateTime: formatDateTime(now)
+                });
+            } else {
+                // 编辑：更新原记录，保留 changeLogId 与 createTime
+                const item = logData.find(l => l.changeLogId === editingId);
+                item.version = version;
+                item.type = Number(typeVal);
+                item.typeDesc = TYPE_DESC_MAP[typeVal];
+                item.publishAuthor = author;
+                item.publicDate = publicDate;
+                item.content = content;
+                item.link = link || null;
+                item.updateTime = formatDateTime(now);
+            }
+
+            // 按发布日期倒序重排，保证新增/编辑后列表有序
+            logData.sort((a, b) => b.publicDate.localeCompare(a.publicDate) || b.changeLogId - a.changeLogId);
+
+            closeAddModal();
+            showToast(editingId === null ? '发布成功' : '修改成功', 'success');
+            currentPage = 1;
+            renderTable();
+        });
+
+        prevBtn.addEventListener('click', function () {
+            if (currentPage > 1) { currentPage--; renderTable(); }
+        });
+
+        nextBtn.addEventListener('click', function () {
+            const totalPages = Math.max(1, Math.ceil(getFilteredList().length / pageSize));
+            if (currentPage < totalPages) { currentPage++; renderTable(); }
+        });
+
+        pageNumbers.addEventListener('click', function (e) {
+            const btn = e.target.closest('.page-nav-btn[data-page]');
+            if (btn) {
+                const p = Number(btn.getAttribute('data-page'));
+                if (p !== currentPage) { currentPage = p; renderTable(); }
+            }
+        });
+
+        pageSizeSelect.addEventListener('change', function () {
+            pageSize = Number(pageSizeSelect.value);
+            currentPage = 1;
+            renderTable();
+        });
+
+        // ========== 初始化 ==========
+        renderTable();
+    </script>
+</body>
+</html>

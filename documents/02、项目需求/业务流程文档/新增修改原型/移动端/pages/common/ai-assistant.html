@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>零壹TMS · 智能助手</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background: #f5f6f8;
+            overflow-x: hidden;
+        }
+
+        .page {
+            max-width: 100%;
+            margin: 0 auto;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background: #f5f6f8;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* 顶部导航栏（与跨角色公共页一致） */
+        .nav-bar {
+            flex-shrink: 0;
+            height: 46px;
+            background: #2d7aff;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            position: relative;
+        }
+
+        .nav-bar .nav-back {
+            width: 46px;
+            height: 46px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+
+        .nav-bar .nav-back svg {
+            width: 22px;
+            height: 22px;
+        }
+
+        .nav-bar .nav-title {
+            position: absolute;
+            left: 0;
+            right: 0;
+            text-align: center;
+            font-size: 17px;
+            font-weight: 600;
+            pointer-events: none;
+        }
+
+        .nav-bar .nav-right {
+            margin-left: auto;
+            padding: 0 14px;
+            font-size: 13px;
+            z-index: 2;
+            cursor: pointer;
+        }
+
+        /* 智能体选择栏（按角色渲染：平台端 3 个 / 司机端 2 个） */
+        .agent-bar {
+            flex-shrink: 0;
+            display: flex;
+            gap: 8px;
+            padding: 10px 12px 0;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .agent-item {
+            flex-shrink: 0;
+            padding: 6px 14px;
+            border: 1px solid #d8dee8;
+            border-radius: 16px;
+            background: #fff;
+            color: #555;
+            font-size: 13px;
+            cursor: pointer;
+        }
+
+        .agent-item.active {
+            background: #2d7aff;
+            border-color: #2d7aff;
+            color: #fff;
+            font-weight: 600;
+        }
+
+        /* 聊天消息区 */
+        .chat-body {
+            flex: 1;
+            overflow-y: auto;
+            overflow-x: hidden;
+            -webkit-overflow-scrolling: touch;
+            padding: 16px 12px;
+        }
+
+        .msg-row {
+            display: flex;
+            margin-bottom: 18px;
+        }
+
+        .msg-row .avatar {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .msg-row.ai .avatar {
+            background: #2d7aff;
+            color: #fff;
+            margin-right: 10px;
+        }
+
+        .msg-row.me {
+            flex-direction: row-reverse;
+        }
+
+        .msg-row.me .avatar {
+            background: #66bb9c;
+            color: #fff;
+            margin-left: 10px;
+        }
+
+        .msg-wrap {
+            max-width: 78%;
+            min-width: 0;
+        }
+
+        .bubble {
+            display: inline-block;
+            padding: 10px 13px;
+            border-radius: 8px;
+            font-size: 15px;
+            line-height: 1.55;
+            word-break: break-all;
+            background: #fff;
+            color: #333;
+        }
+
+        .msg-row.ai .bubble {
+            border-top-left-radius: 2px;
+        }
+
+        .msg-row.me .bubble {
+            background: #2d7aff;
+            color: #fff;
+            border-top-right-radius: 2px;
+        }
+
+        /* 底部输入栏 */
+        .chat-input {
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 12px;
+            background: #fff;
+            border-top: 1px solid #eee;
+        }
+
+        .chat-input input {
+            flex: 1;
+            height: 40px;
+            border: none;
+            outline: none;
+            background: #f2f3f5;
+            border-radius: 20px;
+            padding: 0 14px;
+            font-size: 15px;
+            color: #333;
+        }
+
+        .chat-input .send-btn {
+            flex-shrink: 0;
+            height: 40px;
+            padding: 0 18px;
+            border: none;
+            border-radius: 20px;
+            background: #2d7aff;
+            color: #fff;
+            font-size: 15px;
+            cursor: pointer;
+        }
+
+        .chat-input .send-btn:active {
+            background: #2670e8;
+        }
+
+        /* 轻提示 */
+        .toast {
+            position: absolute;
+            left: 50%;
+            bottom: 90px;
+            transform: translateX(-50%);
+            max-width: 80%;
+            background: rgba(0, 0, 0, .78);
+            color: #fff;
+            font-size: 13px;
+            line-height: 1.5;
+            padding: 9px 14px;
+            border-radius: 6px;
+            text-align: center;
+            opacity: 0;
+            visibility: hidden;
+            transition: all .2s;
+            z-index: 30;
+        }
+
+        .toast.show {
+            opacity: 1;
+            visibility: visible;
+        }
+    </style>
+</head>
+<body>
+    <div class="page">
+        <!-- 顶部导航栏 -->
+        <div class="nav-bar">
+            <div class="nav-back" id="navBack">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M15 5l-7 7 7 7"/>
+                </svg>
+            </div>
+            <div class="nav-title" id="navTitle">智能助手</div>
+            <div class="nav-right" id="navRight">清空</div>
+        </div>
+
+        <!-- 智能体选择栏 -->
+        <div class="agent-bar" id="agentBar"></div>
+
+        <!-- 聊天区 -->
+        <div class="chat-body" id="chatBody"></div>
+
+        <!-- 输入栏 -->
+        <div class="chat-input">
+            <input id="chatInput" type="text" placeholder="请输入你的问题" autocomplete="off">
+            <button class="send-btn" id="sendBtn" type="button">发送</button>
+        </div>
+
+        <!-- 轻提示 -->
+        <div class="toast" id="toast"></div>
+    </div>
+
+    <script>
+        // ==================== 原型说明 ====================
+        // 本页为跨角色公共页原型（pages/common/ai-assistant.html），入口为两端主页面右下角的浮动气泡（css/aifab.css + js/aifab.js）
+        // 智能体选择：平台端（tms_ai_role=platform）通用智能体 / 知识库助手 / 运务智能体；司机端（driver）通用智能体 / 知识库助手
+        // 角色由来源页写入 sessionStorage tms_ai_role（file:// 协议下不使用 URL Query String）
+        // 通用智能体自动路由：识别意图后自动分发至当前角色已接入的垂直智能体并在本会话返回结果，无需手动切换
+        // 内置模拟问答库（关键词匹配）仅用于演示，未命中返回占位引导文案，待接入大模型 / 私有化 RAG 后替换
+
+        var ROLE_AGENTS = {
+            platform: ['general', 'knowledge', 'transport'],
+            driver: ['general', 'knowledge']
+        };
+
+        var AGENTS = {
+            general: {
+                name: '通用智能体',
+                avatar: '通',
+                welcome: '你好，我是通用智能体，你的统一入口与调度中枢。我能：\n'
+                    + '1. 意图识别：理解你的输入属于哪个业务域，并结合你的角色权限判断可用范围；\n'
+                    + '2. 精准路由：将任务分发至对应的垂直智能体，并携带上下文参数；\n'
+                    + '3. 组合调度：对复杂任务自动编排多个智能体协作完成；\n'
+                    + '4. 兜底引导：意图不明确时主动引导你补充需求，并推荐可用的助手能力。\n'
+                    + '你可以直接描述问题，我会识别意图并路由到合适的智能体；也可以在上方手动选择智能体。',
+                reply: '（原型演示）意图识别与路由能力待接入大模型后生效。你可以描述一个业务问题，我会引导你补充需求并推荐可用的助手能力。'
+            },
+            knowledge: {
+                name: '知识库助手',
+                avatar: '知',
+                welcome: '你好，我是知识库助手，基于系统内部业务功能与数据构建的私有化 RAG 问答。我能：\n'
+                    + '1. 功能问答：当前角色可以做什么事、TMS 核心业务流程是怎样的、新用户如何使用系统等；\n'
+                    + '2. 术语解释与编码查询：解释 TMS 术语的标准含义，并说明该术语涉及的功能模块与操作。\n'
+                    + '例如你可以问：「运单的应付结算是什么流程？」「什么是截单？」',
+                reply: '（原型演示）知识库检索待接入私有化 RAG 后生效。你可以输入一个 TMS 术语，如「截单」「应付结算」，我会给出标准解释与涉及的模块。'
+            },
+            transport: {
+                name: '运务智能体',
+                avatar: '运',
+                welcome: '你好，我是运务智能体，专注运单全生命周期的智能辅助。我能：\n'
+                    + '1. 智能订单：识别系统中待处理的订单并给出建议（如分配司机、调整货主），可基于货物类型、线路与历史单据快速生成订单草稿（关键数据需人工确认）；\n'
+                    + '2. 智能调度：结合货物类型、线路、车辆载重、司机位置与历史承运表现，推荐最优车辆与司机组合；识别需调整或补全数据的运单并给出填写建议（数据确定需人工介入）；\n'
+                    + '3. 智能审核：对审批内容智能摘要与风险提示，支持审批意见智能生成，减少重复填写；\n'
+                    + '4. 异常处理：智能识别延误、偏航、超时停留等运单异常，人工介入确认后写入运单异常；对异常在途费用（金额偏离历史均值、重复报销、科目错配）智能预警，并对费用趋势进行预测分析。\n\n'
+                    + '对于需要处理的事务，我会先规划处理步骤，再通过对话引导你一步步完成。\n'
+                    + '例如你可以问：「今天有哪些订单需要处理？」「推荐一辆去佛山的车。」',
+                reply: '（原型演示）运单分析能力待接入大模型后生效。你可以描述一个运单场景，如「今天有哪些订单需要处理」，我会给出处理建议。'
+            }
+        };
+
+        // 模拟问答库：按智能体分组，依次匹配关键词（命中即返回），仅用于原型演示
+        var MOCK_QA = {
+            general: [
+                {
+                    keys: ['运单', '订单', '调度', '派车', '司机', '车辆', '处理'],
+                    target: 'transport',
+                    reply: '【意图识别】\n'
+                        + '- 业务域：运务 · 智能调度\n'
+                        + '- 意图：查询 / 处理运单与派车需求\n'
+                        + '- 权限判断：当前角色具备运单管理权限，通过 ✓\n\n'
+                        + '【精准路由】\n'
+                        + '- 目标智能体：运务智能体\n'
+                        + '- 携带上下文：业务域=运务、操作=调度建议\n\n'
+                        + '正在为你路由至运务智能体处理，请稍候…'
+                },
+                {
+                    keys: ['截单', '术语', '是什么', '意思', '流程', '概念'],
+                    target: 'knowledge',
+                    reply: '【意图识别】\n'
+                        + '- 业务域：系统知识 · 术语问答\n'
+                        + '- 意图：概念解释\n'
+                        + '- 权限判断：公开知识，无需特殊权限 ✓\n\n'
+                        + '【精准路由】\n'
+                        + '- 目标智能体：知识库助手\n'
+                        + '- 携带上下文：业务域=知识、查询类型=术语解释\n\n'
+                        + '正在为你路由至知识库助手处理，请稍候…'
+                },
+                {
+                    keys: ['审批', '审核'],
+                    reply: '【意图识别】\n'
+                        + '- 业务域：审批 · 流程\n'
+                        + '- 意图：协助审批操作\n'
+                        + '- 权限判断：审批涉及系统流程，智能体不可代为执行 ✗\n\n'
+                        + '【兜底引导】审批必须由有权限的审批人在系统中完成。智能助手可协助生成审批意见与摘要，但不会直接执行审批动作。'
+                },
+                {
+                    keys: ['应收', '应付', '核算', '结算'],
+                    reply: '【意图识别】\n'
+                        + '- 业务域：财务 · 应收应付核算\n'
+                        + '- 意图：核算数据查询\n'
+                        + '- 权限判断：移动端未接入财务智能体，核算建议通过系统功能处理 ✗\n\n'
+                        + '【兜底引导】涉及资金与核算的操作建议走系统功能（费用管理 / 应付结算），保证留痕与审批。'
+                },
+                {
+                    keys: ['天气', '笑话', '闲聊'],
+                    reply: '【意图识别】\n'
+                        + '- 业务域：无法匹配 ✗\n'
+                        + '- 意图：与 TMS 业务无关\n\n'
+                        + '【兜底引导】我是物流运输业务助手，可帮助你：查询运单与调度、了解系统功能与术语。请描述你的业务需求，或在上方选择合适的智能体。'
+                }
+            ],
+            knowledge: [
+                {
+                    keys: ['截单'],
+                    reply: '【截单】运单停止后续作业操作的业务动作。截单后运单不再允许装卸货等操作（原型中以「运输完成 / 作废」状态表示已截单）。\n\n'
+                        + '涉及模块：\n'
+                        + '- 运单列表（状态流转与操作按钮）\n'
+                        + '- 装卸货（截单后不可再新增 / 编辑装卸货记录）\n'
+                        + '- 运单详情（装卸货记录只读查看）'
+                },
+                {
+                    keys: ['应付结算', '结算'],
+                    reply: '【应付结算】运输完成后，平台按应付费用项（现金、油卡等）与车队 / 司机完成费用结算的流程。\n\n'
+                        + '涉及模块：\n'
+                        + '- 移动端平台 · 运单「应付结算」按钮进入结算页\n'
+                        + '- 运单列表（状态「未申请」表示运输完成但未提交结算，「已支付」表示结算完成）\n'
+                        + '- 运单详情（应付金额按应付费用项求和展示）\n\n'
+                        + '流程：运输完成 → 提交应付结算（生成结算单）→ 审批 → 已支付。'
+                },
+                {
+                    keys: ['在途费用', '费用上报'],
+                    reply: '【在途费用】运输过程中产生的费用（现金、油费、ETC、尿素等），由司机在移动端上报，经平台审核后纳入核算。\n\n'
+                        + '涉及模块：\n'
+                        + '- 移动端司机端 · 在途费用（费用上报入口，按运单维度）\n'
+                        + '- 管理端 · 在途费用（费用科目维护）\n'
+                        + '- 平台端费用列表与审批（待审核状态优先展示）'
+                },
+                {
+                    keys: ['铅封'],
+                    reply: '【铅封】运输途中防止货厢被私自开启的封条，铅封号用于全程追踪与交接核验。\n\n'
+                        + '涉及模块：\n'
+                        + '- 运单详情 · 铅封号（运输中可编辑，编辑后同步列表页）'
+                },
+                {
+                    keys: ['运单流程', '业务流程', '流程'],
+                    reply: '【TMS 核心业务流程】一单运单从下单到结算的全流程：\n\n'
+                        + '下单 → 待接单 → 司机接单 → 运输中（多次装卸货、在途费用上报）→ 运输完成 → 应付结算（未申请 → 已支付）；另支持运单作废。\n\n'
+                        + '关键节点：\n'
+                        + '- 运输中：可多次装卸货，完成前最后一条装卸货记录必须为卸货\n'
+                        + '- 运输完成后运单数据只读，不可再修改'
+                },
+                {
+                    keys: ['使用', '怎么用', '新用户', '新手', '角色可以'],
+                    reply: '【新用户指引】系统按角色分为两端：\n\n'
+                        + '- 平台端（管理端 + 移动端平台）：订单创建、派车、运单管理、费用审核、应付结算、企业资料等；\n'
+                        + '- 司机端（移动端司机）：接单、装卸货上传、在途费用上报、个人中心。\n\n'
+                        + '建议按「订单 → 运单 → 费用 → 结算」顺序熟悉功能；遇到术语可随时问我。'
+                }
+            ],
+            transport: [
+                {
+                    keys: ['调度', '推荐', '派车', '车'],
+                    task: 'dispatch',
+                    reply: '【智能调度建议】已结合货物类型、线路、车辆载重、司机位置与历史承运表现完成匹配：\n\n'
+                        + '推荐组合：\n'
+                        + '1. 川GS1021 · 张翠山（历史准点率 98%，本月承运 6 次）— 综合评分 9.2\n'
+                        + '2. 川GS1023 · 谢逊（历史准点率 95%，本月承运 4 次）— 综合评分 8.8\n'
+                        + '3. 川GS1031 · 韦一笑（历史准点率 92%，本月承运 3 次）— 综合评分 8.5\n\n'
+                        + '建议：优先选择 川GS1021 / 张翠山 组合（评分最高，且常跑佛山线路）。\n'
+                        + '提示：调度结果仅供参考，请人工确认后在系统中完成派车。\n\n'
+                        + '【处理步骤规划】\n'
+                        + '1. 确认推荐组合 → 2. 前往订单分配完成派车 → 3. 提交并核对\n\n'
+                        + '回复「下一步」开始引导处理。'
+                },
+                {
+                    keys: ['异常', '延误', '偏航', '停留'],
+                    task: 'abnormal',
+                    reply: '【运单异常处理】扫描运输中运单，发现以下疑似异常：\n\n'
+                        + '1. TYD202610210008：预计到货超时（已延误 2 小时 35 分）\n'
+                        + '2. TYD202610220001：行驶轨迹偏离规划线路（距航线 12km）\n'
+                        + '3. TYD202610220005：装货地超时停留（已停留 6 小时）\n\n'
+                        + '处理建议：请人工核实以上异常，确认后将在系统中写入对应运单的异常记录。\n\n'
+                        + '【处理步骤规划】\n'
+                        + '1. 核实异常 → 2. 写入运单异常 → 3. 复核\n\n'
+                        + '回复「下一步」开始引导处理。'
+                },
+                {
+                    keys: ['订单', '待处理', '处理'],
+                    task: 'order',
+                    reply: '【智能订单建议】当前系统有待处理订单如下：\n\n'
+                        + '1. TDD202611090014：已超过 2 小时未分配司机，建议尽快派车；\n'
+                        + '2. TDD202611090015：货主信息与历史记录不一致，建议核对后调整货主；\n'
+                        + '3. TDD202611090016：可基于货物类型（钢铁）、线路与历史单据快速生成运单草稿，关键数据需人工确认后提交。\n\n'
+                        + '提示：以上建议仅供参考，请在订单管理 / 运单管理页面人工处理。\n\n'
+                        + '【处理步骤规划】\n'
+                        + '1. 核对订单信息 → 2. 分配司机 → 3. 人工确认提交\n\n'
+                        + '回复「下一步」开始引导处理。'
+                },
+                {
+                    keys: ['费用', '报销', '预警', '趋势', '科目'],
+                    task: 'expense',
+                    reply: '【异常费用预警】扫描近期在途费用，发现以下风险：\n\n'
+                        + '1. TYD202610220001：油费 1200 元，偏离历史均值 45%，请核实加油量；\n'
+                        + '2. TYD202610220003：检测到疑似重复报销（同一发票号两次上报）；\n'
+                        + '3. TYD202610230002：科目错配（尿素费用计入现金科目）。\n\n'
+                        + '【费用趋势预测】近 4 周油费呈上升趋势（环比 +6.8%），尿素费用平稳；预计下周在途费用总额约 3.2 万元。\n\n'
+                        + '提示：预警结果仅供参考，请人工核实后在系统中处理。\n\n'
+                        + '【处理步骤规划】\n'
+                        + '1. 核实异常费用 → 2. 审核处理 → 3. 趋势复核\n\n'
+                        + '回复「下一步」开始引导处理。'
+                }
+            ]
+        };
+
+        // 运务智能体：事务处理步骤（对话式引导用户逐步完成，原型演示）
+        var TASK_STEPS = {
+            dispatch: {
+                steps: [
+                    '第 1 步 · 确认车辆与司机：请回复「确认」选用推荐组合 川GS1021 / 张翠山，或回复「换一批」重新推荐。',
+                    '第 2 步 · 打开派车页面：请前往「订单管理 → 订单分配」，选择对应订单，填写车辆与司机。',
+                    '第 3 步 · 提交派车：核对信息无误后点击确定完成派车。'
+                ],
+                done: '派车事务引导完成。请在系统中核对派车结果，如还有运单需要处理，随时告诉我。'
+            },
+            order: {
+                steps: [
+                    '第 1 步 · 核对订单信息：请打开「订单管理 → 订单详情」，核对货主、货物、线路等关键信息。',
+                    '第 2 步 · 分配司机：在「订单分配」中选择司机与车辆，或按系统推荐组合执行。',
+                    '第 3 步 · 确认提交：人工确认关键数据无误后提交，生成运单。'
+                ],
+                done: '订单处理引导完成。请人工复核生成的订单草稿与运单信息。'
+            },
+            abnormal: {
+                steps: [
+                    '第 1 步 · 核实异常：请打开「运单管理」查看异常运单详情，确认延误 / 偏航 / 停留是否属实。',
+                    '第 2 步 · 写入异常：确认属实后，在运单详情中写入异常记录并选择异常类型。',
+                    '第 3 步 · 复核完成：保存后复核异常记录是否完整。'
+                ],
+                done: '运单异常处理引导完成。异常记录已提示在系统中写入，请复核。'
+            },
+            expense: {
+                steps: [
+                    '第 1 步 · 核实异常费用：请打开「费用管理 → 费用列表」，核对预警费用的金额、发票与科目。',
+                    '第 2 步 · 审核处理：对确属异常的费用执行驳回 / 调整，系统保留处理留痕。',
+                    '第 3 步 · 趋势复核：在费用趋势页确认预测数据与实际情况一致。'
+                ],
+                done: '异常费用处理引导完成。请人工确认处理结果。'
+            }
+        };
+        var transportTask = null; // { steps: {...}, idx: 0 } 当前进行中的事务引导
+
+        var currentRole = sessionStorage.getItem('tms_ai_role') === 'driver' ? 'driver' : 'platform';
+        var currentAgent = 'general';
+
+        var $chatBody = document.getElementById('chatBody');
+        var $agentBar = document.getElementById('agentBar');
+        var $input = document.getElementById('chatInput');
+        var $toast = document.getElementById('toast');
+        var toastTimer = null;
+
+        function esc(s) {
+            return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        }
+
+        function showToast(msg) {
+            $toast.textContent = msg;
+            $toast.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(function () {
+                $toast.classList.remove('show');
+            }, 2000);
+        }
+
+        // 以指定智能体身份追加消息（who=ai/me）
+        function appendMsgAs(agentKey, who, text) {
+            var agent = AGENTS[agentKey];
+            var row = document.createElement('div');
+            row.className = 'msg-row ' + who;
+            row.innerHTML = '<div class="avatar">' + (who === 'ai' ? agent.avatar : '我') + '</div>'
+                + '<div class="msg-wrap"><div class="bubble">' + esc(text).replace(/\n/g, '<br>') + '</div></div>';
+            $chatBody.appendChild(row);
+            $chatBody.scrollTop = $chatBody.scrollHeight;
+        }
+
+        // 按智能体匹配模拟问答（命中返回 QA 条目，未命中返回 null）
+        function matchQA(agentKey, text) {
+            var list = MOCK_QA[agentKey] || [];
+            for (var i = 0; i < list.length; i++) {
+                for (var j = 0; j < list[i].keys.length; j++) {
+                    if (text.indexOf(list[i].keys[j]) !== -1) {
+                        return list[i];
+                    }
+                }
+            }
+            return null;
+        }
+
+        // 按智能体生成回答：命中模拟问答返回演示内容，未命中返回占位引导文案
+        function replyOf(agentKey, text) {
+            var qa = matchQA(agentKey, text);
+            return qa ? qa.reply : AGENTS[agentKey].reply;
+        }
+
+        // 运务智能体回答：支持对话式步骤引导（回复「下一步 / 确认 / 完成 / 取消」控制步骤流转）
+        function transportReply(text) {
+            if (transportTask) {
+                if (text.indexOf('取消') !== -1 || text.indexOf('结束') !== -1) {
+                    transportTask = null;
+                    return '已结束当前事务引导。如还有其他事务需要处理，随时告诉我。';
+                }
+                if (text.indexOf('完成') !== -1) {
+                    var doneText = transportTask.steps.done;
+                    transportTask = null;
+                    return doneText;
+                }
+                if (text.indexOf('换一批') !== -1) {
+                    return '已为你重新推荐备选组合（演示）。请人工确认后回复「确认」继续当前步骤。';
+                }
+                if (['下一步', '继续', '确认'].some(function (w) { return text.indexOf(w) !== -1; })) {
+                    var t = transportTask;
+                    if (t.idx < t.steps.steps.length) {
+                        var step = t.steps.steps[t.idx];
+                        t.idx++;
+                        if (t.idx < t.steps.steps.length) {
+                            return step + '\n\n（回复「下一步」继续，回复「完成」结束）';
+                        }
+                        return step + '\n\n（回复「完成」结束引导）';
+                    }
+                    transportTask = null;
+                    return t.steps.done;
+                }
+            }
+            // 非步骤命令：清除旧任务，按模拟问答回答；命中事务类问答时创建引导任务
+            transportTask = null;
+            var qa = matchQA('transport', text);
+            if (qa) {
+                if (qa.task) {
+                    transportTask = { steps: TASK_STEPS[qa.task], idx: 0 };
+                }
+                return qa.reply;
+            }
+            return AGENTS.transport.reply;
+        }
+
+        // 渲染智能体选择栏（按角色）
+        function renderAgentBar() {
+            var list = ROLE_AGENTS[currentRole];
+            var html = '';
+            for (var i = 0; i < list.length; i++) {
+                html += '<div class="agent-item' + (list[i] === currentAgent ? ' active' : '') + '" data-agent="' + list[i] + '">' + AGENTS[list[i]].name + '</div>';
+            }
+            $agentBar.innerHTML = html;
+        }
+
+        function send(text) {
+            text = (text || $input.value).trim();
+            if (!text) {
+                return;
+            }
+            appendMsgAs(currentAgent, 'me', text);
+            $input.value = '';
+            var agentKey = currentAgent;
+            if (agentKey === 'general') {
+                // 通用智能体：先输出意图识别 + 路由结果；命中可路由意图且目标智能体在当前角色已接入时自动分发，
+                // 由目标智能体在同一会话流中直接返回结果，无需用户手动切换
+                var qa = matchQA('general', text);
+                setTimeout(function () {
+                    if (qa) {
+                        if (qa.target && ROLE_AGENTS[currentRole].indexOf(qa.target) !== -1) {
+                            appendMsgAs('general', 'ai', qa.reply);
+                            setTimeout(function () {
+                                appendMsgAs(qa.target, 'ai', '（' + AGENTS[qa.target].name + ' · 自动路由）\n\n' + replyOf(qa.target, text));
+                            }, 1400);
+                        } else {
+                            appendMsgAs('general', 'ai', qa.reply + '\n\n【路由结果】该业务域对应的智能体在当前角色下暂未接入，你可以手动选择可用智能体，或在对应功能页面直接操作。');
+                        }
+                    } else {
+                        appendMsgAs('general', 'ai', AGENTS.general.reply);
+                    }
+                }, 300);
+                return;
+            }
+            if (agentKey === 'transport') {
+                // 运务智能体：支持对话式步骤引导（回复「下一步 / 确认 / 完成 / 取消」控制步骤流转）
+                setTimeout(function () {
+                    appendMsgAs(agentKey, 'ai', transportReply(text));
+                }, 300);
+                return;
+            }
+            // 垂直智能体：直接按当前智能体返回模拟问答 / 占位引导文案，待接入大模型 / RAG
+            setTimeout(function () {
+                appendMsgAs(agentKey, 'ai', replyOf(agentKey, text));
+            }, 300);
+        }
+
+        // ==================== 交互 ====================
+        document.getElementById('sendBtn').addEventListener('click', function () { send(); });
+
+        $input.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter') send();
+        });
+
+        // 智能体切换：重置会话并展示对应欢迎语
+        $agentBar.addEventListener('click', function (e) {
+            var item = e.target.closest('.agent-item');
+            if (!item) {
+                return;
+            }
+            var key = item.getAttribute('data-agent');
+            if (!AGENTS[key] || key === currentAgent) {
+                return;
+            }
+            currentAgent = key;
+            renderAgentBar();
+            $chatBody.innerHTML = '';
+            appendMsgAs(key, 'ai', AGENTS[key].welcome);
+        });
+
+        document.getElementById('navRight').addEventListener('click', function () {
+            $chatBody.innerHTML = '';
+            appendMsgAs(currentAgent, 'ai', AGENTS[currentAgent].welcome);
+            showToast('已清空本次会话');
+        });
+
+        // 返回上一页（平台端 / 司机端共用，不写死入口）
+        document.getElementById('navBack').addEventListener('click', function () {
+            history.back();
+        });
+
+        // 初始：按角色渲染智能体选择栏，默认通用智能体欢迎语
+        renderAgentBar();
+        appendMsgAs('general', 'ai', AGENTS.general.welcome);
+    </script>
+</body>
+</html>

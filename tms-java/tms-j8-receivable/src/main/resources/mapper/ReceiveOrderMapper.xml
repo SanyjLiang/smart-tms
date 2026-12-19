@@ -1,0 +1,320 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zeroone.star.j8.receivable.mapper.ReceiveOrderMapper">
+    <select id="findOperators" resultType="com.zeroone.star.j8.receivable.entity.RocOperator">
+        SELECT e.employee_id, e.enterprise_id, e.actual_name, CAST(e.administrator_flag AS SIGNED) AS administrator_flag,
+               (e.disabled_flag = 0 AND e.leave_flag = 0 AND e.deleted_flag = 0) AS active
+        FROM t_employee e
+        WHERE e.login_name = #{loginName}
+        <if test="enterpriseId != null">
+            AND e.enterprise_id = #{enterpriseId}
+        </if>
+        ORDER BY (e.employee_id = #{tokenUserId}) DESC, e.employee_id
+        LIMIT 2
+    </select>
+
+    <select id="hasPermission" resultType="boolean">
+        SELECT EXISTS (
+            SELECT 1
+            FROM t_menu m
+            WHERE m.perms_identifier = #{permission} AND m.disabled_flag = 0 AND m.deleted_flag = 0
+              AND (
+                EXISTS (
+                    SELECT 1 FROM t_employee_menu em
+                    WHERE em.menu_id = m.menu_id AND em.employee_id = #{employeeId}
+                )
+                OR EXISTS (
+                    SELECT 1
+                    FROM t_role_employee re
+                    JOIN t_role r ON r.role_id = re.role_id AND r.enterprise_id = #{enterpriseId}
+                    JOIN t_role_menu rm ON rm.role_id = re.role_id
+                    WHERE re.employee_id = #{employeeId} AND rm.menu_id = m.menu_id
+                )
+              )
+        )
+    </select>
+
+    <sql id="orderColumns">
+        ro.receive_order_id, ro.receive_order_number, ro.shipper_id, ro.total_amount, ro.tax_point,
+        ro.make_invoice_flag, ro.business_date, ro.check_status, ro.invoice_status, ro.verification_flag,
+        ro.deleted_flag, ro.check_remark, ro.attachment, ro.delete_remark, ro.create_user_id,
+        ro.create_user_name, ro.create_time, s.short_name, s.consignor
+    </sql>
+
+    <sql id="shipperJoin">
+        LEFT JOIN t_shipper s ON s.shipper_id = ro.shipper_id
+          AND (s.enterprise_id = ro.enterprise_id OR EXISTS (
+              SELECT 1 FROM t_shipper_enterprise se
+              WHERE se.shipper_id = s.shipper_id AND se.enterprise_id = ro.enterprise_id
+          ))
+    </sql>
+
+    <select id="selectRocPage" resultType="com.zeroone.star.j8.receivable.entity.RocOrderRow">
+        SELECT <include refid="orderColumns"/>,
+               (SELECT i.invoice_name
+                FROM t_receive_order_invoice i
+                WHERE i.receive_order_id = ro.receive_order_id AND i.invoice_status IN (0, 1, 2)
+                ORDER BY i.create_time DESC, i.receive_order_invoice_id DESC
+                LIMIT 1) AS invoice_name
+        FROM t_receive_order ro
+        <include refid="shipperJoin"/>
+        WHERE ro.enterprise_id = #{enterpriseId}
+          AND ro.deleted_flag = COALESCE(#{query.deletedFlag}, 0)
+        <if test="query.keyword != null and query.keyword.trim() != ''">
+            AND (LOCATE(TRIM(#{query.keyword}), ro.receive_order_number) &gt; 0
+              OR LOCATE(TRIM(#{query.keyword}), ro.create_user_name) &gt; 0)
+        </if>
+        <if test="query.shipper != null and query.shipper.trim() != ''">
+            AND (LOCATE(TRIM(#{query.shipper}), s.consignor) &gt; 0
+              OR LOCATE(TRIM(#{query.shipper}), s.short_name) &gt; 0)
+        </if>
+        <if test="query.sales != null and query.sales.trim() != ''">
+            AND EXISTS (SELECT 1 FROM t_employee e
+                WHERE e.employee_id = s.manager_id AND e.enterprise_id = ro.enterprise_id
+                  AND LOCATE(TRIM(#{query.sales}), e.actual_name) &gt; 0)
+        </if>
+        <if test="query.customerService != null and query.customerService.trim() != ''">
+            AND EXISTS (SELECT 1 FROM t_employee e
+                WHERE e.employee_id = s.customer_service_id AND e.enterprise_id = ro.enterprise_id
+                  AND LOCATE(TRIM(#{query.customerService}), e.actual_name) &gt; 0)
+        </if>
+        <if test="query.makeInvoiceFlag != null">
+            AND ro.make_invoice_flag = #{query.makeInvoiceFlag}
+        </if>
+        <if test="query.invoiceStatus != null">
+            AND ro.invoice_status = #{query.invoiceStatus}
+        </if>
+        <if test="query.checkStatus != null">
+            AND ro.check_status = #{query.checkStatus}
+        </if>
+        <if test="dates.createStart != null">
+            AND ro.create_time &gt;= #{dates.createStart}
+        </if>
+        <if test="dates.createEnd != null">
+            AND ro.create_time &lt; #{dates.createEnd}
+        </if>
+        <if test="dates.businessStart != null">
+            AND ro.business_date &gt;= #{dates.businessStart}
+        </if>
+        <if test="dates.businessEnd != null">
+            AND ro.business_date &lt; #{dates.businessEnd}
+        </if>
+        ORDER BY ro.create_time DESC, ro.receive_order_id DESC
+    </select>
+
+    <select id="selectRocDetail" resultType="com.zeroone.star.j8.receivable.entity.RocOrderRow">
+        SELECT <include refid="orderColumns"/>, ro.check_user_name, ro.check_time,
+               ro.check_attachment, ro.bill_attachment
+        FROM t_receive_order ro
+        <include refid="shipperJoin"/>
+        WHERE ro.receive_order_id = #{id} AND ro.enterprise_id = #{enterpriseId}
+    </select>
+
+    <select id="selectWaybillCharges" resultType="com.zeroone.star.project.vo.j8.receivable.RocOrderVO$WaybillCharge">
+        SELECT r.waybill_id, w.waybill_number, r.receive_amount, r.remark
+        FROM t_receive_order_waybill r
+        LEFT JOIN t_waybill w ON w.waybill_id = r.waybill_id AND w.enterprise_id = #{enterpriseId}
+        WHERE r.receive_order_id = #{id}
+        ORDER BY r.receive_waybill_id
+    </select>
+
+    <select id="selectInvoices" resultType="com.zeroone.star.project.vo.j8.receivable.InvoiceVO">
+        SELECT i.receive_order_invoice_id, ro.receive_order_number, i.invoice_type, i.invoice_kind_type,
+               i.invoice_amount, i.invoice_name, i.invoice_no, i.invoice_status, i.courier_number
+        FROM t_receive_order_invoice i
+        JOIN t_receive_order ro ON ro.receive_order_id = i.receive_order_id AND ro.enterprise_id = #{enterpriseId}
+        WHERE i.receive_order_id = #{id}
+        ORDER BY i.create_time DESC, i.receive_order_invoice_id DESC
+    </select>
+
+    <select id="selectMailAddresses" resultType="com.zeroone.star.project.vo.j8.receivable.RocOrderVO$MailAddress">
+        SELECT id, receive_person, receive_person_phone, receive_province_name, receive_city_name,
+               receive_district_name, receive_address, email
+        FROM t_receive_order_mail_address
+        WHERE receive_order_id = #{id}
+        ORDER BY create_time DESC, id DESC
+    </select>
+
+    <select id="selectVerificationRecords" resultType="com.zeroone.star.project.vo.j8.receivable.RocOrderVO$VerificationRecord">
+        SELECT record_id, verification_time, verification_amount, sequence_code, remark
+        FROM t_receive_order_verification
+        WHERE receive_order_id = #{id}
+        ORDER BY verification_time DESC, record_id DESC
+    </select>
+
+    <select id="lockRoc" resultType="com.zeroone.star.j8.receivable.entity.ReceiveOrder">
+        SELECT receive_order_id, check_status
+        FROM t_receive_order
+        WHERE receive_order_id = #{id} AND enterprise_id = #{enterpriseId} AND deleted_flag = 0
+        FOR UPDATE
+    </select>
+
+    <update id="confirmRoc">
+        UPDATE t_receive_order
+        SET check_status = #{confirmed}, check_user_id = #{operator.employeeId},
+            check_user_name = #{operator.actualName}, check_time = #{confirmTime},
+            check_attachment = COALESCE(#{attachment}, check_attachment),
+            update_user_id = #{operator.employeeId}, update_time = CURRENT_TIMESTAMP,
+            update_version = update_version + 1
+        WHERE receive_order_id = #{id} AND enterprise_id = #{operator.enterpriseId}
+          AND deleted_flag = 0 AND check_status = #{pending}
+    </update>
+
+    <sql id="discardableInvoice">
+        (COALESCE(i.invoice_status, 1) = 3 OR (
+            COALESCE(i.invoice_status, 1) = 1 AND i.invoice_time IS NULL
+            AND NULLIF(TRIM(i.invoice_number), '') IS NULL
+        ))
+    </sql>
+
+    <update id="voidRoc">
+        UPDATE t_receive_order ro
+        SET ro.deleted_flag = 1, ro.delete_remark = #{remark}, ro.update_user_id = #{operator.employeeId},
+            ro.update_time = CURRENT_TIMESTAMP, ro.update_version = ro.update_version + 1
+        WHERE ro.receive_order_id = #{id} AND ro.enterprise_id = #{operator.enterpriseId}
+          AND ro.deleted_flag = 0 AND ro.check_status = #{pending}
+          AND ro.invoice_status IN (1, 3) AND ro.verification_flag = 0
+          AND NOT EXISTS (
+              SELECT 1 FROM t_receive_order_invoice i
+              WHERE i.receive_order_id = ro.receive_order_id
+                AND NOT <include refid="discardableInvoice"/>
+          )
+          AND NOT EXISTS (
+              SELECT 1 FROM t_receive_order_verification v
+              WHERE v.receive_order_id = ro.receive_order_id
+          )
+    </update>
+
+    <update id="releaseWaybills">
+        UPDATE t_waybill w
+        JOIN t_receive_order_waybill detail ON detail.waybill_id = w.waybill_id
+          AND detail.receive_order_id = #{id}
+        SET w.submit_receive_flag = 0
+        WHERE w.enterprise_id = #{enterpriseId} AND w.submit_receive_flag = 1
+          AND NOT EXISTS (
+              SELECT 1
+              FROM t_receive_order_waybill other
+              JOIN t_receive_order active ON active.receive_order_id = other.receive_order_id
+                AND active.enterprise_id = #{enterpriseId} AND active.deleted_flag = 0
+              WHERE other.waybill_id = w.waybill_id AND other.receive_order_id != #{id}
+          )
+    </update>
+
+    <delete id="deleteWaybillDetails">
+        DELETE FROM t_receive_order_waybill WHERE receive_order_id = #{id}
+    </delete>
+
+    <delete id="deleteInvoiceApplications">
+        DELETE i FROM t_receive_order_invoice i
+        WHERE i.receive_order_id = #{id} AND <include refid="discardableInvoice"/>
+    </delete>
+
+    <select id="findRemainingInvoice" resultType="long">
+        SELECT receive_order_invoice_id FROM t_receive_order_invoice
+        WHERE receive_order_id = #{id}
+        LIMIT 1 FOR UPDATE
+    </select>
+
+    <delete id="deleteMailAddresses">
+        DELETE FROM t_receive_order_mail_address WHERE receive_order_id = #{id}
+    </delete>
+
+    <!-- ==================== 申请开票回写（huochixiaoluoshu）==================== -->
+    <update id="updateInvoiceStatusByIds">
+        UPDATE t_receive_order
+        SET invoice_status = #{invoiceStatus},
+            update_time = NOW()
+        WHERE receive_order_id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </update>
+    <!-- ==================== 应收核算导出（sunbende 补）==================== -->
+
+    <!-- 导出财务开票：只导已核算(check_status=2)且需开票(make_invoice_flag=1)的收款单下挂运单 -->
+    <select id="selectRocAccountInvoiceList"
+            resultType="com.zeroone.star.project.vo.j8.receivable.RocAccountInvoiceVO">
+        SELECT
+            o.container_location                                        AS containerLocation,
+            roma.receive_address                                        AS receiveAddress,
+            v.vehicle_type                                              AS vehicleType,
+            v.vehicle_number                                            AS vehicleNumber,
+            wg.goods_name                                               AS goodsName,
+            w.waybill_number                                            AS waybillId,
+            wg.goods_unit                                               AS goodsUnit,
+            wg.goods_quantity                                           AS goodsQuantity,
+            w.car_cost_amount                                           AS carCostAmount,
+            w.tax_point                                                 AS taxPoint,
+            ROUND(IFNULL(w.car_cost_amount, 0) * IFNULL(w.tax_point, 0), 2) AS taxAmount
+        FROM t_receive_order ro
+        INNER JOIN t_receive_order_waybill rw ON rw.receive_order_id = ro.receive_order_id
+        INNER JOIN t_waybill w ON w.waybill_id = rw.waybill_id
+        LEFT JOIN t_order o ON o.order_id = w.order_id
+        LEFT JOIN t_vehicle v ON v.vehicle_id = w.vehicle_id
+        LEFT JOIN t_waybill_goods wg ON wg.waybill_id = w.waybill_id
+        LEFT JOIN (
+            SELECT receive_order_id, MAX(id) AS mail_id
+            FROM t_receive_order_mail_address
+            GROUP BY receive_order_id
+        ) ma ON ma.receive_order_id = ro.receive_order_id
+        LEFT JOIN t_receive_order_mail_address roma ON roma.id = ma.mail_id
+        WHERE ro.enterprise_id = #{enterpriseId}
+          AND ro.deleted_flag = 0
+          AND ro.check_status = 2
+          AND ro.make_invoice_flag = 1
+        <if test="waybillId != null">
+            AND w.waybill_id = #{waybillId}
+        </if>
+        ORDER BY ro.create_time DESC, w.waybill_id
+    </select>
+
+    <!-- 导出对账明细：只导已核算(check_status=2)的收款单下挂运单 -->
+    <select id="selectRocCheckDetailedList"
+            resultType="com.zeroone.star.project.vo.j8.receivable.RocCheckDetailedVO">
+        SELECT
+            w.waybill_number                                            AS waybillId,
+            o.container_location                                        AS containerLocation,
+            roma.receive_address                                        AS receiveAddress,
+            v.vehicle_number                                            AS vehicleNumber,
+            wg.goods_name                                               AS goodsName,
+            wg.goods_unit                                               AS goodsUnit,
+            wg.goods_quantity                                           AS goodsQuantity,
+            w.car_cost_amount                                           AS carCostAmount,
+            w.tax_point                                                 AS taxPoint,
+            ROUND(IFNULL(w.car_cost_amount, 0) * IFNULL(w.tax_point, 0), 2) AS taxAmount,
+            e.actual_name                                               AS driverName,
+            f.captain_name                                              AS captainName,
+            bank.account_name                                           AS accountName,
+            w.load_time                                                 AS loadTime,
+            w.unload_time                                               AS unloadTime,
+            w.create_time                                               AS createTime,
+            w.create_user_name                                          AS createUserName
+        FROM t_receive_order ro
+        INNER JOIN t_receive_order_waybill rw ON rw.receive_order_id = ro.receive_order_id
+        INNER JOIN t_waybill w ON w.waybill_id = rw.waybill_id
+        LEFT JOIN t_order o ON o.order_id = w.order_id
+        LEFT JOIN t_vehicle v ON v.vehicle_id = w.vehicle_id
+        LEFT JOIN t_waybill_goods wg ON wg.waybill_id = w.waybill_id
+        LEFT JOIN t_employee e ON e.employee_id = w.driver_id
+        LEFT JOIN t_fleet f ON f.fleet_id = w.fleet_id
+        LEFT JOIN (
+            SELECT enterprise_id, MIN(account_name) AS account_name
+            FROM t_oa_bank
+            WHERE deleted_flag = 0
+            GROUP BY enterprise_id
+        ) bank ON bank.enterprise_id = ro.enterprise_id
+        LEFT JOIN (
+            SELECT receive_order_id, MAX(id) AS mail_id
+            FROM t_receive_order_mail_address
+            GROUP BY receive_order_id
+        ) ma ON ma.receive_order_id = ro.receive_order_id
+        LEFT JOIN t_receive_order_mail_address roma ON roma.id = ma.mail_id
+        WHERE ro.enterprise_id = #{enterpriseId}
+          AND ro.deleted_flag = 0
+          AND ro.check_status = 2
+        <if test="waybillId != null">
+            AND w.waybill_id = #{waybillId}
+        </if>
+        ORDER BY ro.create_time DESC, w.waybill_id
+    </select>
+</mapper>

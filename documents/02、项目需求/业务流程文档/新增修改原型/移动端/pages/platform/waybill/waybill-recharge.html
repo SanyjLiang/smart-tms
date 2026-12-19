@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>零壹TMS移动端 - 油卡充值</title>
+<link rel="stylesheet" href="../../../css/drawer.css">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { width: 100%; height: 100%; overflow: hidden; }
+body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; background: #f5f6f8; color: #333; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+input, textarea { font-family: inherit; }
+
+.page { max-width: 100%; margin: 0 auto; height: 100vh; display: flex; flex-direction: column; background: #f5f6f8; box-shadow: none; overflow: hidden; }
+
+/* 顶部导航栏 */
+.nav-bar { display: flex; align-items: center; height: 46px; background: linear-gradient(135deg, #2d7aff, #1e6ef0); color: #fff; flex-shrink: 0; padding: 0 6px; }
+.nav-btn { position: relative; width: 44px; height: 44px; background: none; border: none; color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.nav-btn:active { opacity: .75; }
+.nav-btn .ic { position: relative; display: block; }
+.ic-back { width: 11px; height: 11px; border-left: 2px solid #fff; border-bottom: 2px solid #fff; border-radius: 1px; transform: rotate(45deg); }
+.nav-title { flex: 1; text-align: center; font-size: 17px; font-weight: 600; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+/* 内容 */
+.content { flex: 1; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; padding-bottom: 84px; }
+
+.card { background: #fff; border-radius: 10px; margin: 10px 12px; padding: 2px 16px 14px; }
+.sec-title { display: flex; align-items: center; height: 52px; font-size: 17px; font-weight: 600; color: #222; }
+.sec-title::before { content: ''; width: 4px; height: 16px; background: #2d7aff; border-radius: 2px; margin-right: 10px; }
+
+/* 表单行 */
+.f-row { display: flex; align-items: center; min-height: 52px; border-bottom: 1px solid #f0f0f0; }
+.f-row:last-child { border-bottom: none; }
+.f-row .lab { width: 92px; flex-shrink: 0; font-size: 15px; font-weight: 600; color: #333; position: relative; }
+.f-row .lab .req { color: #f56c6c; position: absolute; left: -10px; top: 0; }
+.f-row .val { flex: 1; font-size: 15px; color: #333; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.f-row .val.ph { color: #bbb; }
+.f-row.select { cursor: pointer; }
+.f-row.select:active { background: #f7f9fc; }
+.f-row .arrow { width: 8px; height: 8px; border-top: 1.6px solid #ccc; border-right: 1.6px solid #ccc; transform: rotate(45deg); flex-shrink: 0; margin-left: 8px; }
+
+/* 备注 */
+.f-row.area { align-items: flex-start; padding: 12px 0; }
+.f-row.area .lab { padding-top: 8px; }
+.ta-wrap { flex: 1; position: relative; border: 1px solid #eee; border-radius: 6px; }
+.ta-wrap textarea { width: 100%; min-height: 66px; border: none; outline: none; resize: none; padding: 10px 10px 22px; font-size: 14px; color: #333; line-height: 1.5; background: transparent; border-radius: 6px; }
+.ta-wrap textarea::placeholder { color: #bbb; }
+.ta-wrap .counter { position: absolute; right: 10px; bottom: 6px; font-size: 12px; color: #bbb; }
+
+/* 应付明细卡片 */
+.pay-row .val { font-weight: 600; }
+
+/* 底部操作栏 */
+.foot { flex-shrink: 0; display: flex; gap: 12px; padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid #eee; }
+.btn { flex: 1; height: 46px; border-radius: 6px; font-size: 16px; cursor: pointer; border: 1px solid transparent; }
+.btn-primary { background: #2d7aff; color: #fff; }
+.btn-primary:active { background: #1e6ef0; }
+
+/* Toast */
+.toast { position: fixed; top: 60px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.78); color: #fff; padding: 10px 18px; border-radius: 6px; font-size: 14px; z-index: 999; opacity: 0; pointer-events: none; transition: opacity .3s; white-space: nowrap; max-width: 90%; }
+.toast.show { opacity: 1; }
+
+/* iOS 确认框 */
+.confirm-mask { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: none; align-items: center; justify-content: center; z-index: 998; }
+.confirm-mask.show { display: flex; }
+.confirm-box { width: 76%; max-width: 320px; background: #fff; border-radius: 12px; overflow: hidden; }
+.confirm-msg { padding: 22px 18px; font-size: 15px; color: #333; line-height: 1.5; }
+.confirm-btns { display: flex; border-top: 1px solid #e5e5e5; }
+.confirm-btns button { flex: 1; height: 46px; border: none; background: transparent; font-size: 16px; color: #333; cursor: pointer; }
+.confirm-btns button + button { border-left: 1px solid #e5e5e5; color: #2d7aff; }
+</style>
+</head>
+<body>
+<div class="page">
+    <div class="nav-bar">
+        <button class="nav-btn" id="btnBack" aria-label="返回"><i class="ic ic-back"></i></button>
+        <div class="nav-title">油卡充值</div>
+        <span class="nav-btn" aria-hidden="true"></span>
+    </div>
+
+    <div class="content">
+        <!-- 基本信息 -->
+        <div class="card">
+            <div class="sec-title">基本信息</div>
+            <div class="f-row"><span class="lab">结算类型</span><span class="val" id="settleType">油卡</span></div>
+            <div class="f-row"><span class="lab">结算对象</span><span class="val" id="settleTarget">--</span></div>
+            <div class="f-row"><span class="lab">联系电话</span><span class="val" id="settlePhone">--</span></div>
+            <div class="f-row select" id="cardRow"><span class="lab"><span class="req">*</span>充值油卡</span><span class="val ph" id="cardVal">请选择充值油卡</span><i class="arrow"></i></div>
+            <div class="f-row area"><span class="lab">备注</span>
+                <div class="ta-wrap">
+                    <textarea id="remark" maxlength="140" placeholder="请输入备注"></textarea>
+                    <span class="counter" id="remarkCount">0/140</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 应付明细（仅油卡费用项，已剥离自应付结算） -->
+        <div id="payCards"></div>
+    </div>
+
+    <div class="foot">
+        <button class="btn btn-primary" id="submitBtn">提交</button>
+    </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="confirm-mask" id="confirmMask">
+    <div class="confirm-box">
+        <div class="confirm-msg" id="confirmMsg">确认提交油卡充值吗？</div>
+        <div class="confirm-btns">
+            <button id="confirmCancel">取消</button>
+            <button id="confirmOk">确认</button>
+        </div>
+    </div>
+</div>
+
+<script src="../../../js/drawer.js"></script>
+<script>
+(function () {
+    // ==================== 原型说明 ====================
+    // 本页为移动端 H5 平台端运单「油卡充值」原型（pages/platform/waybill/waybill-recharge.html）
+    // 入口：运单列表「油卡充值」按钮（运输完成且未申请应付结算、应付明细含油卡费用项且未提交过充值时显示）
+    // 与应付结算的关系：油卡充值从应付结算中剥离为独立流程，需选择充值油卡；应付结算页不再包含油卡明细
+    // 交互：*充值油卡（TmsDrawer 选项：3 条 mock 油卡）/ 备注（0/140）+ 油卡应付明细只读展示；
+    //       提交校验必选油卡后弹确认框，确认将运单号写入 sessionStorage['tms_waybill_oil_recharged']
+    //       （列表页读取后不再显示「油卡充值」按钮）并返回运单列表
+
+    var $toast = document.getElementById('toast');
+    var toastTimer = null;
+    function showToast(msg) {
+        $toast.textContent = msg;
+        $toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { $toast.classList.remove('show'); }, 1800);
+    }
+
+    function esc(s) {
+        return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    // ===== 运单数据（列表页操作时写入 sessionStorage）=====
+    var waybill = {};
+    try { waybill = JSON.parse(sessionStorage.getItem('tms_waybill_op') || '{}') || {}; } catch (e) { waybill = {}; }
+    var waybillNo = waybill.no || 'TYD202610200007';
+
+    // 应付明细：仅取运单应付费用项中的「油卡」（无数据时退化为单条油卡 500）
+    var oilList = (waybill.payItems || []).filter(function (it) { return it.name === '油卡'; });
+    if (!oilList.length) { oilList = [{ name: '油卡', amount: 500 }]; }
+
+    // 充值油卡：mock 油卡列表（与司机端申请充值页同规格）
+    TmsDrawer.register('fuelCard', { title: '请选择', options: ['27831928293101(专卡)', '27831928293102(专卡)', '6601023800188751(副卡)'] });
+    var selectedCard = '';
+
+    // ===== 渲染 =====
+    document.getElementById('settleTarget').textContent = waybill.driver || '石清';
+    document.getElementById('settlePhone').textContent = waybill.phone || '';
+
+    function renderPayCards() {
+        var html = oilList.map(function (it) {
+            return '<div class="card">' +
+                '<div class="sec-title">' + esc(waybillNo) + '</div>' +
+                '<div class="f-row pay-row"><span class="lab">费用名称</span><span class="val">' + esc(it.name) + '</span></div>' +
+                '<div class="f-row pay-row"><span class="lab">应付金额</span><span class="val">' + (Number(it.amount) || 0) + '</span></div>' +
+                '<div class="f-row pay-row"><span class="lab">费用类型</span><span class="val">应付</span></div>' +
+                '</div>';
+        }).join('');
+        document.getElementById('payCards').innerHTML = html;
+    }
+    renderPayCards();
+
+    // ===== 充值油卡选择（底部抽屉）=====
+    document.getElementById('cardRow').addEventListener('click', function () {
+        TmsDrawer.open('fuelCard', function (value) {
+            selectedCard = value;
+            var $v = document.getElementById('cardVal');
+            $v.textContent = value;
+            $v.classList.remove('ph');
+        });
+    });
+
+    // ===== 备注字数 =====
+    var $remark = document.getElementById('remark');
+    var $remarkCount = document.getElementById('remarkCount');
+    $remark.addEventListener('input', function () { $remarkCount.textContent = this.value.length + '/140'; });
+
+    // ===== iOS 风格确认框 =====
+    var $confirmMask = document.getElementById('confirmMask');
+    var $confirmMsg = document.getElementById('confirmMsg');
+    var confirmCallback = null;
+    function showConfirm(msg, onOk) { $confirmMsg.textContent = msg; confirmCallback = onOk; $confirmMask.classList.add('show'); }
+    function closeConfirm() { $confirmMask.classList.remove('show'); confirmCallback = null; }
+    document.getElementById('confirmCancel').addEventListener('click', closeConfirm);
+    document.getElementById('confirmOk').addEventListener('click', function () { var fn = confirmCallback; closeConfirm(); if (fn) { fn(); } });
+
+    // ===== 提交 =====
+    document.getElementById('submitBtn').addEventListener('click', function () {
+        if (!selectedCard) { showToast('请选择充值油卡'); return; }
+
+        showConfirm('确认提交油卡充值吗？', function () {
+            // 记录已提交充值的运单，返回列表页后不再显示「油卡充值」按钮
+            try {
+                var recharged = JSON.parse(sessionStorage.getItem('tms_waybill_oil_recharged') || '[]');
+                if (recharged.indexOf(waybillNo) < 0) { recharged.push(waybillNo); }
+                sessionStorage.setItem('tms_waybill_oil_recharged', JSON.stringify(recharged));
+            } catch (e) {}
+            showToast('已提交油卡充值');
+            setTimeout(function () { window.location.href = 'waybill.html'; }, 900);
+        });
+    });
+
+    // ===== 导航 =====
+    document.getElementById('btnBack').addEventListener('click', function () { window.location.href = 'waybill.html'; });
+})();
+</script>
+</body>
+</html>

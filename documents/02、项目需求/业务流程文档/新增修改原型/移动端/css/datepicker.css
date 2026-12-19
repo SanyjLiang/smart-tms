@@ -1,0 +1,130 @@
+/* ==================================================================
+ * 移动端通用日期时间选择器样式（配合 js/datepicker.js 使用）
+ * 依赖：调用方页面需存在 .page 容器（position: relative），
+ *       组件 DOM 由 datepicker.js 动态注入到 .page 内
+ * 五列滚轮：年 / 月 / 日 / 时 / 分
+ * ================================================================== */
+
+.dp-mask {
+    position: absolute;
+    /* 不用 inset 简写，兼容旧内核（部分预览器不支持 inset，导致遮罩不显示） */
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    background: rgba(0, 0, 0, 0.5);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s;
+    z-index: 110;
+}
+
+.dp-mask.open {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.dp {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: #fff;
+    border-radius: 12px 12px 0 0;
+    transform: translateY(100%);
+    transition: transform 0.28s ease-out;
+    z-index: 111;
+}
+
+.dp.open {
+    transform: translateY(0);
+}
+
+.dp .dp-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 46px;
+    padding: 0 16px;
+    border-bottom: 1px solid #f0f0f0;
+}
+
+.dp .dp-cancel {
+    border: none;
+    background: transparent;
+    padding: 0;
+    color: #999;
+    font-size: 15px;
+    cursor: pointer;
+}
+
+.dp .dp-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: #222;
+}
+
+.dp .dp-confirm {
+    border: none;
+    background: transparent;
+    padding: 0;
+    color: #2d7aff;
+    font-size: 15px;
+    cursor: pointer;
+}
+
+.dp .dp-body {
+    display: flex;
+    position: relative;
+    height: 200px;
+    padding: 0 8px;
+}
+
+/* 中间选中带 */
+.dp .dp-center-line {
+    position: absolute;
+    left: 8px;
+    right: 8px;
+    top: 50%;
+    height: 40px;
+    transform: translateY(-50%);
+    border-top: 1px solid #f0f0f0;
+    border-bottom: 1px solid #f0f0f0;
+    pointer-events: none;
+    z-index: 1;
+}
+
+.dp .dp-col {
+    flex: 1;
+    height: 100%;
+    overflow-y: scroll;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+    position: relative;
+    z-index: 2;
+}
+
+.dp .dp-col::-webkit-scrollbar {
+    display: none;
+}
+
+/* 上下留白 = (容器高 200 - 单项高 40) / 2 = 80 */
+.dp .dp-col-pad {
+    height: 80px;
+}
+
+.dp .dp-item {
+    height: 40px;
+    line-height: 40px;
+    text-align: center;
+    font-size: 15px;
+    color: #c8c9cc;
+}
+
+.dp .dp-item.selected {
+    color: #222;
+    font-weight: 700;
+    font-size: 16px;
+}

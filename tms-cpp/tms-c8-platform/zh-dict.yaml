@@ -1,0 +1,370 @@
+# 订单模块
+order:
+  tag: 订单
+  business-types:
+    summary: 获取业务类型名称列表
+    description: 为新增或修改订单提供当前企业已启用的业务类型选项。查询成功且没有可选项时，返回空数组。文档模式返回示例数据。
+  cabinet-types:
+    summary: 获取柜型名称列表
+    description: 为集装箱运输订单提供当前企业已启用的柜型选项。查询成功且没有可选项时，返回空数组。文档模式返回示例数据。
+  goods:
+    summary: 获取货物名称列表（条件与分页）
+    description: 按名称查询当前企业的货物，选中后可自动填入货物类型。条件变化时从第 1 页查询。文档模式返回示例数据。
+  list:
+    summary: 获取订单列表（条件与分页）
+    description: 查询当前企业的订单。关键词匹配订单号或货主简称，同一多选参数中的编码匹配任一项，不同筛选条件需同时满足。创建日期取订单创建时间。订单按创建时间及订单 ID 倒序排列。文档模式返回示例数据。
+  query-one:
+    summary: 获取订单详情
+    description: 查询当前企业的有效订单及货物、路线、费用和运单分配。实体 ID 采用十进制字符串。
+  add-order:
+    summary: 新增订单
+    description: 创建待运输、未派单的普通订单，同时保存货物与装卸地点。货物明细 ID 由服务端生成。
+  modify-order:
+    summary: 修改订单
+    description: 修改待运输且未派单的订单。提交详情返回的 updateTime，发生并发修改时刷新详情后重试。
+  assign-driver:
+    summary: 分配司机
+    description: 对已有装货时间的非分段订单创建司机结算运单，运费应付计入现金。同一订单、司机和车辆重复请求返回已有运单。
+  list-field:
+    pageIndex: 页码从 1 开始，省略时为 1。
+    pageSize: 每页条数为 1 至 100，省略时为 10。
+    goodsKeyword: 货物名称关键词，按包含关系匹配。空值表示查询全部可见货物。
+    orderKeyword: 订单号或货主简称关键词，按包含关系匹配。空值表示查询全部可见订单。
+    transportTypes: 运输类型编码，对应订单的 business_type_code。编码为非负整数，多个编码用英文逗号分隔，不加空格。空值表示不限，示例仅演示传参格式。
+    statuses: 订单状态编码。编码为非负整数，多个编码用英文逗号分隔，不加空格。空值表示不限。原型字典示例为 30 运输中、50 已完成、90 已取消。
+    createdDate: 单个创建日期，格式为 yyyy-MM-dd，年份范围为 1000 至 9999。按订单创建时间 create_time 查询，空值表示不限。
+    businessTypeId: 业务类型 ID，十进制字符串，用于填写订单的 containerBusinessTypeId。
+    businessTypeName: 业务类型名称，用于显示选项。
+    cabinetId: 柜型 ID，十进制字符串。
+    cabinetName: 柜型名称，用于显示选项。
+    goodsId: 货物 ID，十进制字符串。
+    goodsName: 货物名称，用于回填订单表单。
+    goodsType: 货物类型文本，选中货物后回填订单表单。
+    orderId: 订单 ID，十进制字符串，用于关联订单的后续操作。
+    orderNo: 订单编号，用于订单卡片展示与搜索。
+    shipperShortName: 货主简称。
+    dispatcherName: 调度员姓名。
+    status: 整数订单状态编码，可用于状态筛选。
+    statusName: 订单状态中文名称，用于订单卡片展示。
+    loadTime: 装货时间，格式为 yyyy-MM-dd HH:mm:ss，暂无时间时字段可省略。
+    unloadTime: 卸货时间，格式为 yyyy-MM-dd HH:mm:ss，暂无时间时字段可省略。
+  field:
+    orderId: 订单 ID
+    orderNo: 订单编号
+    orderGoodsId: 已有货物明细 ID，修改时用于标识原明细，新增时省略
+    goodsName: 货物名称
+    goodsType: 货物类型编码
+    goodsUnit: 货物计量单位编码
+    goodsQuantity: 货物数量
+    goodsRemainQuantity: 货物剩余量（总量减去已分配运单的货物量，仅详情返回）
+    goodsRemark: 货物备注
+    pathType: 地点类型（10 提箱、20 装货、30 卸货、40 还箱）
+    province: 省级行政区划编码
+    provinceName: 省份名称
+    city: 市级行政区划编码
+    cityName: 城市名称
+    district: 区县行政区划编码
+    districtName: 区县名称
+    address: 详细地址
+    contactName: 地点联系人
+    contactPhone: 地点联系电话
+    shipperId: 货主 ID
+    shipperName: 货主名称
+    scheduleId: 调度员 ID
+    scheduleName: 调度员姓名
+    businessTypeCode: 运输类型编码
+    containerBusinessTypeId: 集装箱业务类型 ID
+    cabinetId: 柜型 ID
+    areaId: 所属区域编码
+    distance: 运输距离（千米）
+    loadTime: 装货时间（yyyy-MM-dd HH:mm:ss）
+    unloadTime: 卸货时间（yyyy-MM-dd HH:mm:ss）
+    latestPackingTime: 最迟装货时间（yyyy-MM-dd HH:mm:ss）
+    shipperContact: 客户联系人
+    shipperOrderNumber: 客户订单号
+    taxPoint: 税点（百分比）
+    singleTripReceiveAmount: 单趟应收金额（元）
+    singleTripFreightAmount: 单趟应付金额（元）
+    remark: 订单备注
+    goods: 货物明细列表
+    paths: 运输地点列表，包含装货地和卸货地
+    previousUpdateTime: 读取详情时获得的更新时间（yyyy-MM-dd HH:mm:ss）
+    updateTime: 订单更新时间（yyyy-MM-dd HH:mm:ss）
+    orderCostId: 订单费用明细 ID
+    costItemId: 费用项 ID
+    costItemType: 费用项类型编码
+    costCategory: 费用分类编码
+    costItemName: 费用项名称
+    costAmount: 费用金额（元）
+    costs: 费用明细列表
+    waybillId: 运单 ID
+    waybillNumber: 运单号
+    driverId: 司机 ID
+    driverName: 司机姓名
+    vehicleId: 车辆 ID
+    vehicleNumber: 车牌号
+    assignments: 已分配的司机、车辆及运单列表
+    companyName: 订单所属公司名称
+    orderType: 订单类型编码（1 普通订单）
+    orderTypeName: 订单类型名称
+    creatorName: 订单创建人
+    createTime: 订单创建时间（yyyy-MM-dd HH:mm:ss）
+    status: 订单状态编码
+    statusName: 订单状态名称
+    scheduleFlag: 订单分配状态（0 未分配、1 已分配）
+  list-example:
+    businessTypeName: 文档示例业务类型
+    goodsName: 螺纹钢
+    goodsType: 钢材
+    shipperName: 文档示例货主
+    dispatcherName: 文档示例调度员
+    statusName: 运输中
+  list-status:
+    waiting: 待接单
+    accepted: 已接单
+    in-transit: 运输中
+    delivered: 已送达
+    completed: 已完成
+    canceled: 已取消
+    unknown: 未知状态
+  mock-description: 联调示例接口，返回模拟数据。
+  status-values:
+    "10": 待运输
+    "30": 运输中
+    "50": 已完成
+    "90": 已取消
+  type-values:
+    "1": 普通订单
+  validation:
+    invalid: 订单请求参数有误。
+    invalid-time: 时间格式或装卸时间顺序有误。
+    invalid-amount: 订单金额超出允许范围。
+    invalid-goods: 货物明细 ID、单位或数量有误。
+    invalid-area: 行政区划编码或隶属关系有误。
+    invalid-path: 运输路线类型有误，需包含装货地和卸货地。
+    invalid-reference: 货主、调度员、业务类型或柜型无效，或不属于当前企业。
+    forbidden: 当前用户无权执行该订单操作。
+    not-found: 订单不存在或不可查看。
+    stale: 订单已被修改，请刷新详情后重试。
+    not-editable: 当前订单状态不允许修改。
+    referenced-goods: 已被运单引用的货物无法更改或移除。
+    not-assignable: 当前订单状态或运输方式不支持此次派单。
+    already-assigned: 订单已有不同的司机车辆分配，请刷新详情。
+    required-load-time: 请补充订单装货时间后再分配司机。
+    invalid-assignment: 司机或车辆不可用，或二者不存在绑定关系。
+    incomplete: 订单缺少可用于派单的货物或装卸地点。
+  example:
+    statusName: 待运输
+
+# 运单模块
+waybill:
+  tag: 运单
+  query:
+    summary: 获取运单列表（条件+分页）
+  query-cost:
+    summary: 获取运单费用
+  modify-cost:
+    summary: 修改运单费用
+  complete:
+    summary: 完成运单
+    description: 将运输中的运单标记为运输完成，并记录完成时间（运单状态 10待接单 20运输中 30运输完成 50作废）
+  cancel:
+    summary: 作废运单
+    description: 将运单标记为作废（状态 50）；待接单 10、运输中 20、运输完成 30 均可作废，已作废 50 的运单返回失败
+  payable-settlement:
+    summary: 应付结算
+    description: 提交运单应付结算，写入收款银行、开户名与银行账号，并把运单置为已支付；油卡费用不在本接口结算（走油卡充值流程），已支付的运单返回失败
+  oil-card-recharge:
+    summary: 油卡充值
+    description: 从运单提交油卡充值申请，选择充值油卡并生成充值单走审批流；运单须为运输完成且未申请应付结算，且油卡费用未提交过充值，否则返回失败
+  field:
+    keywords: 关键字
+    waybillId: 运单ID
+    waybillNumber: 运单号
+    waybillStatus: 运单状态 10待接单 20运输中 30运输完成 50作废
+    auditStatus: 审核状态
+    auditStatusName: 审核状态名称
+    orderId: 订单ID
+    orderType: 订单类型
+    shipperId: 货主ID
+    shipperName: 货主名称
+    enterpriseId: 企业ID
+    driverId: 司机ID
+    driverName: 司机名称
+    driverTelephone: 司机手机号
+    vehicleId: 车辆ID
+    vehicleNumber: 车牌号
+    fleetId: 车队ID
+    fleetName: 车队名称
+    receiveAmount: 应收总金额
+    payableAmount: 应付总金额
+    salaryAmount: 司机工资
+    carCostAmount: 在途费用
+    paidAmount: 已支付金额
+    profitAmount: 利润金额
+    payStatus: 付款状态
+    payStatusName: 应付结算状态名称
+    settleType: 结算类型
+    settleMode: 结算方式
+    routeName: 路线名称
+    distance: 运输距离
+    loadTime: 装货时间
+    unloadTime: 卸货时间
+    completeTime: 完成时间，格式 yyyy-MM-dd
+    createUserName: 创建人名称
+    createTime: 创建时间
+    updateTime: 更新时间
+    startTime: 开始时间
+    endTime: 结束时间
+    waybillCostId: 运单费用ID
+    waybillReceiveCostId: 运单应收费用ID
+    costItemId: 费用项ID
+    costItemType: 费用项类型
+    costItemCategory: 费用项分类
+    costItemName: 费用项名称
+    costAmount: 费用金额
+    paidCostAmount: 已支付费用金额
+    remark: 备注
+    costList: 应付费用列表
+    receiveCostList: 应收费用列表
+    costItemList: 应付费用修改项列表
+    receiveCostItemList: 应收费用修改项列表
+    message: 处理结果说明
+    receiveBankName: 收款银行名称
+    accountName: 收款账户名称
+    bankAccount: 收款银行账号
+    remarkLimit: 备注，最多140字符
+    oilCardId: 油卡ID
+    oilCardNo: 油卡号
+    rechargeApplyId: 油卡充值申请ID
+    rechargeApplyNo: 油卡充值申请单号
+    amount: 充值金额
+  # ---文档模式示例数据
+  example:
+    bankName: 中国工商银行
+    accountName: 零壹运输有限公司
+    payStatusName: 已支付
+    auditStatusName: 待审核
+
+# 流程审批模块
+flow-approval:
+  tag: 流程审批
+  submitted-by: 提交的
+  type-title:
+    waybill: 运单调度审核
+    oil-card: 油卡充值审核
+    payment: 付款审核
+    receipt: 收款审核
+  pageIndex: 当前页码，默认1，范围1至1000000000
+  pageSize: 每页条数，默认10，范围1至100
+  summary-label:
+    waybill-no: 运单号
+    shipper-short-name: 货主简称
+    fleet: 车队
+    driver: 司机
+    vehicle: 车辆
+    recharge-amount: 充值金额
+    payment-amount: 付款金额
+    receipt-amount: 收款金额
+    customer-short-name: 客户简称
+    current-handlers: 当前处理人
+  pending:
+    summary: 获取待审批列表（条件＋分页）
+    description: 按创建时间倒序查询当前企业内由当前员工处理的审核中事项。支持按卡片标题和摘要关键词、审批类型、创建日期组合筛选。默认第1页、每页10条。日期范围包含起止当天。
+  audit:
+    summary: 审核（通过或驳回）
+    description: 处理当前审批节点，3表示通过，4表示驳回，备注选填。必须传待审批列表返回的当前任务ID。运单、油卡充值申请和付款单审批流程结束时同步更新业务单审核状态。收款审核结束时校验关联收款单，并在审批流程保存结果。任务已变更或关联业务单无法完成审批时返回 HTTP 409。
+    exampleRemark: 同意
+    rejectRemark: 请补充资料
+  field:
+    searchWord: 关键字，默认不限，最多200字符
+    flowType: 审核类型，0不限；1运单调度审核、2油卡充值审核、3付款审核、4收款审核
+    submitStartDate: 申请开始日期，YYYY-MM-DD，默认不限
+    submitEndDate: 申请结束日期，YYYY-MM-DD，默认不限
+    createDate: 创建日期，YYYY-MM-DD，查询当天创建的审批。与起止日期同时传入时取交集。
+    instanceId: 流程实例ID
+    auditStatus: 实例审批状态，待审批列表固定为2
+    auditDecision: 审核决定，3通过、4驳回，必填
+    auditRemark: 审核备注，选填，最多140字符
+    extData: 扩展数据JSON字符串，默认{}
+    submittedAuditStatus: 已保存的审核决定，3通过、4驳回
+    persisted: 审核决定是否已保存
+    initiatorName: 申请人名称
+    currentTaskId: 当前任务ID
+    auditTaskId: 必填，填写待审批列表返回的当前任务ID
+    currentTaskName: 当前任务名称
+    currentHandlerNames: 当前处理人
+    createTime: 创建时间
+    summaryFields: 审批实例中已保存的非空摘要字段，运单号可取实例记录的业务编号
+    summaryLabel: 展示字段名称
+    summaryValue: 展示字段值
+  mock: 接口定义阶段：内存模拟数据，未访问数据库
+  mockData:
+    waybill:
+      initiatorName: 习杜
+      currentTaskName: 调度审核
+      currentHandlerNames: 智运
+      remark: 运单调度申请
+      name1: "运单号"
+      value1: "TYD202610220005"
+      name2: "货主简称"
+      value2: "易运科技"
+      name3: "司机"
+      value3: "张翠山"
+      name4: "车辆"
+      value4: "川GS1021"
+      name5: "当前处理人"
+      value5: "智运"
+      name6: ""
+      value6: ""
+    oilCard:
+      initiatorName: 习杜
+      currentTaskName: 油卡充值审核
+      currentHandlerNames: 蔡武,智运
+      remark: 运单油卡充值申请
+      name1: "油卡号"
+      value1: "27831928293101"
+      name2: "运单号"
+      value2: "TYD202610220007"
+      name3: "充值金额"
+      value3: "100.00"
+      name4: "司机"
+      value4: "张无忌"
+      name5: "车辆"
+      value5: "川GS1021"
+      name6: "当前处理人"
+      value6: "蔡武,智运"
+    payable:
+      initiatorName: 习杜
+      currentTaskName: 付款审核
+      currentHandlerNames: 蔡武,智运
+      remark: 运单付款申请
+      name1: "付款金额"
+      value1: "600.00"
+      name2: "司机"
+      value2: "成昆/12600000001"
+      name3: "车辆"
+      value3: "川GS1022"
+      name4: "当前处理人"
+      value4: "蔡武,智运"
+      name5: ""
+      value5: ""
+      name6: ""
+      value6: ""
+    receivable:
+      initiatorName: 小红
+      currentTaskName: 收款审核
+      currentHandlerNames: 智运
+      remark: 运单收款申请
+      name1: "收款金额"
+      value1: "8000.00"
+      name2: "客户简称"
+      value2: "速运科技"
+      name3: "当前处理人"
+      value3: "智运"
+      name4: ""
+      value4: ""
+      name5: ""
+      value5: ""
+      name6: ""
+      value6: ""

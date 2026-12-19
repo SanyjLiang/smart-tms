@@ -1,0 +1,24 @@
+services:
+  tms-c6-driver:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    pull_policy: build
+    # 镜像名称
+    image: tms-c6-driver:latest
+    # 容器名称
+    container_name: tms-c6-driver
+    # 开启自动重启
+    restart: always
+    # 环境变量（Nacos 注册参数）
+    # SN 与 C7 规范的司机服务名保持一致，才能与 C7 侧的实例构成同一集群
+    environment:
+      - NA=101.37.210.74:8848
+      - NU=tms_nacos
+      - NP=tms_nacos_password
+      - NS=tms-test
+      - IP=8.136.213.41
+      - SN=tms-c7-platform
+    # 端口映射
+    ports:
+      - "8090:8090"

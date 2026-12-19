@@ -1,0 +1,361 @@
+listdictname:
+  summary: 获取字典名称列表
+  description: 按字典编码查询该字典下的名称列表，例如运单状态、订单状态；关键字按名称包含匹配，空值表示不限。文档模式返回模拟数据。
+  field:
+    dictKeyCode: 字典编码，例如 waybill_status
+    keyword: 字典名称关键字，按包含关系匹配
+    dictValueId: 字典项ID
+    valueCode: 字典项编码
+    valueName: 字典项名称
+    sort: 排序
+DRIVEROILCARDLIST:
+  api:
+    list:
+      title: 获取指定司机绑定的油卡
+  field:
+    id: 油卡ID
+    no: 油卡号
+    type: 油卡类型
+    typeName: 油卡类型名称
+    balance: 油卡余额
+  query:
+    keywords: 查询关键字
+  cardtypename:
+    name1: 专卡
+    name2: 副卡
+
+DRIVERBANKCARDLIST:
+  api:
+    list:
+      title: 获取指定司机绑定的银行卡
+  field:
+    id: 银行卡ID
+    no: 银行卡号
+    bank_account: 银行卡卡号
+    account_name: 持卡人姓名
+    driver_name: 户主姓名
+  query:
+    keywords: 查询关键字
+  accountname:
+    name: 张三
+
+driver:
+  bank:
+    query:
+      keywords: 查询关键字（按银行卡号筛选）
+  oilcard:
+    query:
+      keywords: 查询关键字（按油卡号筛选）
+
+FILE:
+  download:
+    query:
+      fileKey: 文件键
+area:
+  query-children:
+    summary: 获取指定地区子级地区名称列表
+  field:
+    areaCode: 地区编码
+    parentCode: 父级地区编码（0表示省级）
+    areaName: 地区名称
+    fullName: 地区全名
+    depth: 层级（1省/2市/3区县）
+
+agreement:
+  query-one:
+    summary: 获取用户协议或隐私条款内容
+  field:
+    type: 协议类型（user_agreement / privacy）
+    content: 协议正文内容
+file:
+  tag: 文件服务
+  upload:
+    summary: 上传文件
+  download:
+    summary: 下载文件
+  query-by-key:
+    summary: 获取文件URL
+  field:
+    file: 文件
+    fileId: 文件ID
+    fileKey: 文件键
+    fileName: 文件名称
+    fileSize: 文件大小（字节）
+    fileType: 文件类型
+    folderType: 文件夹类型（1 为通用，2 为货主相关）
+    filename: 文件名
+    ft: 文件类型编码，如10001
+    st: 文件保存类型编码，如10001
+    remark: 文件描述
+    id: 文件唯一标识
+    path: 文件保存路径
+    status: 文件数据状态
+    ftn: 文件类型名称
+    stn: 文件存储类型名称
+    img-url: 图片回显的 URL 地址
+    img-alt: 图片文字描述
+    img-href: 图片链接地址
+    file_url: 文件访问URL
+data-select:
+  query-in-transit-cost-item-list:
+    summary: 获取在途费用类目列表
+  field:
+    categoryId: 分类ID
+    categoryName: 分类名称
+    costType: 费用类型（10现金 20油费 30ETC 40尿素）
+    payMode: 支付方式（1现金 2油卡 3ETC卡）
+    sort: 排序
+  sample:
+    categoryName: 修车费
+dataSelect:
+  vehicle-names:
+    summary: 按车牌号条件分页获取车辆名称列表
+  employee-names:
+    summary: 按姓名条件获取人员名称列表
+  shipper-names:
+    summary: 获取货主名称列表
+  field:
+    vehicleId: 车辆ID
+    vehicleNumber: 车牌号
+    employeeId: 人员ID
+    actualName: 人员姓名
+    shipperId: 货主ID
+    shipperName: 货主姓名
+    shortName: 货主简称
+
+waybill-voucher:
+  summary: 获取装/卸货
+  description: 按凭证 ID 获取一条装/卸货记录，供详情或编辑回显。本阶段仅返回固定示例，不查询真实记录。
+  fields:
+    id: 装/卸货凭证 ID，必须提交实际的正整数 ID；9001 仅为自测示例
+    waybill-id: 所属运单 ID
+    type: 凭证类型（1 装货，2 卸货）
+    attachment: 凭证附件文件键，多个以逗号分隔
+    scene-attachment: 人车合影文件键，多个以逗号分隔
+    pound-list-attachment: 磅单文件键，多个以逗号分隔
+    location: 装/卸货位置
+    longitude: 经度（十进制度）
+    latitude: 纬度（十进制度）
+    pound-list-quantity: 磅重；现有凭证表暂无对应字段，待业务阶段确认来源
+    create-time: 上传时间（YYYY-MM-DD HH:mm:ss）
+  samples:
+    location: 郑州市金水区示例装货点
+
+name-selection:
+  description: 返回用于选择回填的标识和名称。本阶段仅返回固定分页示例，不查库、不执行筛选或分页。
+  page-index: 当前页码，从 1 开始，默认 1
+  page-size: 每页条数，默认 10
+  driver:
+    summary: 获取司机名称列表（条件+分页）
+    keyword: 司机姓名或手机号关键字，默认为空字符串（不按关键字筛选）
+    id: 司机 ID
+    name: 司机姓名
+    sample: 示例司机
+  fleet:
+    summary: 获取车队名称列表（条件+分页）
+    keyword: 车队名称或车队长姓名关键字，默认为空字符串（不按关键字筛选）
+    id: 车队 ID
+    name: 车队名称
+    sample: 示例车队
+notice:
+  tag: 通知公告
+  query-all:
+    summary: 分页查询通知公告列表
+  query-one:
+    summary: 获取通知公告详情
+  field:
+    noticeId: 公告ID
+    noticePushType: 公告推送类型，1 平台推送，2 司机推送
+    noticeTypeId: 公告类型ID
+    title: 公告标题
+    publishTime: 发布时间
+    author: 发布人
+    contentText: 公告正文
+    attachment: 附件
+waybill:
+  tag: 运单
+  query-one:
+    summary: 获取运单详情
+  query-load-unload-all:
+    summary: 获取装/卸货记录列表
+  query-load-unload-one:
+    summary: 获取装/卸货详情
+  add-load-unload:
+    summary: 新增装/卸货
+    description: 上传一次装货或卸货记录，包含凭证、人车合影、磅单、位置与经纬度、磅重和上传时间；凭证与上传时间必填，运单已截单时返回失败
+  modify-load-unload:
+    summary: 修改装/卸货
+    description: 修改已上传的装货或卸货记录，按装卸货凭证编号定位记录；凭证与上传时间必填，运单已截单时返回失败
+  modify-lead-seal:
+    summary: 修改铅封号
+    description: 修改运单的铅封号，写入 t_waybill.lead_seal_number；可选传修改前的铅封号做并发校验，不一致时返回失败
+  field:
+    waybillId: 运单ID
+    waybillNumber: 运单号
+    type: 装卸货类型，1为装货，2为卸货
+    loadUnloadType: 装卸货类型，1为装货，2为卸货
+    voucherId: 装卸货凭证编号
+    operateTime: 装卸货操作时间
+    recordList: 装卸货记录列表
+    routeName: 路线名称
+    vehicleNumber: 车牌号
+    previousLeadSealNumber: 修改前的铅封号
+    orderId: 订单ID
+    shipperName: 货主名称
+    businessTime: 业务时间
+    settlementMethod: 结算方式
+    settlementType: 结算类型
+    driverName: 司机姓名
+    vehicleNo: 车牌号
+    auditStatus: 审核状态
+    waybillStatus: 运单状态 10待接单 20运输中 30运输完成 50作废
+    loadingPlace: 装货地点
+    unloadingPlace: 卸货地点
+    waybillAmount: 运单金额
+    createUser: 创建人
+    dispatcher: 调度人
+    createTime: 创建时间
+    loadingunloadingId: 装卸货记录ID
+    leadSealNumber: 铅封号
+    attachment: 装卸货附件引用
+    sceneAttachment: 人车合影
+    poundListAttachment: 磅单
+    location: 装卸货地点
+    latitude: 纬度
+    longitude: 经度
+    poundListQuantity: 磅重
+    uploadTime: 装卸货操作时间
+    id: 运单编号
+    load-address: 装货地址
+    load-time: 装货时间
+    unload-address: 卸货地址
+    unload-time: 卸货时间
+    unloadTime: 卸货时间
+    goods-nums: 货物数量
+    status: 运单状态
+
+trailer:
+  query-name-list:
+    summary: 获取挂车名称列表（可按状态筛选）
+  field:
+    id: 挂车编号
+    trailer-name: 挂车名称
+    plate-no: 挂车车牌号
+    status: 挂车状态
+
+feedback:
+  submit:
+    summary: 提交意见反馈
+  field:
+    content: 反馈内容，不能为空，最多 140 个字符
+    image-url-list: 反馈图片地址，可选，最多 6 个
+
+customer-service:
+  field:
+    content: 联系客服内容，不能为空，最多 500 个字符
+
+home:
+  tag: 首页
+  query-all:
+    summary: 获取轮播图列表
+  field:
+    carousel-type: 轮播图类型
+    picId: 图片编号
+    title: 图片标题
+    imageUrl: 图片访问地址
+    sequence: 显示顺序
+    carouselList: 轮播图列表
+syslog:
+  biz-type:
+    waybill: 运单
+  operate-type:
+    save: 保存
+    update: 更新
+  operate:
+    modify-load-unload: 修改装卸货
+    modify-seal-number: 修改铅封号
+    add-loading-record: 新增装货记录
+    add-unloading-record: 新增卸货记录
+  field:
+    load-time: 装货时间
+    unload-time: 卸货时间
+    load-address: 装货地址
+    unload-address: 卸货地址
+  operator-type:
+    system: 系统
+data-selection:
+  description: 名称包含查询，空条件不限；分页接口按 pageIndex/pageSize 返回，非分页接口返回全集。
+  tag: 数据选择
+  area:
+    summary: 获取指定地区子级地区名称列表
+  shipper:
+    summary: 获取货主名称列表（条件＋分页）
+  driver:
+    summary: 获取司机名称列表（条件＋分页）
+  vehicle:
+    summary: 获取车辆名称列表（条件＋分页）
+  trailer:
+    summary: 获取挂车名称列表（条件＋分页）
+    description: 按挂车审核状态筛选挂车列表，status 默认 2（审核通过）；返回该状态下的全部挂车，不分页。
+  fleet:
+    summary: 获取车队名称列表（条件＋分页）
+    description: 分页查询未删除的车队，关键字按车队名称或车队长姓名包含匹配。
+  car-cost-category:
+    summary: 获取在途费用类目列表（条件）
+  oil-card:
+    summary: 获取司机油卡名称列表（条件）
+  driver-bank:
+    summary: 获取司机银行卡名称列表（条件）
+  employee:
+    summary: 获取人员名称列表（条件）
+  dict-name:
+    summary: 获取字典名称列表
+    description: 按字典编码查询该字典下的名称列表，例如运单状态、订单状态；关键字按名称包含匹配，空值表示不限。
+  field:
+    parentCode: 父级地区编码，0 表示根节点
+    areaCode: 地区编码
+    areaName: 地区名称
+    subCount: 下级地区数量
+    consignor: 货主名称
+    shipperId: 货主ID
+    driverName: 司机姓名
+    vehicleId: 车辆ID
+    vehicleNumber: 车牌号
+    bracketId: 挂车ID
+    bracketNo: 挂车号
+    trailerPickerVehicleId: 编辑中的车辆ID，十进制字符串，新增车辆时省略
+    bracketType: 挂车型号，为空时返回空字符串
+    fleetId: 车队ID
+    fleetName: 车队名称
+    fleetKeyword: 车队名称或车队长姓名，支持部分匹配
+    captainName: 车队长姓名，为空时返回空字符串
+    driverId: 司机ID
+    enterpriseId: 企业ID
+    oilCardId: 油卡ID
+    oilCardNo: 油卡号
+    bankId: 银行卡ID
+    bankName: 银行名称
+    actualName: 人员姓名
+    departmentId: 部门ID
+    employeeId: 人员ID
+    categoryId: 费用类目ID
+    categoryName: 费用类目名称
+    costType: 费用类型
+    payMode: 支付方式
+    sort: 排序
+    keywords: 关键字
+    dictKeyCode: 字典编码，例如 waybill_status
+    keyword: 字典名称关键字，按包含关系匹配
+    dictValueId: 字典项ID
+    valueCode: 字典项编码
+    valueName: 字典项名称
+mine:
+  tag: 我的
+  query-user-agreement:
+    summary: 获取用户协议
+  query-privacy-policy:
+    summary: 获取隐私条款
+  add-feedback:
+    summary: 提交意见反馈
+  add-customer-service:
+    summary: 提交联系客服

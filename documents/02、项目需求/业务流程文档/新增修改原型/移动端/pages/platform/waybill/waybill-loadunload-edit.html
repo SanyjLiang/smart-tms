@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>零壹TMS · 装卸货</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background: #f7f7f7;
+            overflow-x: hidden;
+        }
+
+        /* 页面容器：始终铺满屏宽（手机/浏览器设备模拟/桌面预览） */
+        .page {
+            max-width: 100%;
+            margin: 0 auto;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background: #f7f7f7;
+            box-shadow: none;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* 顶部导航栏 */
+        .nav-bar {
+            flex-shrink: 0;
+            height: 46px;
+            background: #2d7aff;
+            display: flex;
+            align-items: center;
+            padding: 0 10px;
+        }
+
+        .nav-bar .back-btn {
+            flex-shrink: 0;
+            width: 28px;
+            height: 28px;
+            border: none;
+            background: transparent;
+            color: #fff;
+            font-size: 26px;
+            line-height: 1;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .nav-bar .nav-title {
+            flex: 1;
+            text-align: center;
+            color: #fff;
+            font-size: 17px;
+            font-weight: 600;
+            margin-right: 28px; /* 抵消返回按钮宽度，标题真正居中 */
+        }
+
+        /* 内容滚动区 */
+        .content {
+            flex: 1;
+            overflow-y: auto;
+            overflow-x: hidden;
+            -webkit-overflow-scrolling: touch;
+            padding: 12px;
+        }
+
+        /* 表单标题 */
+        .edit-head {
+            padding: 4px 2px 10px;
+            font-size: 16px;
+            font-weight: 700;
+            color: #222;
+        }
+
+        /* 装货 / 卸货类型切换 */
+        .type-bar {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .type-item {
+            flex: 1;
+            height: 40px;
+            line-height: 38px;
+            text-align: center;
+            background: #fff;
+            border: 1px solid #e5e5e5;
+            border-radius: 20px;
+            font-size: 15px;
+            color: #666;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .type-item.active {
+            color: #2d7aff;
+            border-color: #2d7aff;
+            background: #eef4ff;
+            font-weight: 600;
+        }
+
+        /* 上传分组卡片 */
+        .up-card {
+            background: #fff;
+            border-radius: 10px;
+            margin-bottom: 12px;
+            overflow: hidden;
+        }
+
+        .up-head {
+            padding: 14px;
+            border-bottom: 1px solid #f0f0f0;
+            font-size: 16px;
+            font-weight: 700;
+            color: #222;
+        }
+
+        .up-head .req {
+            color: #f5222d;
+            margin-right: 2px;
+        }
+
+        .up-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            padding: 16px 14px;
+        }
+
+        .up-tile {
+            width: 84px;
+            height: 84px;
+            border-radius: 6px;
+            position: relative;
+        }
+
+        .up-add {
+            background: #f4f5f7;
+            border: 1px solid #ededf0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #bbb;
+            cursor: pointer;
+        }
+
+        .up-add svg {
+            width: 28px;
+            height: 28px;
+        }
+
+        .up-img {
+            background: #dfe6ef;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #9aa8bd;
+        }
+
+        .up-img svg {
+            width: 30px;
+            height: 30px;
+        }
+
+        .up-img .up-del {
+            position: absolute;
+            top: -7px;
+            right: -7px;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: rgba(0, 0, 0, 0.55);
+            color: #fff;
+            font-size: 13px;
+            line-height: 18px;
+            text-align: center;
+            cursor: pointer;
+        }
+
+        /* 表单行 */
+        .form-card {
+            background: #fff;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 12px;
+        }
+
+        .form-row {
+            display: flex;
+            align-items: center;
+            min-height: 50px;
+            padding: 12px 14px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .form-row:last-child {
+            border-bottom: none;
+        }
+
+        .form-row .form-label {
+            position: relative;
+            width: 84px;
+            flex-shrink: 0;
+            font-size: 15px;
+            color: #222;
+        }
+
+        .form-row .form-label .req {
+            position: absolute;
+            left: -10px;
+            top: 0;
+            color: #f5222d;
+        }
+
+        .form-row .form-body {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            align-items: center;
+        }
+
+        .form-row .form-input {
+            flex: 1;
+            border: none;
+            outline: none;
+            background: transparent;
+            font-size: 15px;
+            color: #222;
+            min-width: 0;
+        }
+
+        .form-row .form-input::placeholder {
+            color: #bbb;
+        }
+
+        /* 地图选点按钮 */
+        .form-row .map-btn {
+            flex-shrink: 0;
+            height: 28px;
+            padding: 0 12px;
+            margin-left: 8px;
+            border: 1px solid #2d7aff;
+            background: #fff;
+            color: #2d7aff;
+            border-radius: 14px;
+            font-size: 13px;
+            cursor: pointer;
+        }
+
+        .form-row .map-btn:active {
+            background: #f0f6ff;
+        }
+
+        .form-row .form-value {
+            flex: 1;
+            font-size: 15px;
+            color: #222;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .form-row .form-value.placeholder {
+            color: #bbb;
+        }
+
+        .form-row .form-arrow {
+            flex-shrink: 0;
+            color: #bbb;
+            font-size: 18px;
+            margin-left: 4px;
+            line-height: 1;
+        }
+
+        /* 表单按钮 */
+        .edit-btns {
+            display: flex;
+            gap: 12px;
+            padding-bottom: 8px;
+        }
+
+        .btn-cancel,
+        .btn-submit {
+            height: 46px;
+            border-radius: 6px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        .btn-cancel {
+            flex: 1;
+            background: #fff;
+            border: 1px solid #ddd;
+            color: #666;
+        }
+
+        .btn-submit {
+            flex: 2;
+            background: #2d7aff;
+            color: #fff;
+            font-weight: 500;
+            border: none;
+            box-shadow: 0 4px 12px rgba(45, 122, 255, 0.25);
+        }
+
+        .btn-submit:active {
+            background: #1e6ef5;
+        }
+
+        /* 确认提示框（iOS 风格） */
+        .confirm-mask {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.5);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 998;
+        }
+
+        .confirm-mask.show {
+            display: flex;
+        }
+
+        .confirm-box {
+            width: 76%;
+            max-width: 320px;
+            background: #fff;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        .confirm-msg {
+            padding: 22px 18px;
+            font-size: 15px;
+            color: #333;
+            line-height: 1.5;
+        }
+
+        .confirm-btns {
+            display: flex;
+            border-top: 1px solid #e5e5e5;
+        }
+
+        .confirm-btns button {
+            flex: 1;
+            height: 46px;
+            border: none;
+            background: transparent;
+            font-size: 16px;
+            color: #333;
+            cursor: pointer;
+        }
+
+        .confirm-btns button + button {
+            border-left: 1px solid #e5e5e5;
+            color: #2d7aff;
+        }
+
+        /* 轻提示 */
+        .toast {
+            position: fixed;
+            left: 50%;
+            top: 45%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.75);
+            color: #fff;
+            font-size: 13px;
+            padding: 10px 18px;
+            border-radius: 6px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s;
+            z-index: 999;
+            max-width: 80vw;
+            text-align: center;
+        }
+
+        .toast.show {
+            opacity: 1;
+        }
+    </style>
+    <link rel="stylesheet" href="../../../css/datepicker.css">
+</head>
+<body>
+    <div class="page">
+        <!-- 顶部导航栏 -->
+        <div class="nav-bar">
+            <button class="back-btn" id="backBtn" type="button" title="返回">&lt;</button>
+            <div class="nav-title" id="navTitle">装卸货</div>
+        </div>
+
+        <!-- 内容滚动区 -->
+        <div class="content" id="content">
+            <div class="edit-head" id="editTitle">新增装卸货</div>
+
+            <div class="type-bar" id="typeBar">
+                <span class="type-item active" data-type="load">装货</span>
+                <span class="type-item" data-type="unload">卸货</span>
+            </div>
+
+            <!-- 凭证 -->
+            <div class="up-card">
+                <div class="up-head"><span class="req">*</span>凭证</div>
+                <div class="up-grid" data-group="voucher"></div>
+            </div>
+
+            <!-- 人车合影 -->
+            <div class="up-card">
+                <div class="up-head">人车合影</div>
+                <div class="up-grid" data-group="personCar"></div>
+            </div>
+
+            <!-- 磅单 -->
+            <div class="up-card">
+                <div class="up-head">磅单</div>
+                <div class="up-grid" data-group="weigh"></div>
+            </div>
+
+            <!-- 位置 / 纬度 / 经度 / 磅重 / 上传时间 -->
+            <div class="form-card">
+                <div class="form-row">
+                    <div class="form-label">位置</div>
+                    <div class="form-body">
+                        <input class="form-input" id="locationInput" type="text" placeholder="请输入位置">
+                        <button class="map-btn" id="mapPickBtn" type="button">地图选点</button>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-label">纬度</div>
+                    <div class="form-body">
+                        <input class="form-input" id="latInput" type="text" placeholder="请输入纬度">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-label">经度</div>
+                    <div class="form-body">
+                        <input class="form-input" id="lngInput" type="text" placeholder="请输入经度">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-label">磅重</div>
+                    <div class="form-body">
+                        <input class="form-input" id="weightInput" type="text" data-number="1" placeholder="请输入磅重">
+                    </div>
+                </div>
+                <div class="form-row" id="timeRow">
+                    <div class="form-label"><span class="req">*</span>上传时间</div>
+                    <div class="form-body">
+                        <span class="form-value" id="timeValue"></span>
+                        <span class="form-arrow">&gt;</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="edit-btns">
+                <button class="btn-cancel" id="cancelBtn" type="button">取消</button>
+                <button class="btn-submit" id="saveBtn" type="button">确定上传</button>
+            </div>
+        </div>
+
+        <!-- 确认提示框 -->
+        <div class="confirm-mask" id="confirmMask">
+            <div class="confirm-box">
+                <div class="confirm-msg" id="confirmMsg"></div>
+                <div class="confirm-btns">
+                    <button id="confirmCancel" type="button">取消</button>
+                    <button id="confirmOk" type="button">确认</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 轻提示 -->
+        <div class="toast" id="toast"></div>
+    </div>
+
+    <script src="../../../js/datepicker.js"></script>
+
+    <script>
+        // ==================== 原型说明 ====================
+        // 本页为移动端 H5 平台端「装卸货」新增 / 编辑原型（pages/platform/waybill/waybill-loadunload-edit.html），与司机端同版
+        // 入口：装卸货列表页「新增装卸货」/ 记录「编辑」→ 写入 sessionStorage['tms_waybill_lu_edit']（类型 + 索引，index=-1 为新增）后跳本页
+        // 结构：装货/卸货类型切换 + 凭证/人车合影/磅单图片上传 + 位置（输入框+地图选点）/纬度/经度/磅重/上传时间 + 取消/确定上传
+        // 规则：
+        //   1. 编辑已有记录时不可切换类型；新增时默认类型由列表页决定，可切换；
+        //   2. 上传前做必填校验（凭证、上传时间）并弹确认框，确认后写回 sessionStorage 并返回列表页；
+        //   3. 运单截单后（原型以「运输完成 / 作废」表示）不可再新增或编辑装卸货记录，进入本页直接提示并返回。
+
+        // ==================== 数据 ====================
+        var OP_KEY = 'tms_waybill_op';
+        var LL_KEY = 'tms_waybill_loadunload';
+        var EDIT_KEY = 'tms_waybill_lu_edit';
+        var MAX_IMG = 6;
+
+        var opWaybill = null;
+        var cutOff = false;                          // 是否已截单（截单后不可装卸货）
+        var records = { load: [], unload: [] };      // 每次装卸货一条记录
+
+        var form = null;                             // 正在新增 / 编辑的记录
+        var editType = 'load';                       // 正在新增 / 编辑的记录类型
+        var editIndex = -1;                          // -1 表示新增，>=0 表示编辑该类型下的第几条
+
+        function nowStr() {
+            var d = new Date();
+            function p(n) { return n < 10 ? '0' + n : '' + n; }
+            return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate())
+                + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
+        }
+
+        function esc(s) {
+            return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        }
+
+        function blankRec() {
+            return { voucher: [], personCar: [], weigh: [], weight: '', location: '', lat: '', lng: '', time: nowStr(), confirmed: false };
+        }
+
+        function normRec(r) {
+            return {
+                voucher: Array.isArray(r.voucher) ? r.voucher.slice() : [],
+                personCar: Array.isArray(r.personCar) ? r.personCar.slice() : [],
+                weigh: Array.isArray(r.weigh) ? r.weigh.slice() : [],
+                weight: r.weight || '',
+                location: r.location || '',
+                lat: r.lat || '',
+                lng: r.lng || '',
+                time: r.time || '',
+                confirmed: r.confirmed !== false
+            };
+        }
+
+        // 历史单条数据结构（{load:{...}}）兼容为数组；空的占位记录直接丢弃
+        function normalize(lu) {
+            var out = { load: [], unload: [] };
+            if (!lu) { return out; }
+            ['load', 'unload'].forEach(function (t) {
+                var v = lu[t];
+                if (!v) { return; }
+                var arr = Array.isArray(v) ? v : [v];
+                for (var i = 0; i < arr.length; i++) {
+                    if (!arr[i]) { continue; }
+                    var r = normRec(arr[i]);
+                    if (!r.confirmed && !r.voucher.length && !r.personCar.length && !r.weigh.length) { continue; }
+                    out[t].push(r);
+                }
+            });
+            return out;
+        }
+
+        function initData() {
+            try {
+                var raw = sessionStorage.getItem(OP_KEY);
+                opWaybill = raw ? JSON.parse(raw) : null;
+            } catch (err) { opWaybill = null; }
+            opWaybill = opWaybill || {};
+
+            var src = opWaybill.loadUnload;
+            try {
+                var m = JSON.parse(sessionStorage.getItem(LL_KEY) || '{}');
+                if (opWaybill.no && m[opWaybill.no]) { src = m[opWaybill.no]; }
+            } catch (err) { /* ignore */ }
+            records = normalize(src);
+
+            // 编辑上下文：类型 + 索引（index=-1 表示新增）
+            try {
+                var rawCtx = sessionStorage.getItem(EDIT_KEY);
+                if (rawCtx) {
+                    var o = JSON.parse(rawCtx);
+                    if (o) {
+                        editType = o.type === 'unload' ? 'unload' : 'load';
+                        editIndex = typeof o.index === 'number' ? o.index : -1;
+                    }
+                }
+            } catch (err) { /* ignore */ }
+
+            // 截单：原型以「运输完成 / 作废」表示运单已截单
+            cutOff = opWaybill.status === '运输完成' || opWaybill.status === '作废';
+        }
+
+        // 写回当前运单 + 覆盖表，供列表/详情页同步
+        function saveData() {
+            if (!opWaybill || !opWaybill.no) {
+                showToast('未获取到运单信息');
+                return false;
+            }
+            opWaybill.loadUnload = records;
+            try {
+                sessionStorage.setItem(OP_KEY, JSON.stringify(opWaybill));
+                var m = JSON.parse(sessionStorage.getItem(LL_KEY) || '{}');
+                m[opWaybill.no] = records;
+                sessionStorage.setItem(LL_KEY, JSON.stringify(m));
+            } catch (err) { /* ignore */ }
+            return true;
+        }
+
+        // ==================== DOM ====================
+        var $content = document.getElementById('content');
+        var $toast = document.getElementById('toast');
+        var $editTitle = document.getElementById('editTitle');
+        var $navTitle = document.getElementById('navTitle');
+        var $timeValue = document.getElementById('timeValue');
+        var $weightInput = document.getElementById('weightInput');
+        var $locationInput = document.getElementById('locationInput');
+        var $latInput = document.getElementById('latInput');
+        var $lngInput = document.getElementById('lngInput');
+
+        var IMG_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">'
+            + '<rect x="3" y="4" width="18" height="16" rx="2"/>'
+            + '<circle cx="8.5" cy="9.5" r="1.8"/>'
+            + '<path d="M21 16l-5-5-8 8"/></svg>';
+        var ADD_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">'
+            + '<path d="M12 5v14M5 12h14"/></svg>';
+
+        // ==================== 轻提示 ====================
+        var toastTimer = null;
+        function showToast(msg) {
+            $toast.textContent = msg;
+            $toast.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(function () {
+                $toast.classList.remove('show');
+            }, 2000);
+        }
+
+        // ==================== 确认提示框 ====================
+        var $confirmMask = document.getElementById('confirmMask');
+        var $confirmMsg = document.getElementById('confirmMsg');
+        var confirmCallback = null;
+
+        function showConfirm(msg, onOk) {
+            $confirmMsg.textContent = msg;
+            confirmCallback = onOk;
+            $confirmMask.classList.add('show');
+        }
+
+        function closeConfirm() {
+            $confirmMask.classList.remove('show');
+            confirmCallback = null;
+        }
+
+        document.getElementById('confirmCancel').addEventListener('click', closeConfirm);
+        document.getElementById('confirmOk').addEventListener('click', function () {
+            var fn = confirmCallback;
+            closeConfirm();
+            if (fn) {
+                fn();
+            }
+        });
+
+        // ==================== 表单渲染 ====================
+        function renderTypeBar() {
+            var items = document.querySelectorAll('.type-item');
+            for (var i = 0; i < items.length; i++) {
+                items[i].classList.toggle('active', items[i].getAttribute('data-type') === editType);
+            }
+        }
+
+        function renderGroup(group) {
+            var $grid = $content.querySelector('.up-grid[data-group="' + group + '"]');
+            var list = form[group];
+            var html = '';
+            for (var i = 0; i < list.length; i++) {
+                html += '<div class="up-tile up-img" data-group="' + group + '" data-index="' + i + '">'
+                    + IMG_ICON
+                    + '<span class="up-del" data-group="' + group + '" data-index="' + i + '">×</span>'
+                    + '</div>';
+            }
+            if (list.length < MAX_IMG) {
+                html += '<div class="up-tile up-add" data-add="' + group + '">' + ADD_ICON + '</div>';
+            }
+            $grid.innerHTML = html;
+        }
+
+        function renderForm() {
+            renderTypeBar();
+            renderGroup('voucher');
+            renderGroup('personCar');
+            renderGroup('weigh');
+            $weightInput.value = form.weight || '';
+            $locationInput.value = form.location || '';
+            $latInput.value = form.lat || '';
+            $lngInput.value = form.lng || '';
+            $timeValue.textContent = form.time || '';
+            $timeValue.classList.toggle('placeholder', !form.time);
+        }
+
+        // ==================== 交互 ====================
+        // 装货 / 卸货 类型切换（编辑已有记录时不可切换类型）
+        document.getElementById('typeBar').addEventListener('click', function (e) {
+            var item = e.target.closest('.type-item');
+            if (!item) { return; }
+            if (editIndex >= 0) {
+                showToast('编辑已有记录时不可切换类型');
+                return;
+            }
+            editType = item.getAttribute('data-type');
+            $editTitle.textContent = '新增' + (editType === 'load' ? '装货' : '卸货');
+            renderTypeBar();
+        });
+
+        // 图片上传交互（增/删）
+        $content.addEventListener('click', function (e) {
+            if (!form) { return; }
+            var del = e.target.closest('.up-del');
+            if (del) {
+                var dg = del.getAttribute('data-group');
+                var di = Number(del.getAttribute('data-index'));
+                form[dg].splice(di, 1);
+                renderGroup(dg);
+                return;
+            }
+            var add = e.target.closest('.up-add');
+            if (add) {
+                var ag = add.getAttribute('data-add');
+                if (form[ag].length < MAX_IMG) {
+                    form[ag].push({ name: '图片' + (form[ag].length + 1) });
+                    renderGroup(ag);
+                    showToast('（原型）已添加一张图片');
+                }
+            }
+        });
+
+        // 位置：自由文本输入
+        $locationInput.addEventListener('input', function () {
+            if (form) { form.location = this.value; }
+        });
+
+        // 纬度 / 经度 / 磅重：仅数字（含一个小数点）
+        function bindNumberInput($el, key) {
+            $el.addEventListener('input', function () {
+                var v = this.value.replace(/[^\d.]/g, '');
+                var dot = v.indexOf('.');
+                if (dot >= 0) {
+                    v = v.slice(0, dot + 1) + v.slice(dot + 1).replace(/\./g, '');
+                }
+                this.value = v;
+                if (form) { form[key] = v; }
+            });
+        }
+        bindNumberInput($latInput, 'lat');
+        bindNumberInput($lngInput, 'lng');
+        bindNumberInput($weightInput, 'weight');
+
+        // 地图选点：原型无真实地图，模拟选点并自动填充位置与经纬度（测试数据）
+        document.getElementById('mapPickBtn').addEventListener('click', function () {
+            if (!form) { return; }
+            form.location = '河南省洛阳市嵩县';
+            form.lat = '34.6836';
+            form.lng = '112.4470';
+            $locationInput.value = form.location;
+            $latInput.value = form.lat;
+            $lngInput.value = form.lng;
+            showToast('（原型）地图选点，已自动填充位置与经纬度');
+        });
+
+        // 上传时间（日期时间滚轮）
+        document.getElementById('timeRow').addEventListener('click', function () {
+            if (!form) { return; }
+            TmsDatepicker.open({
+                title: '请选择上传时间',
+                value: form.time || null,
+                onConfirm: function (value) {
+                    // 滚轮返回 'YYYY-MM-DD HH:mm'，补秒保持与展示一致
+                    form.time = value + ':00';
+                    $timeValue.textContent = form.time;
+                    $timeValue.classList.remove('placeholder');
+                }
+            });
+        });
+
+        // 取消（不保存未提交的修改）
+        document.getElementById('cancelBtn').addEventListener('click', function () {
+            history.back();
+        });
+
+        // 确定上传 / 保存修改
+        document.getElementById('saveBtn').addEventListener('click', function () {
+            if (!form) { return; }
+            if (cutOff) {
+                showToast('该运单已截单，不可再装卸货');
+                return;
+            }
+            var label = editType === 'load' ? '装货' : '卸货';
+            if (!form.voucher.length) {
+                showToast('请上传凭证');
+                return;
+            }
+            if (!form.time) {
+                showToast('请选择上传时间');
+                return;
+            }
+            showConfirm('确认上传' + label + '信息吗？', function () {
+                form.confirmed = true;
+                if (editIndex >= 0) {
+                    records[editType][editIndex] = form;
+                } else {
+                    records[editType].push(form);
+                }
+                if (!saveData()) { return; }
+                // 保存成功提示后返回列表页，列表页经 bfcache 刷新同步最新记录
+                showToast(label + '已上传');
+                setTimeout(function () {
+                    history.back();
+                }, 600);
+            });
+        });
+
+        // ==================== 返回（不保存未提交的修改，仅显式确认后才回写数据）====================
+        document.getElementById('backBtn').addEventListener('click', function () {
+            history.back();
+        });
+
+        // 再次进入本页命中 bfcache（不重新执行脚本）时强制刷新，避免残留上次表单状态
+        window.addEventListener('pageshow', function (e) {
+            if (e.persisted) {
+                window.location.reload();
+            }
+        });
+
+        // ==================== 初始化 ====================
+        initData();
+        if (cutOff) {
+            showToast('该运单已截单，不可再装卸货');
+            setTimeout(function () {
+                history.back();
+            }, 800);
+        } else {
+            if (editIndex >= 0 && records[editType][editIndex]) {
+                form = normRec(records[editType][editIndex]);
+            } else {
+                form = blankRec();
+            }
+            // 导航标题动态：新增「新增装卸货」/ 编辑「编辑装卸货」
+            $navTitle.textContent = editIndex >= 0 ? '编辑装卸货' : '新增装卸货';
+            $editTitle.textContent = editIndex >= 0
+                ? '编辑' + (editType === 'load' ? '装货' : '卸货') + '记录'
+                : '新增装卸货';
+            renderForm();
+        }
+    </script>
+</body>
+</html>

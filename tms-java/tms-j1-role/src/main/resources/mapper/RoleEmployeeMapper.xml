@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zeroone.star.j1.role.mapper.RoleEmployeeMapper">
+
+    <!--
+        查询指定角色下的员工列表（关联 t_employee）
+        一. 按姓名/登录帐号/手机号模糊匹配，均可选条件
+        二. 自动过滤已删除（deleted_flag=1）和已离职（leave_flag=1）的员工
+        三. 结果按关联创建时间倒序（后加入的在前）
+    -->
+    <select id="queryRoleEmployeesPage" resultType="com.zeroone.star.project.vo.j1.role.RoleEmployeeVO">
+        SELECT
+            e.employee_id   AS employeeId,
+            e.actual_name   AS actualName,
+            e.login_name    AS loginName,
+            e.phone         AS phone,
+            e.department_id AS departmentId
+        FROM t_role_employee re
+        INNER JOIN t_employee e
+            ON re.employee_id = e.employee_id
+        WHERE re.role_id = #{roleId}
+          AND e.enterprise_id = #{enterpriseId}
+          AND e.deleted_flag = 0
+          AND e.leave_flag = 0
+        <if test="actualName != null and actualName != ''">
+            AND e.actual_name LIKE CONCAT('%', #{actualName}, '%')
+        </if>
+        <if test="loginName != null and loginName != ''">
+            AND e.login_name LIKE CONCAT('%', #{loginName}, '%')
+        </if>
+        <if test="phone != null and phone != ''">
+            AND e.phone LIKE CONCAT('%', #{phone}, '%')
+        </if>
+        ORDER BY re.create_time DESC
+    </select>
+
+    <!--
+        从给定员工编号集合中筛出真实存在、未删除、未离职的员工
+        与列表查询的过滤口径保持一致，避免把已删除/已离职的员工加进角色
+    -->
+    <select id="selectValidEmployeeIds" resultType="java.lang.Long">
+        SELECT e.employee_id
+        FROM t_employee e
+        WHERE e.enterprise_id = #{enterpriseId}
+          AND e.deleted_flag = 0
+          AND e.leave_flag = 0
+          AND e.employee_id IN
+        <foreach collection="employeeIds" item="employeeId" open="(" separator="," close=")">
+            #{employeeId}
+        </foreach>
+    </select>
+
+    <select id="selectAffectedEmployeeIdsByRoleId" resultType="java.lang.Long">
+        SELECT DISTINCT e.employee_id
+        FROM t_employee e
+        WHERE e.enterprise_id = #{enterpriseId}
+          AND e.deleted_flag = 0
+          AND e.leave_flag = 0
+          AND (
+            e.administrator_flag = 1
+            OR EXISTS (
+              SELECT 1
+              FROM t_role_employee re
+              INNER JOIN t_role r ON r.role_id = re.role_id
+              WHERE re.employee_id = e.employee_id
+                AND re.role_id = #{roleId}
+                AND r.enterprise_id = #{enterpriseId}
+            )
+          )
+    </select>
+
+</mapper>

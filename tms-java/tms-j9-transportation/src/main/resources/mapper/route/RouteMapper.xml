@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zeroone.star.j9.transport.route.RouteMapper">
+    <!-- 语句都写这里 -->
+    <select id="selectRoutePage" resultType="com.zeroone.star.project.vo.j9.route.RouteListVO">
+        SELECT r.transport_route_id AS transportRouteId,
+        r.transport_route_name AS transportRouteName,
+        r.transport_route_type AS transportRouteType,
+        pickup.address  AS pickupAddress,
+        loading.address AS loadingAddress,
+        unloading.address AS unloadingAddress,
+        return_path.address AS returnAddress,
+        r.mileage,
+        r.disabled_flag AS disabledFlag,
+        r.create_user_name AS createUserName,
+        r.create_time AS createTime
+        FROM t_transport_route r
+        LEFT JOIN t_transport_route_path pickup    ON pickup.transport_route_id = r.transport_route_id AND pickup.type = 1
+        LEFT JOIN t_transport_route_path loading   ON loading.transport_route_id = r.transport_route_id AND loading.type = 2
+        LEFT JOIN t_transport_route_path unloading ON unloading.transport_route_id = r.transport_route_id AND unloading.type = 3
+        LEFT JOIN t_transport_route_path return_path ON return_path.transport_route_id = r.transport_route_id AND return_path.type = 4
+        WHERE r.enterprise_id = #{enterpriseId} AND r.deleted_flag = 0
+        <if test="q.keyword != null and q.keyword != ''">
+            AND (INSTR(r.transport_route_name, #{q.keyword}) > 0
+            OR INSTR(r.create_user_name, #{q.keyword}) > 0)
+        </if>
+        <if test="q.routeType != null">AND r.transport_route_type = #{q.routeType}</if>
+        <if test="q.disabledFlag != null">AND r.disabled_flag = #{q.disabledFlag}</if>
+        <if test="q.createTimeStart != null">AND r.create_time &gt;= #{q.createTimeStart}</if>
+        <if test="q.createTimeEnd != null">AND r.create_time &lt; DATE_ADD(#{q.createTimeEnd}, INTERVAL 1 DAY)</if>
+        ORDER BY r.create_time DESC, r.transport_route_id DESC
+    </select>
+
+    <resultMap id="routeDetailMap" type="com.zeroone.star.j9.transport.route.entity.TransportRouteDO">
+        <id property="transportRouteId" column="transport_route_id"/>
+        <result property="transportRouteName" column="transport_route_name"/>
+        <result property="transportRouteType" column="transport_route_type"/>
+        <result property="enterpriseId" column="enterprise_id"/>
+        <result property="mileage" column="mileage"/>
+        <result property="disabledFlag" column="disabled_flag"/>
+        <result property="createUserId" column="create_user_id"/>
+        <result property="createUserName" column="create_user_name"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateTime" column="update_time"/>
+        <collection property="pathList" ofType="com.zeroone.star.j9.transport.route.entity.TransportRoutePathDO">
+            <id property="transportRoutePathId" column="path_transport_route_path_id"/>
+            <result property="type" column="path_type"/>
+            <result property="province" column="path_province"/>
+            <result property="provinceName" column="path_province_name"/>
+            <result property="city" column="path_city"/>
+            <result property="cityName" column="path_city_name"/>
+            <result property="district" column="path_district"/>
+            <result property="districtName" column="path_district_name"/>
+            <result property="address" column="path_address"/>
+            <result property="contactName" column="path_contact_name"/>
+            <result property="contactPhone" column="path_contact_phone"/>
+        </collection>
+    </resultMap>
+
+    <!-- 路线详情：主表一行 + path 表多行，靠 collection 嵌套合并成 pathList。 -->
+    <select id="selectRouteDetail" resultMap="routeDetailMap">
+        SELECT r.transport_route_id, r.transport_route_name, r.transport_route_type,
+        r.enterprise_id, r.mileage, r.disabled_flag, r.create_user_id,
+        r.create_user_name, r.create_time, r.update_time,
+        p.transport_route_path_id AS path_transport_route_path_id,
+        p.type AS path_type, p.province AS path_province,
+        p.province_name AS path_province_name, p.city AS path_city,
+        p.city_name AS path_city_name, p.district AS path_district,
+        p.district_name AS path_district_name, p.address AS path_address,
+        p.contact_name AS path_contact_name, p.contact_phone AS path_contact_phone
+        FROM t_transport_route r
+        LEFT JOIN t_transport_route_path p ON p.transport_route_id = r.transport_route_id
+        WHERE r.transport_route_id = #{routeId} AND r.enterprise_id = #{enterpriseId}
+        AND r.deleted_flag = 0
+        ORDER BY p.type
+    </select>
+
+</mapper>

@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- SmartTMS 运单查询与明细批量装配所需数据。@author RecursiveEcho -->
+<mapper namespace="com.zeroone.star.statistics.mapper.WaybillProfitMapper">
+    <!-- 1. 主查询：排除已取消运单(waybill_status != 50)，支持关键字模糊匹配与多维时间/人员/利润区间过滤 -->
+    <select id="query" resultType="com.zeroone.star.project.dto.j10.statistics.WaybillReportDTO">
+        SELECT w.waybill_id, w.waybill_number, w.profit_amount, w.tax_point,
+               w.receive_amount, w.payable_amount, w.salary_amount, w.car_cost_amount,
+               o.order_id, o.order_no, o.remark AS order_remark,
+               w.container_number, w.lead_seal_number, w.settle_mode, w.settle_type,
+               w.deliver_goods_time, w.receive_goods_time, w.load_time, w.unload_time,
+               o.container_location, o.placing_location, o.unloading_location, o.return_container_location,
+               w.create_user_name, o.create_user_name AS order_create_user_name,
+               w.create_time, w.business_date, w.pay_status, w.transport_mode
+        FROM t_waybill w
+        JOIN t_order o ON o.order_id = w.order_id AND o.enterprise_id = #{enterpriseId}
+        LEFT JOIN t_shipper s ON s.shipper_id = w.shipper_id AND s.enterprise_id = #{enterpriseId}
+        WHERE w.enterprise_id = #{enterpriseId} AND w.waybill_status != 50
+      <if test="q.keywords != null and q.keywords != ''">
+        AND (INSTR(w.waybill_number, #{q.keywords}) OR INSTR(o.order_no, #{q.keywords})
+          OR INSTR(s.consignor, #{q.keywords}) OR INSTR(s.short_name, #{q.keywords})
+          OR INSTR(w.container_number, #{q.keywords}) OR INSTR(w.lead_seal_number, #{q.keywords})
+          OR INSTR(w.create_user_name, #{q.keywords}))
+      </if>
+      <if test="q.driverId != null">AND w.driver_id = #{q.driverId}</if>
+      <if test="q.transportMode != null">AND w.transport_mode = #{q.transportMode}</if>
+      <if test="q.vehicleIdList != null and !q.vehicleIdList.isEmpty()">AND w.vehicle_id IN <foreach collection="q.vehicleIdList" item="x" open="(" close=")" separator=",">#{x}</foreach></if>
+      <if test="q.managerIdList != null and !q.managerIdList.isEmpty()">AND o.manager_id IN <foreach collection="q.managerIdList" item="x" open="(" close=")" separator=",">#{x}</foreach></if>
+      <if test="q.scheduleIdList != null and !q.scheduleIdList.isEmpty()">AND o.schedule_id IN <foreach collection="q.scheduleIdList" item="x" open="(" close=")" separator=",">#{x}</foreach></if>
+      <if test="q.customerIdList != null and !q.customerIdList.isEmpty()">AND o.create_user_id IN <foreach collection="q.customerIdList" item="x" open="(" close=")" separator=",">#{x}</foreach></if>
+      <if test="q.startTime != null">AND w.create_time &gt;= #{q.startTime}</if>
+      <if test="q.endTime != null">AND w.create_time &lt; DATE_ADD(#{q.endTime}, INTERVAL 1 DAY)</if>
+      <if test="q.businessStartDate != null">AND w.business_date &gt;= DATE_FORMAT(#{q.businessStartDate}, '%Y-%m-01')</if>
+      <if test="q.businessEndDate != null">AND w.business_date &lt; DATE_ADD(DATE_FORMAT(#{q.businessEndDate}, '%Y-%m-01'), INTERVAL 1 MONTH)</if>
+      <if test="q.startLoadTime != null">AND w.load_time &gt;= #{q.startLoadTime}</if>
+      <if test="q.endLoadTime != null">AND w.load_time &lt; DATE_ADD(#{q.endLoadTime}, INTERVAL 1 DAY)</if>
+      <if test="q.startUnloadTime != null">AND w.unload_time &gt;= #{q.startUnloadTime}</if>
+      <if test="q.endUnloadTime != null">AND w.unload_time &lt; DATE_ADD(#{q.endUnloadTime}, INTERVAL 1 DAY)</if>
+      <if test="q.startProfitAmount != null">AND w.profit_amount &gt;= #{q.startProfitAmount}</if>
+      <if test="q.endProfitAmount != null">AND w.profit_amount &lt;= #{q.endProfitAmount}</if>
+      ORDER BY w.waybill_id DESC
+
+    </select>
+
+    <sql id="waybillIds">
+        <foreach collection="waybillIdList" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </sql>
+
+    <!-- 2. 批量查关联资料：货主简称、公司、业务类型、柜型、司机、车牌、调度及货主业务负责人(type=2) -->
+    <select id="selectRelatedInfo" resultType="com.zeroone.star.project.vo.j10.statistics.WaybillProfitVO">
+        SELECT w.waybill_id, s.short_name, ent.enterprise_name,
+               bt.business_type_name AS container_business_type_name, cab.cabinet_name,
+               dr.driver_name, ve.vehicle_number, COALESCE(e.actual_name, '') AS schedule_name,
+               CASE WHEN s.shipper_id IS NOT NULL THEN COALESCE(
+                (SELECT GROUP_CONCAT(pm.actual_name ORDER BY sp.principal_id SEPARATOR ',')
+                FROM t_shipper_principal sp JOIN t_employee pm ON pm.employee_id = sp.employee_id
+                  AND pm.enterprise_id = #{enterpriseId}
+                WHERE sp.shipper_id = s.shipper_id AND sp.type = 2), '') END AS shipper_manager_name
+        FROM t_waybill w
+        JOIN t_order o ON o.order_id = w.order_id AND o.enterprise_id = #{enterpriseId}
+        LEFT JOIN t_shipper s ON s.shipper_id = w.shipper_id AND s.enterprise_id = #{enterpriseId}
+        LEFT JOIN t_oa_enterprise ent ON ent.enterprise_id = w.enterprise_id
+        LEFT JOIN t_material_business_type bt ON bt.business_type_id = o.container_business_type_id
+        LEFT JOIN t_material_cabinet cab ON cab.cabinet_id = o.cabinet_id
+        LEFT JOIN t_driver dr ON dr.driver_id = w.driver_id
+        LEFT JOIN t_vehicle ve ON ve.vehicle_id = w.vehicle_id
+        LEFT JOIN t_employee e ON e.employee_id = o.schedule_id AND e.enterprise_id = #{enterpriseId}
+        WHERE w.enterprise_id = #{enterpriseId} AND w.waybill_id IN <include refid="waybillIds"/>
+    </select>
+
+    <!-- 3. 批量查有效合同：c.status != 2 排除作废合同 -->
+    <select id="selectContracts" resultType="com.zeroone.star.project.vo.j10.statistics.WaybillProfitVO">
+        SELECT c.waybill_id, c.contract_code FROM t_contract c
+        JOIN t_waybill w ON w.waybill_id = c.waybill_id AND w.enterprise_id = #{enterpriseId}
+        WHERE c.enterprise_id = #{enterpriseId} AND c.status != 2
+          AND c.waybill_id IN <include refid="waybillIds"/>
+    </select>
+
+    <!-- 4. 批量查应付费用明细（关联 t_waybill 做企业隔离） -->
+    <select id="selectPayCosts" resultType="com.zeroone.star.project.dto.j10.statistics.WaybillCostDTO">
+        SELECT c.waybill_id, c.cost_item_id, c.cost_item_category, c.cost_amount
+        FROM t_waybill_cost c JOIN t_waybill w ON w.waybill_id = c.waybill_id
+        WHERE w.enterprise_id = #{enterpriseId} AND c.waybill_id IN <include refid="waybillIds"/>
+    </select>
+
+    <!-- 5. 批量查应收费用明细（关联 t_waybill 做企业隔离） -->
+    <select id="selectReceiveCosts" resultType="com.zeroone.star.project.dto.j10.statistics.WaybillCostDTO">
+        SELECT c.waybill_id, c.cost_item_id, c.cost_item_category, c.cost_amount
+        FROM t_waybill_receive_cost c JOIN t_waybill w ON w.waybill_id = c.waybill_id
+        WHERE w.enterprise_id = #{enterpriseId} AND c.waybill_id IN <include refid="waybillIds"/>
+    </select>
+</mapper>

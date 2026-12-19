@@ -1,0 +1,977 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>零壹TMS · 首页</title>
+    <link rel="stylesheet" href="../../../css/aifab.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background: #f7f7f7;
+            /* 禁止文档横向滚动（避免拖拽轮播时整页平移） */
+            overflow-x: hidden;
+        }
+
+        /* 页面容器：始终铺满屏宽（手机/浏览器设备模拟/桌面预览） */
+        .page {
+            max-width: 100%;
+            margin: 0 auto;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background: #f7f7f7;
+            box-shadow: none;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* 顶部导航栏（渐变底 + 右侧装饰插画） */
+        .nav-bar {
+            flex-shrink: 0;
+            height: 46px;
+            background: linear-gradient(120deg, #3d8bff 0%, #1e6ef5 100%);
+            color: #fff;
+            font-size: 15px;
+            font-weight: 600;
+            letter-spacing: 1px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .nav-bar .nav-art {
+            position: absolute;
+            right: 4px;
+            bottom: -4px;
+            width: 150px;
+            height: 46px;
+            opacity: 0.3;
+            pointer-events: none;
+        }
+
+        /* 内容滚动区 */
+        .content {
+            flex: 1;
+            overflow-y: auto;
+            /* 必须显式写 hidden：否则 overflow-x 会由 visible 计算为 auto，
+               轮播轨道（300% 宽）会让本区变成横向可滚动，拖拽时整页跟着平移 */
+            overflow-x: hidden;
+            padding: 12px;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        /* ===== App 轮播图（导航栏下方，左右保留间距，圆角） ===== */
+        .banner-carousel {
+            position: relative;
+            margin: 0 0 12px;
+            overflow: hidden;
+            border-radius: 10px;
+            background: #fff;
+            /* 竖向滚动交给页面，横向手势由轮播自己处理 */
+            touch-action: pan-y;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        .banner-track {
+            display: flex;
+            transition: transform 0.35s ease;
+            will-change: transform;
+        }
+
+        .banner-slide {
+            flex: 0 0 100%;
+            height: 150px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* 渐变铺底 + 固定尺寸插画 + HTML 文案：窗口再宽也不会被拉伸放大裁切 */
+        .banner-slide.bn-blue {
+            background: linear-gradient(120deg, #3d8bff 0%, #1e6ef5 100%);
+        }
+
+        .banner-slide.bn-green {
+            background: linear-gradient(120deg, #4ec98f 0%, #2faf6f 100%);
+        }
+
+        .banner-slide.bn-purple {
+            background: linear-gradient(120deg, #9a7dff 0%, #6f52e8 100%);
+        }
+
+        .banner-slide .bn-art {
+            position: absolute;
+            right: 6px;
+            top: 0;
+            width: 180px;
+            height: 150px;
+            display: block;
+            /* 图片不参与交互，避开浏览器原生拖拽图标的行为 */
+            pointer-events: none;
+            -webkit-user-drag: none;
+        }
+
+        .banner-slide .bn-text {
+            position: absolute;
+            left: 20px;
+            top: 40px;
+            color: #fff;
+        }
+
+        .banner-slide .bn-title {
+            font-size: 22px;
+            font-weight: 800;
+            letter-spacing: 2px;
+            line-height: 28px;
+            text-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+        }
+
+        .banner-slide .bn-sub {
+            margin-top: 12px;
+            font-size: 13px;
+            letter-spacing: 1px;
+            opacity: 0.85;
+        }
+
+        .banner-dots {
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 8px;
+            display: flex;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .banner-dots .dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.55);
+            transition: width 0.25s, background 0.25s;
+        }
+
+        .banner-dots .dot.active {
+            width: 14px;
+            background: #fff;
+        }
+
+        /* ===== 订单 / 运单 大卡片 ===== */
+        .big-cards {
+            display: flex;
+            gap: 10px;
+        }
+
+        .big-card {
+            flex: 1;
+            height: 108px;
+            border-radius: 10px;
+            padding: 16px;
+            color: #fff;
+            position: relative;
+            overflow: hidden;
+            cursor: pointer;
+        }
+
+        .big-card.order {
+            background: linear-gradient(135deg, #3d8bff 0%, #1e6ef5 100%);
+        }
+
+        .big-card.waybill {
+            background: linear-gradient(135deg, #4ec98f 0%, #2faf6f 100%);
+        }
+
+        .big-card .big-title {
+            font-size: 21px;
+            font-weight: 800;
+            letter-spacing: 2px;
+            margin-bottom: 10px;
+            text-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+        }
+
+        /* 副标题：磨砂胶囊标签效果 */
+        .big-card .big-sub {
+            display: inline-block;
+            font-size: 12px;
+            letter-spacing: 1px;
+            padding: 3px 10px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.16);
+            border: 1px solid rgba(255, 255, 255, 0.28);
+        }
+
+        .big-card .big-icon {
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            opacity: 0.35;
+        }
+
+        /* ===== 快捷入口卡片（司机/车辆/挂车/车队） ===== */
+        .quick-card {
+            background: #fff;
+            border-radius: 10px;
+            margin-top: 12px;
+            padding: 18px 8px 14px;
+            display: flex;
+        }
+
+        .quick-item {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            cursor: pointer;
+        }
+
+        .quick-item .quick-icon {
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .quick-item .quick-icon svg {
+            width: 30px;
+            height: 30px;
+        }
+
+        .quick-icon.qi-driver {
+            background: #66bb9c;
+        }
+
+        .quick-icon.qi-vehicle {
+            background: #5b9bf5;
+        }
+
+        .quick-icon.qi-trailer {
+            background: #e07c52;
+        }
+
+        .quick-icon.qi-fleet {
+            background: #7d7ff0;
+        }
+
+        .quick-item .quick-name {
+            font-size: 14px;
+            color: #333;
+            margin-top: 8px;
+        }
+
+        /* ===== 通用区块卡片（费用列表/待我审批/通知公告） ===== */
+        .section-card {
+            background: #fff;
+            border-radius: 10px;
+            margin-top: 12px;
+            overflow: hidden;
+        }
+
+        .section-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 13px 14px;
+            background: linear-gradient(90deg, #e8f1ff 0%, #f6faff 100%);
+        }
+
+        .section-head .section-title {
+            font-size: 17px;
+            font-weight: 700;
+            color: #222;
+        }
+
+        .section-head .section-title[data-url] {
+            cursor: pointer;
+        }
+
+        .section-head .section-more {
+            font-size: 14px;
+            color: #2d7aff;
+            cursor: pointer;
+        }
+
+        .section-list .list-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 13px 14px;
+            border-bottom: 1px solid #f2f2f2;
+        }
+
+        .section-list .list-item:last-child {
+            border-bottom: none;
+        }
+
+        .list-item .item-text {
+            font-size: 15px;
+            color: #222;
+            flex: 1;
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            margin-right: 10px;
+        }
+
+        .list-item .item-time {
+            font-size: 13px;
+            color: #999;
+            flex-shrink: 0;
+        }
+
+        /* ===== 底部导航栏 ===== */
+        .tab-bar {
+            flex-shrink: 0;
+            height: 56px;
+            background: #fff;
+            border-top: 1px solid #eee;
+            display: flex;
+        }
+
+        .tab-item {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            color: #999;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .tab-item svg {
+            width: 22px;
+            height: 22px;
+            margin-bottom: 2px;
+        }
+
+        .tab-item.active {
+            color: #2d7aff;
+        }
+
+        /* 轻提示 */
+        .toast {
+            position: fixed;
+            left: 50%;
+            top: 45%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.75);
+            color: #fff;
+            font-size: 13px;
+            padding: 10px 18px;
+            border-radius: 6px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s;
+            z-index: 999;
+            max-width: 80vw;
+            text-align: center;
+        }
+
+        .toast.show {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+    <div class="page">
+        <!-- 顶部导航栏 -->
+        <div class="nav-bar">
+            平台运筹，一路畅通
+            <!-- 右侧装饰插画：云朵 + 单据审核 + 定位图钉 + 虚线道路（调度管理主题） -->
+            <svg class="nav-art" viewBox="0 0 150 46" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 14a5 5 0 0 1 9.6-1.8A4 4 0 1 1 24 20H13a3.5 3.5 0 0 1-1-6z"/>
+                <rect x="46" y="6" width="24" height="28" rx="3"/>
+                <path d="M52 14h12M52 20h12M52 26h7"/>
+                <circle cx="84" cy="28" r="7"/>
+                <path d="M81 28l2.5 2.5 4.5-5"/>
+                <path d="M122 4c-4.4 0-8 3.6-8 8 0 5.6 8 14 8 14s8-8.4 8-14c0-4.4-3.6-8-8-8z"/>
+                <circle cx="122" cy="12" r="3"/>
+                <path d="M4 42h142" stroke-dasharray="6 8"/>
+            </svg>
+        </div>
+
+        <!-- 内容滚动区 -->
+        <div class="content">
+            <!-- App 轮播图 -->
+            <div class="banner-carousel" id="bannerCarousel">
+                <div class="banner-track" id="bannerTrack">
+                    <!-- 第1张：智能调度（地图路线 + 定位图钉） -->
+                    <div class="banner-slide bn-blue">
+                        <svg class="bn-art" viewBox="0 0 180 150" fill="none">
+                            <circle cx="125" cy="24" r="46" fill="#fff" opacity="0.08"/>
+                            <path d="M25 118c30-14 22-46 52-56s52 12 62 34" stroke="#fff" stroke-width="3" stroke-dasharray="2 9" stroke-linecap="round" opacity="0.75"/>
+                            <circle cx="25" cy="118" r="6" fill="#fff" opacity="0.9"/>
+                            <g transform="translate(93 22)">
+                                <path d="M14 0C6.3 0 0 6.3 0 14c0 9.8 14 24 14 24s14-14.2 14-24C28 6.3 21.7 0 14 0z" fill="#fff" opacity="0.95"/>
+                                <circle cx="14" cy="13" r="5" fill="#1e6ef5"/>
+                            </g>
+                        </svg>
+                        <div class="bn-text">
+                            <div class="bn-title">智能调度</div>
+                            <div class="bn-sub">订单运单 一键统筹派车</div>
+                        </div>
+                    </div>
+                    <!-- 第2张：在途可视（卡车 + 信号轨迹） -->
+                    <div class="banner-slide bn-green">
+                        <svg class="bn-art" viewBox="0 0 180 150" fill="none">
+                            <circle cx="145" cy="128" r="44" fill="#fff" opacity="0.08"/>
+                            <path d="M17 116h150" stroke="#fff" stroke-width="3" stroke-dasharray="10 8" opacity="0.6"/>
+                            <g transform="translate(41 62)" fill="#fff" opacity="0.95">
+                                <rect x="0" y="8" width="52" height="34" rx="4"/>
+                                <path d="M54 18h16l12 12v12H54V18z"/>
+                                <circle cx="16" cy="46" r="7"/>
+                                <circle cx="66" cy="46" r="7"/>
+                            </g>
+                            <g stroke="#fff" stroke-width="3" stroke-linecap="round" fill="none" opacity="0.85">
+                                <path d="M121 44a14 14 0 0 1 14 14"/>
+                                <path d="M121 30a28 28 0 0 1 28 28"/>
+                            </g>
+                        </svg>
+                        <div class="bn-text">
+                            <div class="bn-title">在途可视</div>
+                            <div class="bn-sub">运输轨迹 全程实时追踪</div>
+                        </div>
+                    </div>
+                    <!-- 第3张：费用透明（账单 + 金币） -->
+                    <div class="banner-slide bn-purple">
+                        <svg class="bn-art" viewBox="0 0 180 150" fill="none">
+                            <g transform="translate(51 26)">
+                                <rect x="0" y="0" width="64" height="84" rx="8" fill="#fff" opacity="0.95"/>
+                                <path d="M12 20h40M12 34h40M12 48h24" stroke="#6f52e8" stroke-width="5" stroke-linecap="round"/>
+                                <circle cx="54" cy="70" r="14" fill="#ffd76e" stroke="#fff" stroke-width="3"/>
+                                <text x="54" y="75" text-anchor="middle" fill="#b07818" font-size="14" font-weight="700">¥</text>
+                            </g>
+                        </svg>
+                        <div class="bn-text">
+                            <div class="bn-title">费用透明</div>
+                            <div class="bn-sub">上报审批 明细笔笔可查</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="banner-dots" id="bannerDots">
+                    <span class="dot active"></span>
+                    <span class="dot"></span>
+                    <span class="dot"></span>
+                </div>
+            </div>
+
+            <!-- 订单 / 运单 大卡片 -->
+            <div class="big-cards">
+                <div class="big-card order" data-name="订单" data-url="../order/order.html">
+                    <div class="big-title">订单</div>
+                    <div class="big-sub">极速接单 高效流转</div>
+                    <svg class="big-icon" viewBox="0 0 48 48" width="52" height="52" fill="#fff">
+                        <path d="M24 4l16 8v24l-16 8-16-8V12l16-8zm0 4.6L12 14.8v18.4l12 6.2 12-6.2V14.8L24 8.6z"/>
+                        <path d="M17 21l7 3.5 7-3.5v9l-7 3.5-7-3.5v-9z" opacity="0.9"/>
+                    </svg>
+                </div>
+                <div class="big-card waybill" data-name="运单" data-url="../waybill/waybill.html">
+                    <div class="big-title">运单</div>
+                    <div class="big-sub">全程可视 货物无忧</div>
+                    <svg class="big-icon" viewBox="0 0 48 48" width="52" height="52" fill="#fff">
+                        <path d="M6 6h16v16H6V6zm4 4v8h8v-8h-8z"/>
+                        <path d="M26 6h16v16H26V6zm4 4v8h8v-8h-8z"/>
+                        <path d="M6 26h16v16H6V26zm4 4v8h8v-8h-8z"/>
+                        <path d="M26 26h6v6h-6zM36 26h6v6h-6zM26 36h6v6h-6zM36 36h6v6h-6z"/>
+                    </svg>
+                </div>
+            </div>
+
+            <!-- 快捷入口 -->
+            <div class="quick-card">
+                <div class="quick-item" data-name="司机" data-url="../driver/driver.html">
+                    <div class="quick-icon qi-driver">
+                        <svg viewBox="0 0 24 24" fill="#fff">
+                            <circle cx="12" cy="7.5" r="3.5"/>
+                            <path d="M12 12.5c-4.5 0-7.5 2.8-8 6.5 2.3 1.2 5 1.5 8 1.5s5.7-.3 8-1.5c-.5-3.7-3.5-6.5-8-6.5z"/>
+                        </svg>
+                    </div>
+                    <div class="quick-name">司机</div>
+                </div>
+                <div class="quick-item" data-name="车辆" data-url="../vehicle/vehicle.html">
+                    <div class="quick-icon qi-vehicle">
+                        <svg viewBox="0 0 24 24" fill="#fff">
+                            <path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H14a1.5 1.5 0 0 1 1.5 1.5V9h2.7c.5 0 .9.2 1.2.6L22 13v4.5h-2.2a2.4 2.4 0 0 1-4.6 0h-6.4a2.4 2.4 0 0 1-4.6 0H3v-11z"/>
+                            <circle cx="7" cy="18" r="1.6" fill="#5b9bf5"/>
+                            <circle cx="17" cy="18" r="1.6" fill="#5b9bf5"/>
+                        </svg>
+                    </div>
+                    <div class="quick-name">车辆</div>
+                </div>
+                <div class="quick-item" data-name="挂车" data-url="../trailer/trailer.html">
+                    <div class="quick-icon qi-trailer">
+                        <svg viewBox="0 0 24 24" fill="#fff">
+                            <path d="M2 6h16a1 1 0 0 1 1 1v9H2V6zm2 2v7h12V8H4z"/>
+                            <path d="M19 10h3v4h-3z"/>
+                            <circle cx="7" cy="18" r="1.8" fill="#e07c52"/>
+                            <circle cx="15" cy="18" r="1.8" fill="#e07c52"/>
+                        </svg>
+                    </div>
+                    <div class="quick-name">挂车</div>
+                </div>
+                <div class="quick-item" data-name="车队" data-url="../fleet/fleet.html">
+                    <div class="quick-icon qi-fleet">
+                        <svg viewBox="0 0 24 24" fill="#fff">
+                            <path d="M5 3h14a1 1 0 0 1 1 1v16l-8-4-8 4V4a1 1 0 0 1 1-1z"/>
+                            <path d="M8 8h8v2H8zM8 12h5v2H8z" fill="#7d7ff0"/>
+                        </svg>
+                    </div>
+                    <div class="quick-name">车队</div>
+                </div>
+            </div>
+
+            <!-- 费用列表 -->
+            <div class="section-card">
+                <div class="section-head">
+                    <span class="section-title" data-name="费用列表" data-url="../expense/expense-list.html">费用列表</span>
+                    <span class="section-more" data-name="费用列表" data-url="../expense/expense-list.html">查看更多&gt;</span>
+                </div>
+                <div class="section-list" id="expenseList"></div>
+            </div>
+
+            <!-- 待我审批 -->
+            <div class="section-card">
+                <div class="section-head">
+                    <span class="section-title">待我审批</span>
+                    <span class="section-more" data-name="待我审批" data-url="../approval/approval-list.html">查看更多&gt;</span>
+                </div>
+                <div class="section-list" id="approvalList"></div>
+            </div>
+
+            <!-- 通知公告 -->
+            <div class="section-card">
+                <div class="section-head">
+                    <span class="section-title">通知公告</span>
+                </div>
+                <div class="section-list" id="noticeList"></div>
+            </div>
+        </div>
+
+        <!-- 底部导航栏 -->
+        <div class="tab-bar">
+            <div class="tab-item active" data-tab="home">
+                <svg viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M12 3l9 8h-2.5v9h-5v-6h-3v6h-5v-9H3l9-8z"/>
+                </svg>
+                <span>首页</span>
+            </div>
+            <div class="tab-item" data-tab="waybill">
+                <svg viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M6 2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm1 5h10V5H7v2zm0 4h10V9H7v2zm0 4h7v-2H7v2z"/>
+                </svg>
+                <span>运单</span>
+            </div>
+            <div class="tab-item" data-tab="mine">
+                <svg viewBox="0 0 24 24" fill="currentColor">
+                    <circle cx="12" cy="7.5" r="4"/>
+                    <path d="M12 13c-4.8 0-8 2.9-8 6.5 0 1 .4 2 .9 2.5h14.2c.5-.5.9-1.5.9-2.5 0-3.6-3.2-6.5-8-6.5z"/>
+                </svg>
+                <span>我的</span>
+            </div>
+        </div>
+
+        <!-- 轻提示 -->
+        <div class="toast" id="toast"></div>
+    </div>
+
+    <script src="../../../js/aifab.js"></script>
+    <script>
+        // ==================== 原型说明 ====================
+        // 本页为移动端 H5 平台端首页原型（目录按角色划分：pages/platform/ 平台端 / pages/driver/ 司机端）
+        // 区块：App轮播图（智能调度/在途可视/费用透明）、订单/运单大卡片、司机/车辆/挂车/车队快捷入口、
+        //       费用列表、待我审批、通知公告、底部 Tab（首页/运单/我的）、右下角智能助手气泡
+
+        // ==================== Mock 数据 ====================
+        // 费用列表（与费用列表页 pages/platform/expense/expense-list.html 的 mock 一致，id 对应，额外带展示时间 time）：
+        // 首页仅显示前 5 条待审核数据（状态应用审核覆盖表 tms_expense_audit，与列表/详情页审核结果互通），行文案【类型】支付方式-：金额元 + 时间，
+        // 点击行写 tms_expense_detail 打开费用详情页（平台端自有页面 pages/platform/expense/）
+        var expenseData = [
+            { id: 'EXP001', type: '尿素支出', status: '待审核', payMethod: '现金支付', amount: 200, waybillNo: 'TYD202610240011', vehicle: '川GS1022', driver: '成昆', voucher: '1607067559372.jpg', remark: '测试尿素', customer: '速运科技', orderNo: 'TDD202610220015', bizTime: '2026-10-01 00:00:00', route: '洛阳市-石家庄市', loadTime: '2026-10-22 20:51:00', time: '2026-10-24 15:40:02' },
+            { id: 'EXP002', type: '油卡充值', status: '待审核', card: '27831928293101（专用卡）', amount: 500, waybillNo: 'TYD202610240011', vehicle: '川GS1022', driver: '成昆', voucher: '1607067561028.jpg', remark: '充值油卡', customer: '速运科技', orderNo: 'TDD202610220015', bizTime: '2026-10-01 00:00:00', route: '洛阳市-石家庄市', loadTime: '2026-10-22 20:51:00', time: '2026-10-24 15:36:20' },
+            { id: 'EXP003', type: 'ETC支出', status: '待审核', payMethod: 'ETC支付', amount: 50, waybillNo: 'TYD202610170003', vehicle: '川GS1022', driver: '成昆', voucher: '1607023158842.jpg', remark: '高速通行费', customer: '速运科技', orderNo: 'TDD202610170008', bizTime: '2026-10-17 00:00:00', route: '洛阳市-洛阳市', loadTime: '2026-10-17 18:20:05', time: '2026-10-24 15:33:13' },
+            { id: 'EXP004', type: '现金申请', status: '待审核', payMethod: '现金支付', amount: 1212, waybillNo: '', vehicle: '川GS1021', driver: '张翠山', voucher: '', remark: '出车备用金', customer: '', orderNo: '', bizTime: '', route: '', loadTime: '', time: '2026-10-23 21:47:29' },
+            { id: 'EXP005', type: '现金费用', status: '审核通过', feeItem: '停车费', amount: 35, waybillNo: 'TYD202610170003', vehicle: '川GS1022', driver: '成昆', voucher: '1607023170553.jpg', remark: '西安服务区停车', customer: '速运科技', orderNo: 'TDD202610170008', bizTime: '2026-10-17 00:00:00', route: '洛阳市-洛阳市', loadTime: '2026-10-17 18:20:05', time: '2026-10-20 14:48:03' },
+            { id: 'EXP006', type: '油卡加油', status: '审核驳回', feeItem: '油卡加油', amount: 620, liters: 95, waybillNo: 'TYD202610240011', vehicle: '川GS1022', driver: '成昆', voucher: '1607067562990.jpg', remark: '返程补能', customer: '速运科技', orderNo: 'TDD202610220015', bizTime: '2026-10-01 00:00:00', route: '洛阳市-石家庄市', loadTime: '2026-10-22 20:51:00', time: '2026-10-19 14:39:46' }
+        ];
+
+        // 待我审批（与审批列表页 pages/platform/approval/approval-list.html 同四条数据）：行文案「审批类型-审批节点」+ 时间，
+        // 首页仅显示最新 5 条（按时间倒序），行点击无交互，「查看更多」打开审批列表页
+        var approvalData = [
+            { text: '运单调度审核-审批节点', time: '2026-10-22 11:45:59' },
+            { text: '付款审核-审批节点', time: '2026-10-26 21:50:31' },
+            { text: '油卡充值审核-审批节点', time: '2026-10-26 21:50:47' },
+            { text: '收款审核-审批节点', time: '2026-10-25 10:05:12' }
+        ];
+
+        // 通知公告（与司机端一样，详情页共用 pages/common/notice-detail.html）：
+        // 点击行写 tms_notice（title/time/publisher/content 段落数组）后打开详情页
+        var noticeData = [
+            {
+                title: '员工大会', time: '2026-10-22', publisher: '小红',
+                content: [
+                    '2026-11-11上午10点召开与员工大会，请大家带上吃饭的家伙准时参与会议'
+                ]
+            },
+            {
+                title: '关于TMS系统司机端功能升级及操作规范的通知', time: '2026-10-21 09:00:00', publisher: '运营管理部',
+                content: [
+                    '各位TMS平台司机师傅：',
+                    '为进一步提升运输效率，优化接单体验，平台将于近期对司机端系统进行功能升级测试。现将有关事项通知如下：',
+                    '一、升级内容',
+                    '1. 优化了订单推送算法，派单更精准；',
+                    '2. 新增「一键导航」至装货/卸货地功能；',
+                    '3. 修复了部分机型在弱网环境下状态更新延迟的问题。',
+                    '二、测试要求',
+                    '请各位司机师傅在今日内登录TMS司机端，检查并更新至最新版本。如遇系统卡顿、无法接单或定位异常等测试问题，请及时通过系统内的「意见反馈」功能提交截图。',
+                    '三、注意事项',
+                    '测试期间，请务必保持手机网络畅通，以免错过重要运单。感谢大家的配合与支持！'
+                ]
+            },
+            {
+                title: '关于国庆节假期运输安全保障工作的通知', time: '2026-09-28 10:30:00', publisher: '安全管理部',
+                content: [
+                    '各位司机师傅：',
+                    '国庆节假期临近，为保障节日期间运输安全，现将有关要求通知如下：',
+                    '一、出车前必检',
+                    '1. 检查轮胎、制动、灯光及反光标识，确保车况良好；',
+                    '2. 核对危货资质与押运人员配备，严禁带病出车。',
+                    '二、在途安全',
+                    '1. 严禁疲劳驾驶，连续驾驶不超过4小时；',
+                    '2. 高速行车保持车距，遇恶劣天气及时降速或就近停靠。',
+                    '节日期间订单量增大，平台调度如有临时调整，请各位师傅配合。祝大家假期平安！'
+                ]
+            },
+            {
+                title: '关于系统停机维护计划的通知', time: '2026-10-19 17:00:00', publisher: '技术部',
+                content: [
+                    '各位用户：',
+                    '为提升系统运行稳定性，平台计划进行停机维护，具体安排如下：',
+                    '1. 维护时间：2026-10-20 22:00 至 10-21 02:00；',
+                    '2. 维护期间司机端与平台端均无法登录，已提交的单据不受影响；',
+                    '3. 在途运单定位数据将在维护结束后自动补传。',
+                    '请各位师傅提前完成接单与费用上报操作，由此带来的不便敬请谅解。'
+                ]
+            },
+            {
+                title: '关于规范在途费用上报时效的通知', time: '2026-10-22 14:20:00', publisher: '财务部',
+                content: [
+                    '各位司机师傅：',
+                    '为规范费用报销管理，加快审核与结算速度，现就在途费用上报要求通知如下：',
+                    '1. 现金支出、ETC支出、加油、尿素等费用，请在费用发生后24小时内在司机端上报；',
+                    '2. 上报时务必上传清晰凭证照片，备注写明费用事由；',
+                    '3. 超过时效或凭证不清的费用，审核可能不予通过。',
+                    '请各车队司机相互转告，配合执行。'
+                ]
+            },
+            {
+                title: '关于发布Q4车队安全运营考核结果的通知', time: '2026-10-23 16:00:00', publisher: '安全管理部',
+                content: [
+                    '各车队、各部门：',
+                    'Q4车队安全运营考核已结束，现将结果通知如下：',
+                    '1. 本次考核覆盖在籍车辆 128 台、司机 156 人，参评率 96.8%；',
+                    '2. 优秀车队 2 支（一车队、三车队），合格车队 5 支，待整改车队 1 支；',
+                    '3. 待整改车队请于 10 月 31 日前提交整改方案至安全管理部。',
+                    '各车队应以此次考核为契机，持续抓好运输安全管理工作。'
+                ]
+            }
+        ];
+
+        // ==================== 列表渲染 ====================
+        function esc(s) {
+            return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        }
+
+        function renderExpenseList() {
+            // 首页仅显示前 5 条待审核数据（状态应用审核覆盖表，审核过的不再展示；data-i 保留原始下标，供点击跳详情取数）
+            var ov = {};
+            try { ov = JSON.parse(sessionStorage.getItem('tms_expense_audit') || '{}') || {}; } catch (e) { ov = {}; }
+            var html = '';
+            var shown = 0;
+            for (var i = 0; i < expenseData.length && shown < 5; i++) {
+                var d = expenseData[i];
+                var st = (d.id && ov[d.id]) || d.status;
+                if (st !== '待审核') {
+                    continue;
+                }
+                shown++;
+                html += '<div class="list-item" data-name="费用详情" data-i="' + i + '">'
+                    + '<span class="item-text">【' + esc(d.type) + '】' + esc(d.payMethod || d.feeItem || '') + '-：' + esc(d.amount) + '元</span>'
+                    + '<span class="item-time">' + esc(d.time) + '</span>'
+                    + '</div>';
+            }
+            document.getElementById('expenseList').innerHTML = html;
+        }
+
+        function renderApprovalList() {
+            // 仅显示最新 5 条（按时间倒序）；行无 data-name，点击不触发任何交互
+            var sorted = approvalData.slice().sort(function (a, b) {
+                return a.time < b.time ? 1 : (a.time > b.time ? -1 : 0);
+            });
+            var html = '';
+            for (var i = 0; i < sorted.length && i < 5; i++) {
+                var d = sorted[i];
+                html += '<div class="list-item">'
+                    + '<span class="item-text">' + esc(d.text) + '</span>'
+                    + '<span class="item-time">' + esc(d.time) + '</span>'
+                    + '</div>';
+            }
+            document.getElementById('approvalList').innerHTML = html;
+        }
+
+        function renderNoticeList() {
+            var html = '';
+            for (var i = 0; i < noticeData.length; i++) {
+                var d = noticeData[i];
+                html += '<div class="list-item" data-name="公告详情" data-i="' + i + '">'
+                    + '<span class="item-text">' + esc(d.text || d.title) + '</span>'
+                    + '<span class="item-time">' + esc(d.time) + '</span>'
+                    + '</div>';
+            }
+            document.getElementById('noticeList').innerHTML = html;
+        }
+
+        renderExpenseList();
+        renderApprovalList();
+        renderNoticeList();
+
+        // 从列表/详情页审核操作后返回（bfcache 恢复）：重拉费用列表，同步审核覆盖表状态
+        window.addEventListener('pageshow', renderExpenseList);
+
+        // ==================== 轻提示 ====================
+        var toastTimer = null;
+        var $toast = document.getElementById('toast');
+
+        function showToast(msg) {
+            $toast.textContent = msg;
+            $toast.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(function () {
+                $toast.classList.remove('show');
+            }, 2000);
+        }
+
+        // ==================== 交互 ====================
+        // 大卡片 / 快捷入口 / 列表项 / 查看更多：有 data-url 的跳转页面，其余原型中统一提示
+        document.querySelector('.content').addEventListener('click', function (e) {
+            var target = e.target.closest('[data-name]');
+            if (!target) {
+                return;
+            }
+            var url = target.getAttribute('data-url');
+            if (url) {
+                window.location.href = url;
+                return;
+            }
+            var name = target.getAttribute('data-name');
+            if (name === '费用详情') {
+                // 费用列表数据行 → 写详情数据后打开费用详情页（平台端自有 report 页面）
+                var x = expenseData[Number(target.getAttribute('data-i'))];
+                if (x) {
+                    try {
+                        sessionStorage.setItem('tms_expense_detail', JSON.stringify(x));
+                    } catch (err) { /* ignore */ }
+                    window.location.href = '../expense/expense-detail.html';
+                }
+                return;
+            }
+            if (name === '公告详情') {
+                // 通知公告行 → 写公告数据后打开详情页（两端共用 pages/common/notice-detail.html）
+                var nd = noticeData[Number(target.getAttribute('data-i'))];
+                if (nd) {
+                    try {
+                        sessionStorage.setItem('tms_notice', JSON.stringify({ title: nd.title || nd.text, time: nd.time, publisher: nd.publisher, content: nd.content }));
+                    } catch (err) { /* ignore */ }
+                    window.location.href = '../../common/notice-detail.html';
+                }
+                return;
+            }
+            if (target.classList.contains('section-more')) {
+                showToast('（原型）查看更多' + name);
+            } else {
+                showToast('（原型）进入' + name);
+            }
+        });
+
+        // ==================== App 轮播图 ====================
+        (function () {
+            var carousel = document.getElementById('bannerCarousel');
+            var track = document.getElementById('bannerTrack');
+            var dots = document.querySelectorAll('#bannerDots .dot');
+            var total = dots.length;
+            var current = 0;
+            var timer = null;
+
+            function go(idx) {
+                current = (idx + total) % total;
+                track.style.transform = 'translateX(-' + current * 100 + '%)';
+                for (var i = 0; i < dots.length; i++) {
+                    dots[i].classList.toggle('active', i === current);
+                }
+            }
+
+            function start() {
+                stop();
+                timer = setInterval(function () {
+                    go(current + 1);
+                }, 3500);
+            }
+
+            function stop() {
+                clearInterval(timer);
+                timer = null;
+            }
+
+            // 触摸/鼠标左右拖拽：图片跟手平移，松手后吸附到对应一张
+            var startX = null;
+            var startY = 0;
+            var axis = null; // 本次手势判定结果：'x' 轮播切换 / 'y' 留给页面上下滚动
+            var viewW = 0;
+            var dxNow = 0;
+
+            function dragStart(x, y) {
+                startX = x;
+                startY = y;
+                axis = null;
+                dxNow = 0;
+                viewW = carousel.clientWidth || 1;
+                stop();
+                track.style.transition = 'none';
+            }
+
+            // 跟手位移：关闭过渡动画实时跟随，并限制在首/尾两张之间不越界
+            function dragMove(dx) {
+                dxNow = dx;
+                var offset = -current * viewW + dx;
+                var min = -(total - 1) * viewW;
+                if (offset > 0) {
+                    offset = 0;
+                }
+                if (offset < min) {
+                    offset = min;
+                }
+                track.style.transform = 'translateX(' + offset + 'px)';
+            }
+
+            function dragEnd() {
+                var dx = dxNow;
+                startX = null;
+                axis = null;
+                dxNow = 0;
+                track.style.transition = '';
+                // 拖动超过 20% 宽度（且至少 40px）才翻页，否则弹回原张
+                var step = Math.max(40, viewW * 0.2);
+                var idx = current;
+                if (dx <= -step) {
+                    idx = current + 1;
+                } else if (dx >= step) {
+                    idx = current - 1;
+                }
+                if (idx < 0) {
+                    idx = 0;
+                }
+                if (idx > total - 1) {
+                    idx = total - 1;
+                }
+                go(idx);
+                start();
+            }
+
+            carousel.addEventListener('touchstart', function (e) {
+                dragStart(e.touches[0].clientX, e.touches[0].clientY);
+            }, { passive: true });
+
+            // 横向手势：阻止浏览器默认行为（否则会变成页面横向滚动/平移）并跟手移动
+            carousel.addEventListener('touchmove', function (e) {
+                if (startX === null) {
+                    return;
+                }
+                var dx = e.touches[0].clientX - startX;
+                var dy = e.touches[0].clientY - startY;
+                if (!axis && (Math.abs(dx) > 5 || Math.abs(dy) > 5)) {
+                    axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+                }
+                if (axis === 'x') {
+                    e.preventDefault();
+                    dragMove(dx);
+                }
+            }, { passive: false });
+
+            carousel.addEventListener('touchend', function (e) {
+                if (startX === null) {
+                    return;
+                }
+                if (axis === 'x') {
+                    dxNow = e.changedTouches[0].clientX - startX;
+                }
+                dragEnd();
+            });
+            carousel.addEventListener('touchcancel', dragEnd);
+
+            // 禁止浏览器原生拖拽图片/内容（会带着整页一起跑）
+            carousel.addEventListener('dragstart', function (e) {
+                e.preventDefault();
+            });
+
+            // 桌面端/浏览器模拟：鼠标按住跟手拖拽
+            carousel.addEventListener('mousedown', function (e) {
+                if (e.button !== 0) {
+                    return;
+                }
+                dragStart(e.clientX, e.clientY);
+                e.preventDefault();
+            });
+
+            window.addEventListener('mousemove', function (e) {
+                if (startX === null) {
+                    return;
+                }
+                dragMove(e.clientX - startX);
+            });
+
+            window.addEventListener('mouseup', function (e) {
+                if (startX === null || e.button !== 0) {
+                    return;
+                }
+                dxNow = e.clientX - startX;
+                dragEnd();
+            });
+
+            go(0);
+            start();
+        })();
+
+        // 底部 Tab：首页/运单/我的均有页面
+        var tabItems = document.querySelectorAll('.tab-item');
+        for (var i = 0; i < tabItems.length; i++) {
+            tabItems[i].addEventListener('click', function () {
+                var tab = this.getAttribute('data-tab');
+                if (tab === 'home') {
+                    return;
+                }
+                if (tab === 'waybill') {
+                    window.location.href = '../waybill/waybill.html';
+                    return;
+                }
+                if (tab === 'mine') {
+                    window.location.href = '../mine/mine.html';
+                    return;
+                }
+            });
+        }
+    </script>
+</body>
+</html>

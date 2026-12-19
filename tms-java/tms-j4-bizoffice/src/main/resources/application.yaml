@@ -1,0 +1,8 @@
+server:
+  port: ${sp.j4-bizoffice}
+  servlet:
+    # 设置上下文路径
+    context-path: /j4-bizoffice
+spring:
+  application:
+    name: ${sn.j4-bizoffice}

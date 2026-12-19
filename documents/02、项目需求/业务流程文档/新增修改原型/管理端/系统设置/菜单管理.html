@@ -1,0 +1,1490 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>零壹TMS · 菜单管理</title>
+    <link rel="stylesheet" href="css/common.css">
+    <style>
+        .content-area {
+            flex: 1;
+            padding: 16px;
+            overflow-y: auto;
+        }
+
+        .filter-card {
+            background: #fff;
+            border-radius: 8px;
+            padding: 16px 20px;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .filter-label {
+            font-size: 14px;
+            color: #1f2329;
+            font-weight: 500;
+        }
+
+        .filter-input {
+            padding: 6px 12px;
+            border: 1px solid #d9d9d9;
+            border-radius: 4px;
+            font-size: 13px;
+            width: 180px;
+            color: #1f2329;
+            outline: none;
+            transition: border-color 0.15s;
+        }
+
+        .filter-input:focus {
+            border-color: #1a68e8;
+        }
+
+        .filter-select {
+            padding: 6px 12px;
+            border: 1px solid #d9d9d9;
+            border-radius: 4px;
+            font-size: 13px;
+            color: #1f2329;
+            outline: none;
+            cursor: pointer;
+            background: #fff;
+            min-width: 140px;
+        }
+
+        .filter-select:focus {
+            border-color: #1a68e8;
+        }
+
+        .btn-search {
+            background: #1a68e8;
+            color: #fff;
+            border: none;
+            padding: 6px 18px;
+            border-radius: 4px;
+            font-size: 13px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            transition: background 0.15s;
+        }
+
+        .btn-search:hover {
+            background: #1557c0;
+        }
+
+        .btn-reset {
+            background: #fff;
+            color: #4e5969;
+            border: 1px solid #d9d9d9;
+            padding: 6px 18px;
+            border-radius: 4px;
+            font-size: 13px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            transition: all 0.15s;
+        }
+
+        .btn-reset:hover {
+            border-color: #1a68e8;
+            color: #1a68e8;
+        }
+
+        .table-card {
+            background: #fff;
+            border-radius: 8px;
+            padding: 16px 20px 20px;
+        }
+
+        .table-toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+        }
+
+        .btn-add {
+            background: #1a68e8;
+            color: #fff;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            transition: background 0.15s;
+        }
+
+        .btn-add:hover {
+            background: #1557c0;
+        }
+
+        .data-table-wrapper {
+            overflow-x: auto;
+            border-radius: 4px;
+            border: 1px solid #e8eaec;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 1100px;
+            font-size: 13px;
+        }
+
+        .data-table thead th {
+            background: #f7f8fa;
+            color: #4e5969;
+            font-weight: 500;
+            text-align: left;
+            padding: 12px 16px;
+            border-bottom: 1px solid #e8eaec;
+            white-space: nowrap;
+        }
+
+        .data-table tbody td {
+            padding: 14px 16px;
+            border-bottom: 1px solid #f0f2f5;
+            color: #1f2329;
+            vertical-align: middle;
+        }
+
+        .data-table tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        .data-table tbody tr:hover {
+            background: #f7f9fc;
+        }
+
+        .data-table tbody tr.row-disabled {
+            opacity: 0.5;
+        }
+
+        .menu-name-cell {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .expand-icon {
+            width: 18px;
+            height: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #86909c;
+            font-size: 12px;
+            background: #f2f3f5;
+            border-radius: 3px;
+            cursor: pointer;
+            user-select: none;
+            transition: background 0.15s;
+        }
+
+        .expand-icon:hover {
+            background: #e5e6eb;
+        }
+
+        .expand-icon.empty {
+            background: transparent;
+            cursor: default;
+        }
+
+        .expand-icon.empty:hover {
+            background: transparent;
+        }
+
+        .level-1 { padding-left: 0; }
+        .level-2 { padding-left: 24px; }
+        .level-3 { padding-left: 48px; }
+        .level-4 { padding-left: 72px; }
+
+        .menu-name-text {
+            font-weight: 500;
+            color: #1f2329;
+        }
+
+        .menu-badge {
+            font-size: 11px;
+            padding: 1px 8px;
+            border-radius: 3px;
+            font-weight: 500;
+            background: #e8f3ff;
+            color: #1a68e8;
+            white-space: nowrap;
+        }
+
+        .menu-badge.platform {
+            background: #e8ffea;
+            color: #00b42a;
+        }
+
+        .menu-badge.link {
+            background: #fff7e8;
+            color: #ff7d00;
+        }
+
+        .action-buttons {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            white-space: nowrap;
+        }
+
+        .action-btn {
+            background: transparent;
+            border: none;
+            font-size: 13px;
+            color: #1a68e8;
+            cursor: pointer;
+            padding: 0;
+            transition: color 0.15s;
+        }
+
+        .action-btn:hover {
+            color: #1557c0;
+        }
+
+        .action-btn.danger {
+            color: #f53f3f;
+        }
+
+        .action-btn.danger:hover {
+            color: #cb2634;
+        }
+
+        .pagination {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 8px;
+            margin-top: 16px;
+            font-size: 13px;
+            color: #4e5969;
+        }
+
+        .pagination .page-btn {
+            min-width: 28px;
+            height: 28px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid #d9d9d9;
+            border-radius: 4px;
+            background: #fff;
+            cursor: pointer;
+            font-size: 13px;
+            color: #4e5969;
+            transition: all 0.15s;
+        }
+
+        .pagination .page-btn:hover {
+            border-color: #1a68e8;
+            color: #1a68e8;
+        }
+
+        .pagination .page-btn.active {
+            background: #1a68e8;
+            border-color: #1a68e8;
+            color: #fff;
+        }
+
+        .pagination .page-size {
+            padding: 4px 8px;
+            border: 1px solid #d9d9d9;
+            border-radius: 4px;
+            background: #fff;
+            font-size: 13px;
+            cursor: pointer;
+        }
+
+        /* ========== 弹窗遮罩 ========== */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.45);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            padding: 24px;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.2s ease, visibility 0.2s;
+        }
+
+        .modal-overlay.show {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal-card {
+            width: 100%;
+            max-width: 780px;
+            background: #ffffff;
+            border-radius: 8px;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.15);
+            max-height: 90vh;
+            overflow-y: auto;
+            transform: scale(0.96) translateY(10px);
+            transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .modal-overlay.show .modal-card {
+            transform: scale(1) translateY(0);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 24px;
+            border-bottom: 1px solid #e8eaec;
+        }
+
+        .modal-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #1f2329;
+        }
+
+        .modal-close {
+            width: 28px;
+            height: 28px;
+            background: transparent;
+            border: none;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #86909c;
+            font-size: 18px;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .modal-close:hover {
+            background: #f2f3f5;
+            color: #4e5969;
+        }
+
+        .modal-body {
+            padding: 24px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 18px 24px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .form-group.full-width {
+            grid-column: 1 / -1;
+        }
+
+        .form-label {
+            font-size: 13px;
+            font-weight: 500;
+            color: #1f2329;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .required-star {
+            color: #f53f3f;
+            font-size: 14px;
+            line-height: 1;
+        }
+
+        .form-input, .form-select {
+            padding: 8px 12px;
+            border: 1px solid #d9d9d9;
+            border-radius: 4px;
+            font-size: 13px;
+            background: #ffffff;
+            color: #1f2329;
+            outline: none;
+            width: 100%;
+            transition: border-color 0.15s, box-shadow 0.15s;
+        }
+
+        .form-input:focus, .form-select:focus {
+            border-color: #1a68e8;
+            box-shadow: 0 0 0 2px rgba(26, 104, 232, 0.1);
+        }
+
+        .form-input::placeholder {
+            color: #c9cdd4;
+        }
+
+        .form-input.error {
+            border-color: #f53f3f;
+            box-shadow: 0 0 0 2px rgba(245, 63, 63, 0.1);
+        }
+
+        .radio-group {
+            display: flex;
+            align-items: center;
+            gap: 24px;
+            padding-top: 6px;
+        }
+
+        .radio-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+            color: #1f2329;
+            cursor: pointer;
+        }
+
+        .radio-item input[type="radio"] {
+            width: 16px;
+            height: 16px;
+            accent-color: #1a68e8;
+            margin: 0;
+            cursor: pointer;
+        }
+
+        .switch-group {
+            display: flex;
+            align-items: center;
+            gap: 28px;
+            flex-wrap: wrap;
+            padding-top: 6px;
+        }
+
+        .switch-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            color: #1f2329;
+        }
+
+        .switch {
+            width: 36px;
+            height: 20px;
+            background: #c9cdd4;
+            border-radius: 20px;
+            position: relative;
+            cursor: pointer;
+            transition: background 0.2s;
+            border: none;
+            padding: 0;
+        }
+
+        .switch.active {
+            background: #1a68e8;
+        }
+
+        .switch::after {
+            content: "";
+            width: 16px;
+            height: 16px;
+            background: white;
+            border-radius: 50%;
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+            transition: left 0.2s;
+        }
+
+        .switch.active::after {
+            left: 18px;
+        }
+
+        .switch-hint {
+            font-size: 12px;
+            color: #86909c;
+            min-width: 28px;
+        }
+
+        .modal-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            padding: 14px 24px;
+            border-top: 1px solid #e8eaec;
+            background: #fafbfc;
+            border-radius: 0 0 8px 8px;
+        }
+
+        .btn-outline {
+            background: #ffffff;
+            border: 1px solid #d9d9d9;
+            color: #4e5969;
+            padding: 7px 18px;
+            border-radius: 4px;
+            font-weight: 500;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .btn-outline:hover {
+            border-color: #1a68e8;
+            color: #1a68e8;
+        }
+
+        .btn-solid {
+            background: #1a68e8;
+            border: none;
+            color: white;
+            padding: 7px 22px;
+            border-radius: 4px;
+            font-weight: 500;
+            font-size: 13px;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+
+        .btn-solid:hover {
+            background: #1557c0;
+        }
+
+        .icon-placeholder {
+            width: 30px;
+            height: 30px;
+            background: #f2f3f5;
+            border-radius: 4px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+        }
+
+        /* ===== 菜单树下拉选择器 ===== */
+        .tree-select {
+            position: relative;
+            width: 100%;
+        }
+
+        .tree-select-input {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 12px;
+            border: 1px solid #d9d9d9;
+            border-radius: 4px;
+            font-size: 13px;
+            background: #ffffff;
+            cursor: pointer;
+            transition: border-color 0.15s, box-shadow 0.15s;
+            user-select: none;
+            min-height: 36px;
+        }
+
+        .tree-select-input:hover {
+            border-color: #1a68e8;
+        }
+
+        .tree-select-input.open {
+            border-color: #1a68e8;
+            box-shadow: 0 0 0 2px rgba(26, 104, 232, 0.1);
+        }
+
+        .tree-select-input .placeholder {
+            color: #c9cdd4;
+        }
+
+        .tree-select-input .selected-text {
+            color: #1f2329;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .tree-select-input .selected-text .path-hint {
+            font-size: 11px;
+            color: #86909c;
+            background: #f2f3f5;
+            padding: 1px 6px;
+            border-radius: 3px;
+        }
+
+        .tree-select-input .arrow-icon {
+            color: #86909c;
+            font-size: 10px;
+            transition: transform 0.2s;
+            flex-shrink: 0;
+            margin-left: 8px;
+        }
+
+        .tree-select-input.open .arrow-icon {
+            transform: rotate(180deg);
+        }
+
+        .tree-dropdown {
+            position: absolute;
+            top: calc(100% + 4px);
+            left: 0;
+            right: 0;
+            background: #ffffff;
+            border: 1px solid #e8eaec;
+            border-radius: 4px;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
+            max-height: 280px;
+            overflow-y: auto;
+            z-index: 1100;
+            padding: 6px 0;
+            display: none;
+        }
+
+        .tree-dropdown.show {
+            display: block;
+            animation: dropdownIn 0.15s ease;
+        }
+
+        @keyframes dropdownIn {
+            from { opacity: 0; transform: translateY(-4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .tree-node {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 7px 12px;
+            font-size: 13px;
+            color: #1f2329;
+            cursor: pointer;
+            transition: background 0.12s;
+            user-select: none;
+        }
+
+        .tree-node:hover {
+            background: #f2f7ff;
+        }
+
+        .tree-node.selected {
+            background: #e8f3ff;
+            color: #1a68e8;
+            font-weight: 500;
+        }
+
+        .tree-node .node-toggle {
+            width: 16px;
+            height: 16px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            color: #86909c;
+            flex-shrink: 0;
+            transition: transform 0.15s;
+        }
+
+        .tree-node .node-toggle.expanded {
+            transform: rotate(90deg);
+        }
+
+        .tree-node .node-toggle.hidden {
+            visibility: hidden;
+        }
+
+        .tree-node .node-icon {
+            font-size: 13px;
+            flex-shrink: 0;
+        }
+
+        .tree-node .node-label {
+            flex: 1;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .tree-node .node-type {
+            font-size: 11px;
+            color: #86909c;
+            background: #f2f3f5;
+            padding: 1px 6px;
+            border-radius: 3px;
+            flex-shrink: 0;
+        }
+
+        .tree-node.selected .node-type {
+            background: #d6e7ff;
+            color: #1a68e8;
+        }
+
+        @media (max-width: 768px) {
+            .form-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <aside class="sidebar"></aside>
+
+    <div class="main-wrapper">
+        <header class="top-header"></header>
+
+        <div class="content-area">
+            <div class="filter-card">
+                <span class="filter-label">菜单名称：</span>
+                <input type="text" class="filter-input" id="filterName" placeholder="请输入菜单名称">
+                <span class="filter-label">类型：</span>
+                <select class="filter-select" id="filterType">
+                    <option value="">全部</option>
+                    <option value="1">目录</option>
+                    <option value="2">菜单</option>
+                    <option value="3">按钮</option>
+                    <option value="4">外链</option>
+                </select>
+                <select class="filter-select" id="filterPlatform">
+                    <option value="">平台端（全部）</option>
+                    <option value="1">是</option>
+                    <option value="0">否</option>
+                </select>
+                <select class="filter-select" id="filterVisible">
+                    <option value="">显示状态（全部）</option>
+                    <option value="1">显示</option>
+                    <option value="0">隐藏</option>
+                </select>
+                <button class="btn-search" id="btnSearch">🔍 查询</button>
+                <button class="btn-reset" id="btnReset">↻ 重置</button>
+            </div>
+
+            <div class="table-card">
+                <div class="table-toolbar">
+                    <button class="btn-add" id="btnAddMenu">+ 新增菜单</button>
+                    <button class="btn-reset" id="btnExpandAll" style="padding: 8px 16px;">展开/收起全部</button>
+                </div>
+
+                <div class="data-table-wrapper">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 240px;">菜单名称</th>
+                                <th>类型</th>
+                                <th>平台端</th>
+                                <th>路由地址</th>
+                                <th>组件路径</th>
+                                <th>权限标识</th>
+                                <th>排序</th>
+                                <th>显示</th>
+                                <th style="width: 160px;">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="menuTableBody"></tbody>
+                    </table>
+                </div>
+
+                <div class="pagination">
+                    <span>共 <strong id="totalCount">0</strong> 条</span>
+                    <button class="page-btn">‹</button>
+                    <button class="page-btn active">1</button>
+                    <button class="page-btn">›</button>
+                    <select class="page-size">
+                        <option>15 条/页</option>
+                        <option>30 条/页</option>
+                        <option>50 条/页</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 弹窗 -->
+    <div class="modal-overlay" id="menuModal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <div class="modal-title" id="modalTitle">新增菜单</div>
+                <button class="modal-close" id="btnCloseModal">✕</button>
+            </div>
+
+            <div class="modal-body">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <div class="form-label"><span class="required-star">*</span> 菜单名称</div>
+                        <input class="form-input" id="fieldMenuName" type="text" placeholder="请输入菜单名称" maxlength="50">
+                    </div>
+                    <div class="form-group">
+                        <div class="form-label"><span class="required-star">*</span> 菜单类型</div>
+                        <select class="form-select" id="fieldMenuType">
+                            <option value="1">目录</option>
+                            <option value="2" selected>菜单</option>
+                            <option value="3">按钮</option>
+                            <option value="4">外链</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <div class="form-label">平台端</div>
+                        <div class="radio-group">
+                            <label class="radio-item"><input type="radio" name="platform" value="1" checked> 是</label>
+                            <label class="radio-item"><input type="radio" name="platform" value="0"> 否</label>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <div class="form-label">父菜单</div>
+                        <div class="tree-select" id="parentTreeSelect">
+                            <div class="tree-select-input" id="treeSelectInput">
+                                <span class="selected-text" id="treeSelectedText">
+                                    <span class="placeholder">顶级菜单（无父级）</span>
+                                </span>
+                                <span class="arrow-icon">▼</span>
+                            </div>
+                            <div class="tree-dropdown" id="treeDropdown"></div>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <div class="form-label">显示顺序</div>
+                        <input class="form-input" id="fieldSort" type="number" value="1" placeholder="数字越小越靠前">
+                    </div>
+                    <div class="form-group">
+                        <div class="form-label">路由地址</div>
+                        <input class="form-input" id="fieldPath" type="text" placeholder="例如: user">
+                    </div>
+
+                    <div class="form-group full-width">
+                        <div class="form-label">组件路径</div>
+                        <input class="form-input" id="fieldComponent" type="text" placeholder="例如: system/user/index">
+                    </div>
+
+                    <div class="form-group">
+                        <div class="form-label">权限字符串</div>
+                        <input class="form-input" id="fieldPerms" type="text" placeholder="例如: system:user:list">
+                    </div>
+                    <div class="form-group">
+                        <div class="form-label">权限标识</div>
+                        <input class="form-input" id="fieldPermsIdentifier" type="text" placeholder="唯一标识符">
+                    </div>
+
+                    <div class="form-group">
+                        <div class="form-label">菜单图标</div>
+                        <div style="display: flex; gap: 10px; align-items: center;">
+                            <span class="icon-placeholder" id="iconPreview">⚙️</span>
+                            <input class="form-input" id="fieldIcon" type="text" value="setting" placeholder="图标名称" style="flex:1;">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <div class="form-label">关联菜单ID</div>
+                        <input class="form-input" id="fieldContextMenuId" type="number" placeholder="功能点关联菜单ID">
+                    </div>
+
+                    <div class="form-group full-width">
+                        <div class="form-label">其他属性</div>
+                        <div class="switch-group">
+                            <div class="switch-item">
+                                <span>外链</span>
+                                <button class="switch" id="switchFrame"></button>
+                                <span class="switch-hint" id="hintFrame">否</span>
+                            </div>
+                            <div class="switch-item">
+                                <span>缓存</span>
+                                <button class="switch active" id="switchCache"></button>
+                                <span class="switch-hint" id="hintCache">是</span>
+                            </div>
+                            <div class="switch-item">
+                                <span>显示状态</span>
+                                <button class="switch active" id="switchVisible"></button>
+                                <span class="switch-hint" id="hintVisible">显示</span>
+                            </div>
+                            <div class="switch-item">
+                                <span>禁用状态</span>
+                                <button class="switch" id="switchDisabled"></button>
+                                <span class="switch-hint" id="hintDisabled">正常</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-group full-width" id="systemInfo" style="opacity: 0.65; font-size: 12px; color: #86909c; display: none;"></div>
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button class="btn-outline" id="btnCancel">取消</button>
+                <button class="btn-solid" id="btnSave">确认保存</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script src="../js/common.js"></script>
+    <script>
+        // ========== 数据 ==========
+        let menuData = [
+            { menuId: 100, menuName: '系统管理', menuType: 1, platformFlag: 1, parentId: 0, sort: 1, path: '/system', component: 'Layout', perms: '', permsIdentifier: '', icon: 'setting', contextMenuId: null, frameFlag: 0, cacheFlag: 0, visibleFlag: 1, disabledFlag: 0, deletedFlag: 0, createUserId: 1001, createTime: '2025-03-21 10:23:00', updateUserId: null, updateTime: '2025-03-21 10:23:00' },
+            { menuId: 101, menuName: '用户管理', menuType: 2, platformFlag: 1, parentId: 100, sort: 1, path: 'user', component: 'system/user/index', perms: 'system:user:list', permsIdentifier: 'system:user:list', icon: 'user', contextMenuId: null, frameFlag: 0, cacheFlag: 1, visibleFlag: 1, disabledFlag: 0, deletedFlag: 0, createUserId: 1001, createTime: '2025-03-21 10:25:00', updateUserId: null, updateTime: '2025-03-21 10:25:00' },
+            { menuId: 102, menuName: '角色管理', menuType: 2, platformFlag: 1, parentId: 100, sort: 2, path: 'role', component: 'system/role/index', perms: 'system:role:list', permsIdentifier: 'system:role:list', icon: 'peoples', contextMenuId: null, frameFlag: 0, cacheFlag: 1, visibleFlag: 1, disabledFlag: 0, deletedFlag: 0, createUserId: 1001, createTime: '2025-03-21 10:26:00', updateUserId: null, updateTime: '2025-03-21 10:26:00' },
+            { menuId: 103, menuName: '菜单管理', menuType: 2, platformFlag: 1, parentId: 100, sort: 3, path: 'menu', component: 'system/menu/index', perms: 'system:menu:list', permsIdentifier: 'system:menu:list', icon: 'tree-table', contextMenuId: null, frameFlag: 0, cacheFlag: 1, visibleFlag: 1, disabledFlag: 0, deletedFlag: 0, createUserId: 1001, createTime: '2025-03-21 10:27:00', updateUserId: null, updateTime: '2025-03-21 10:27:00' },
+            { menuId: 104, menuName: '用户查询', menuType: 3, platformFlag: 1, parentId: 101, sort: 1, path: '', component: '', perms: 'system:user:query', permsIdentifier: 'system:user:query', icon: '', contextMenuId: null, frameFlag: 0, cacheFlag: 0, visibleFlag: 0, disabledFlag: 0, deletedFlag: 0, createUserId: 1001, createTime: '2025-03-21 10:30:00', updateUserId: null, updateTime: '2025-03-21 10:30:00' },
+            { menuId: 105, menuName: '帮助文档', menuType: 4, platformFlag: 0, parentId: 0, sort: 10, path: 'https://docs.example.com', component: '', perms: '', permsIdentifier: '', icon: 'documentation', contextMenuId: null, frameFlag: 1, cacheFlag: 0, visibleFlag: 1, disabledFlag: 0, deletedFlag: 0, createUserId: 1001, createTime: '2025-03-21 10:35:00', updateUserId: null, updateTime: '2025-03-21 10:35:00' }
+        ];
+
+        let nextMenuId = 106;
+        let editingMenuId = null;
+        let formState = { frameFlag: 0, cacheFlag: 1, visibleFlag: 1, disabledFlag: 0 };
+        let selectedParentId = 0;
+        let expandedTreeNodeIds = new Set([0]);
+        let treeDropdownOpen = false;
+
+        // ⭐ 表格折叠状态：存储被折叠的节点ID
+        let collapsedIds = new Set();
+
+        // ========== DOM ==========
+        const tbody = document.getElementById('menuTableBody');
+        const totalCountEl = document.getElementById('totalCount');
+        const modal = document.getElementById('menuModal');
+        const modalTitle = document.getElementById('modalTitle');
+        const btnAddMenu = document.getElementById('btnAddMenu');
+        const btnExpandAll = document.getElementById('btnExpandAll');
+        const btnCloseModal = document.getElementById('btnCloseModal');
+        const btnCancel = document.getElementById('btnCancel');
+        const btnSave = document.getElementById('btnSave');
+        const toast = document.getElementById('toast');
+        const systemInfo = document.getElementById('systemInfo');
+
+        const fieldMenuName = document.getElementById('fieldMenuName');
+        const fieldMenuType = document.getElementById('fieldMenuType');
+        const fieldSort = document.getElementById('fieldSort');
+        const fieldPath = document.getElementById('fieldPath');
+        const fieldComponent = document.getElementById('fieldComponent');
+        const fieldPerms = document.getElementById('fieldPerms');
+        const fieldPermsIdentifier = document.getElementById('fieldPermsIdentifier');
+        const fieldIcon = document.getElementById('fieldIcon');
+        const fieldContextMenuId = document.getElementById('fieldContextMenuId');
+        const iconPreview = document.getElementById('iconPreview');
+
+        const treeSelectInput = document.getElementById('treeSelectInput');
+        const treeSelectedText = document.getElementById('treeSelectedText');
+        const treeDropdown = document.getElementById('treeDropdown');
+
+        const switchFrame = document.getElementById('switchFrame');
+        const switchCache = document.getElementById('switchCache');
+        const switchVisible = document.getElementById('switchVisible');
+        const switchDisabled = document.getElementById('switchDisabled');
+        const hintFrame = document.getElementById('hintFrame');
+        const hintCache = document.getElementById('hintCache');
+        const hintVisible = document.getElementById('hintVisible');
+        const hintDisabled = document.getElementById('hintDisabled');
+
+        const filterName = document.getElementById('filterName');
+        const filterType = document.getElementById('filterType');
+        const filterPlatform = document.getElementById('filterPlatform');
+        const filterVisible = document.getElementById('filterVisible');
+        const btnSearch = document.getElementById('btnSearch');
+        const btnReset = document.getElementById('btnReset');
+
+        // ========== 工具 ==========
+        const menuTypeMap = { 1: '目录', 2: '菜单', 3: '按钮', 4: '外链' };
+        const menuTypeIconMap = { 1: '📁', 2: '📋', 3: '🔘', 4: '🔗' };
+
+        function getChildren(parentId) {
+            return menuData
+                .filter(m => m.parentId === parentId && m.deletedFlag === 0)
+                .sort((a, b) => (a.sort || 0) - (b.sort || 0));
+        }
+
+        function getMenuById(id) {
+            return menuData.find(m => m.menuId === id);
+        }
+
+        // 构建父级路径（不含自身）
+        function getParentPath(id) {
+            const path = [];
+            let cur = getMenuById(id);
+            if (!cur) return path;
+            let parent = getMenuById(cur.parentId);
+            while (parent) {
+                path.unshift(parent.menuName);
+                parent = getMenuById(parent.parentId);
+            }
+            return path;
+        }
+
+        function showToast(msg, type = 'success') {
+            toast.textContent = (type === 'success' ? '✓ ' : '✕ ') + msg;
+            toast.className = 'toast show ' + type;
+            clearTimeout(toast._timer);
+            toast._timer = setTimeout(() => { toast.className = 'toast'; }, 2000);
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        // ⭐ 修复后的父菜单文本更新函数
+        function updateSelectedParentText() {
+            if (selectedParentId === 0) {
+                treeSelectedText.innerHTML = '<span class="placeholder">顶级菜单（无父级）</span>';
+                return;
+            }
+            const item = getMenuById(selectedParentId);
+            if (!item) {
+                treeSelectedText.innerHTML = '<span class="placeholder">顶级菜单（无父级）</span>';
+                selectedParentId = 0;
+                return;
+            }
+            // 父级路径提示（不含自身）
+            const parentPath = getParentPath(selectedParentId);
+            const pathHint = parentPath.length > 0 ? parentPath.join(' / ') : '';
+            treeSelectedText.innerHTML = `
+                <span>${escapeHtml(item.menuName)}</span>
+                ${pathHint ? `<span class="path-hint">${escapeHtml(pathHint)}</span>` : ''}
+            `;
+        }
+
+        // ========== 渲染表格 ==========
+        function renderTable() {
+            const nameKw = filterName.value.trim().toLowerCase();
+            const typeVal = filterType.value;
+            const platformVal = filterPlatform.value;
+            const visibleVal = filterVisible.value;
+
+            const filtered = menuData.filter(m => {
+                if (m.deletedFlag !== 0) return false;
+                if (nameKw && !m.menuName.toLowerCase().includes(nameKw)) return false;
+                if (typeVal !== '' && String(m.menuType) !== typeVal) return false;
+                if (platformVal !== '' && String(m.platformFlag) !== platformVal) return false;
+                if (visibleVal !== '' && String(m.visibleFlag) !== visibleVal) return false;
+                return true;
+            });
+
+            // 收集筛选命中的ID + 其所有祖先（保证树形结构完整）
+            const visibleIds = new Set();
+            const addWithAncestors = (id) => {
+                if (visibleIds.has(id)) return;
+                const item = getMenuById(id);
+                if (!item) return;
+                visibleIds.add(id);
+                if (item.parentId && item.parentId !== 0) addWithAncestors(item.parentId);
+            };
+            filtered.forEach(m => addWithAncestors(m.menuId));
+
+            // 构建行列表（考虑折叠状态）
+            const rows = [];
+            const buildRows = (parentId, level) => {
+                // 如果父节点被折叠，不渲染其后代
+                if (parentId !== 0 && collapsedIds.has(parentId)) return;
+
+                const children = getChildren(parentId);
+                children.forEach(child => {
+                    if (!visibleIds.has(child.menuId)) return;
+                    rows.push({ item: child, level });
+                    buildRows(child.menuId, level + 1);
+                });
+            };
+            buildRows(0, 1);
+
+            tbody.innerHTML = '';
+            if (rows.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; padding: 40px; color:#86909c;">暂无匹配的菜单数据</td></tr>`;
+            } else {
+                rows.forEach(({ item, level }) => {
+                    const tr = document.createElement('tr');
+                    if (item.disabledFlag === 1) tr.classList.add('row-disabled');
+
+                    // ⭐ 判断是否有子节点（且在当前筛选下可见）
+                    const hasChildren = getChildren(item.menuId).some(c => visibleIds.has(c.menuId));
+                    const isCollapsed = collapsedIds.has(item.menuId);
+                    const indent = `level-${Math.min(level, 4)}`;
+
+                    tr.innerHTML = `
+                        <td>
+                            <div class="menu-name-cell ${indent}">
+                                <span class="expand-icon ${hasChildren ? '' : 'empty'}"
+                                      data-toggle-id="${item.menuId}"
+                                      title="${hasChildren ? (isCollapsed ? '展开' : '收起') : ''}">
+                                    ${hasChildren ? (isCollapsed ? '+' : '−') : '·'}
+                                </span>
+                                <span class="menu-name-text">${escapeHtml(item.menuName)}</span>
+                                ${item.platformFlag === 1 ? '<span class="menu-badge platform">平台端</span>' : ''}
+                                ${item.frameFlag === 1 ? '<span class="menu-badge link">外链</span>' : ''}
+                            </div>
+                        </td>
+                        <td>${menuTypeMap[item.menuType] || '未知'}</td>
+                        <td>${item.platformFlag === 1 ? '是' : '否'}</td>
+                        <td>${escapeHtml(item.path || '—')}</td>
+                        <td>${escapeHtml(item.component || '—')}</td>
+                        <td>${escapeHtml(item.permsIdentifier || item.perms || '—')}</td>
+                        <td>${item.sort ?? '—'}</td>
+                        <td>${item.visibleFlag === 1
+                            ? '<span style="color: #1a68e8;">●</span> 显示'
+                            : '<span style="color: #c9cdd4;">●</span> 隐藏'}</td>
+                        <td>
+                            <div class="action-buttons">
+                                <button class="action-btn" data-action="edit" data-id="${item.menuId}">编辑</button>
+                                <button class="action-btn" data-action="add-child" data-id="${item.menuId}">新增</button>
+                                <button class="action-btn danger" data-action="delete" data-id="${item.menuId}">删除</button>
+                            </div>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            }
+            totalCountEl.textContent = menuData.filter(m => m.deletedFlag === 0).length;
+        }
+
+        // ========== 菜单树下拉选择器 ==========
+        function renderTreeDropdown() {
+            const excludeIds = new Set();
+            if (editingMenuId !== null) {
+                const collectDescendants = (id) => {
+                    excludeIds.add(id);
+                    getChildren(id).forEach(c => collectDescendants(c.menuId));
+                };
+                collectDescendants(editingMenuId);
+            }
+
+            treeDropdown.innerHTML = '';
+
+            const rootNode = document.createElement('div');
+            rootNode.className = 'tree-node' + (selectedParentId === 0 ? ' selected' : '');
+            rootNode.dataset.id = '0';
+            rootNode.innerHTML = `
+                <span class="node-toggle hidden">▶</span>
+                <span class="node-icon">🏠</span>
+                <span class="node-label">顶级菜单（无父级）</span>
+                <span class="node-type">根</span>
+            `;
+            treeDropdown.appendChild(rootNode);
+
+            function renderNodes(parentId, depth) {
+                const children = getChildren(parentId);
+                children.forEach(child => {
+                    if (excludeIds.has(child.menuId)) return;
+
+                    const hasChildren = getChildren(child.menuId).some(c => !excludeIds.has(c.menuId));
+                    const isExpanded = expandedTreeNodeIds.has(child.menuId);
+                    const isSelected = selectedParentId === child.menuId;
+
+                    const node = document.createElement('div');
+                    node.className = 'tree-node' + (isSelected ? ' selected' : '');
+                    node.dataset.id = String(child.menuId);
+                    node.style.paddingLeft = `${12 + depth * 18}px`;
+
+                    node.innerHTML = `
+                        <span class="node-toggle ${hasChildren ? (isExpanded ? 'expanded' : '') : 'hidden'}" data-toggle-id="${child.menuId}">▶</span>
+                        <span class="node-icon">${menuTypeIconMap[child.menuType] || '📄'}</span>
+                        <span class="node-label">${escapeHtml(child.menuName)}</span>
+                        <span class="node-type">${menuTypeMap[child.menuType] || ''}</span>
+                    `;
+                    treeDropdown.appendChild(node);
+
+                    if (hasChildren && isExpanded) {
+                        renderNodes(child.menuId, depth + 1);
+                    }
+                });
+            }
+            renderNodes(0, 0);
+        }
+
+        function toggleTreeDropdown(open) {
+            treeDropdownOpen = typeof open === 'boolean' ? open : !treeDropdownOpen;
+            if (treeDropdownOpen) {
+                renderTreeDropdown();
+                treeDropdown.classList.add('show');
+                treeSelectInput.classList.add('open');
+            } else {
+                treeDropdown.classList.remove('show');
+                treeSelectInput.classList.remove('open');
+            }
+        }
+
+        treeSelectInput.addEventListener('click', (e) => {
+            e.stopPropagation();
+            toggleTreeDropdown();
+        });
+
+        treeDropdown.addEventListener('click', (e) => {
+            e.stopPropagation();
+
+            const toggleEl = e.target.closest('.node-toggle');
+            if (toggleEl && !toggleEl.classList.contains('hidden')) {
+                const toggleId = parseInt(toggleEl.dataset.toggleId, 10);
+                if (expandedTreeNodeIds.has(toggleId)) {
+                    expandedTreeNodeIds.delete(toggleId);
+                } else {
+                    expandedTreeNodeIds.add(toggleId);
+                }
+                renderTreeDropdown();
+                return;
+            }
+
+            const node = e.target.closest('.tree-node');
+            if (!node) return;
+            const id = parseInt(node.dataset.id, 10);
+            selectedParentId = id;
+            updateSelectedParentText();
+            toggleTreeDropdown(false);
+        });
+
+        document.addEventListener('click', (e) => {
+            if (treeDropdownOpen && !e.target.closest('#parentTreeSelect')) {
+                toggleTreeDropdown(false);
+            }
+        });
+
+        // ========== 弹窗 ==========
+        function openModal(mode, menuId) {
+            editingMenuId = null;
+            selectedParentId = 0;
+            expandedTreeNodeIds = new Set([0]);
+
+            fieldMenuName.value = '';
+            fieldMenuName.classList.remove('error');
+            fieldMenuType.value = '2';
+            document.querySelector('input[name="platform"][value="1"]').checked = true;
+            fieldSort.value = '1';
+            fieldPath.value = '';
+            fieldComponent.value = '';
+            fieldPerms.value = '';
+            fieldPermsIdentifier.value = '';
+            fieldIcon.value = 'setting';
+            fieldContextMenuId.value = '';
+
+            formState = { frameFlag: 0, cacheFlag: 1, visibleFlag: 1, disabledFlag: 0 };
+            updateSwitchUI();
+            toggleTreeDropdown(false);
+
+            if (mode === 'edit' && menuId) {
+                const item = getMenuById(menuId);
+                if (!item) return;
+                editingMenuId = menuId;
+                modalTitle.textContent = '编辑菜单';
+                fieldMenuName.value = item.menuName;
+                fieldMenuType.value = String(item.menuType);
+                document.querySelector(`input[name="platform"][value="${item.platformFlag}"]`).checked = true;
+                fieldSort.value = item.sort ?? '';
+                fieldPath.value = item.path || '';
+                fieldComponent.value = item.component || '';
+                fieldPerms.value = item.perms || '';
+                fieldPermsIdentifier.value = item.permsIdentifier || '';
+                fieldIcon.value = item.icon || '';
+                fieldContextMenuId.value = item.contextMenuId ?? '';
+
+                selectedParentId = item.parentId || 0;
+                let cur = selectedParentId;
+                while (cur && cur !== 0) {
+                    expandedTreeNodeIds.add(cur);
+                    const p = getMenuById(cur);
+                    cur = p ? p.parentId : 0;
+                }
+
+                formState = {
+                    frameFlag: item.frameFlag,
+                    cacheFlag: item.cacheFlag,
+                    visibleFlag: item.visibleFlag,
+                    disabledFlag: item.disabledFlag
+                };
+                updateSwitchUI();
+                systemInfo.style.display = 'block';
+                systemInfo.textContent = `ⓘ 删除状态：${item.deletedFlag === 0 ? '正常' : '已删除'} · 创建人ID：${item.createUserId} · 创建时间：${item.createTime}`;
+            } else {
+                if (mode === 'add-child' && menuId) {
+                    const parent = getMenuById(menuId);
+                    if (parent) {
+                        selectedParentId = parent.menuId;
+                        expandedTreeNodeIds.add(parent.menuId);
+                        modalTitle.textContent = `新增子菜单（父：${parent.menuName}）`;
+                    } else {
+                        modalTitle.textContent = '新增菜单';
+                    }
+                } else {
+                    modalTitle.textContent = '新增菜单';
+                }
+                systemInfo.style.display = 'none';
+            }
+
+            updateSelectedParentText();
+            updateIconPreview();
+            modal.classList.add('show');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeModal() {
+            modal.classList.remove('show');
+            document.body.style.overflow = '';
+            toggleTreeDropdown(false);
+        }
+
+        function updateSwitchUI() {
+            switchFrame.classList.toggle('active', formState.frameFlag === 1);
+            hintFrame.textContent = formState.frameFlag === 1 ? '是' : '否';
+            switchCache.classList.toggle('active', formState.cacheFlag === 1);
+            hintCache.textContent = formState.cacheFlag === 1 ? '是' : '否';
+            switchVisible.classList.toggle('active', formState.visibleFlag === 1);
+            hintVisible.textContent = formState.visibleFlag === 1 ? '显示' : '隐藏';
+            switchDisabled.classList.toggle('active', formState.disabledFlag === 1);
+            hintDisabled.textContent = formState.disabledFlag === 1 ? '禁用' : '正常';
+        }
+
+        const iconMap = { setting: '⚙️', user: '👤', peoples: '👥', 'tree-table': '🌳', documentation: '📄', menu: '📋', home: '🏠', link: '🔗', star: '⭐', lock: '🔒' };
+        function updateIconPreview() {
+            const key = fieldIcon.value.trim().toLowerCase();
+            iconPreview.textContent = iconMap[key] || '📁';
+        }
+
+        // ========== 保存 ==========
+        function saveMenu() {
+            const menuName = fieldMenuName.value.trim();
+            if (!menuName) {
+                fieldMenuName.classList.add('error');
+                fieldMenuName.focus();
+                showToast('请输入菜单名称', 'error');
+                return;
+            }
+            fieldMenuName.classList.remove('error');
+
+            const platformFlag = parseInt(document.querySelector('input[name="platform"]:checked').value, 10);
+            const menuType = parseInt(fieldMenuType.value, 10);
+
+            const data = {
+                menuName, menuType, platformFlag,
+                parentId: selectedParentId,
+                sort: parseInt(fieldSort.value, 10) || 0,
+                path: fieldPath.value.trim(),
+                component: fieldComponent.value.trim(),
+                perms: fieldPerms.value.trim(),
+                permsIdentifier: fieldPermsIdentifier.value.trim(),
+                icon: fieldIcon.value.trim(),
+                contextMenuId: fieldContextMenuId.value ? parseInt(fieldContextMenuId.value, 10) : null,
+                frameFlag: formState.frameFlag,
+                cacheFlag: formState.cacheFlag,
+                visibleFlag: formState.visibleFlag,
+                disabledFlag: formState.disabledFlag,
+                deletedFlag: 0
+            };
+
+            const now = new Date().toISOString().slice(0, 19).replace('T', ' ');
+
+            if (editingMenuId !== null) {
+                const idx = menuData.findIndex(m => m.menuId === editingMenuId);
+                if (idx > -1) {
+                    menuData[idx] = { ...menuData[idx], ...data, updateUserId: 1001, updateTime: now };
+                }
+                showToast('菜单更新成功');
+            } else {
+                const newItem = {
+                    menuId: nextMenuId++, ...data,
+                    createUserId: 1001, createTime: now, updateUserId: null, updateTime: now
+                };
+                menuData.push(newItem);
+                showToast('菜单新增成功');
+            }
+
+            closeModal();
+            renderTable();
+        }
+
+        // ========== 删除 ==========
+        function deleteMenu(menuId) {
+            const hasChildren = menuData.some(m => m.parentId === menuId && m.deletedFlag === 0);
+            if (hasChildren) { showToast('存在子菜单，请先删除子菜单', 'error'); return; }
+            const item = getMenuById(menuId);
+            if (!item) return;
+            if (!confirm(`确定删除菜单「${item.menuName}」吗？`)) return;
+            item.deletedFlag = 1;
+            showToast('菜单已删除');
+            renderTable();
+        }
+
+        // ========== 事件 ==========
+        btnAddMenu.addEventListener('click', () => openModal('add'));
+        btnCloseModal.addEventListener('click', closeModal);
+        btnCancel.addEventListener('click', closeModal);
+        modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                if (treeDropdownOpen) { toggleTreeDropdown(false); return; }
+                if (modal.classList.contains('show')) closeModal();
+            }
+        });
+        btnSave.addEventListener('click', saveMenu);
+
+        // ⭐ 表格内点击事件（含展开/折叠、编辑、新增、删除）
+        tbody.addEventListener('click', (e) => {
+            // 1. 展开/折叠图标点击
+            const expandIcon = e.target.closest('.expand-icon');
+            if (expandIcon && !expandIcon.classList.contains('empty')) {
+                const id = parseInt(expandIcon.dataset.toggleId, 10);
+                if (collapsedIds.has(id)) {
+                    collapsedIds.delete(id);
+                } else {
+                    collapsedIds.add(id);
+                }
+                renderTable();
+                return;
+            }
+
+            // 2. 操作按钮点击
+            const btn = e.target.closest('[data-action]');
+            if (!btn) return;
+            const action = btn.dataset.action;
+            const id = parseInt(btn.dataset.id, 10);
+            if (action === 'edit') openModal('edit', id);
+            else if (action === 'add-child') openModal('add-child', id);
+            else if (action === 'delete') deleteMenu(id);
+        });
+
+        // 展开/收起全部
+        btnExpandAll.addEventListener('click', () => {
+            // 找出所有有子节点的菜单
+            const parentIds = new Set();
+            menuData.forEach(m => {
+                if (m.deletedFlag === 0 && m.parentId !== 0) parentIds.add(m.parentId);
+            });
+            // 如果当前有折叠项，则全部展开；否则全部折叠
+            if (collapsedIds.size > 0) {
+                collapsedIds.clear();
+            } else {
+                parentIds.forEach(id => collapsedIds.add(id));
+            }
+            renderTable();
+        });
+
+        switchFrame.addEventListener('click', () => { formState.frameFlag = formState.frameFlag === 1 ? 0 : 1; updateSwitchUI(); });
+        switchCache.addEventListener('click', () => { formState.cacheFlag = formState.cacheFlag === 1 ? 0 : 1; updateSwitchUI(); });
+        switchVisible.addEventListener('click', () => { formState.visibleFlag = formState.visibleFlag === 1 ? 0 : 1; updateSwitchUI(); });
+        switchDisabled.addEventListener('click', () => { formState.disabledFlag = formState.disabledFlag === 1 ? 0 : 1; updateSwitchUI(); });
+
+        fieldIcon.addEventListener('input', updateIconPreview);
+        btnSearch.addEventListener('click', renderTable);
+        btnReset.addEventListener('click', () => {
+            filterName.value = '';
+            filterType.value = '';
+            filterPlatform.value = '';
+            filterVisible.value = '';
+            renderTable();
+        });
+        filterName.addEventListener('keydown', (e) => { if (e.key === 'Enter') renderTable(); });
+
+        // 初始化
+        renderTable();
+    </script>
+    <script>
+        // 动态渲染统一侧边栏与顶部导航（菜单数据统一维护在根目录 js/common.js）
+        renderSidebar({ active: '系统设置/菜单管理.html', depth: 1 });
+        renderTopbar({ module: '系统管理', page: '菜单管理' });
+    </script>
+</body>
+</html>

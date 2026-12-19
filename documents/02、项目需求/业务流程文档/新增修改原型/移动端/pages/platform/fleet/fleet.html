@@ -1,0 +1,1258 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>零壹TMS · 车队管理</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background: #f7f7f7;
+            overflow-x: hidden;
+        }
+
+        /* 页面容器：始终铺满屏宽（手机/浏览器设备模拟/桌面预览） */
+        .page {
+            max-width: 100%;
+            margin: 0 auto;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background: #f7f7f7;
+            box-shadow: none;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* 顶部导航栏：返回 + 搜索框 + 筛选 */
+        .nav-bar {
+            flex-shrink: 0;
+            height: 46px;
+            background: #2d7aff;
+            display: flex;
+            align-items: center;
+            padding: 0 10px;
+            gap: 8px;
+        }
+
+        .nav-bar .back-btn {
+            flex-shrink: 0;
+            width: 28px;
+            height: 28px;
+            border: none;
+            background: transparent;
+            color: #fff;
+            font-size: 26px;
+            line-height: 1;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .nav-bar .search-box {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            background: #fff;
+            border-radius: 4px;
+            height: 32px;
+            padding: 0 8px;
+            min-width: 0;
+        }
+
+        .nav-bar .search-box svg {
+            width: 16px;
+            height: 16px;
+            flex-shrink: 0;
+        }
+
+        .nav-bar .search-box input {
+            flex: 1;
+            border: none;
+            outline: none;
+            background: transparent;
+            font-size: 13px;
+            color: #1f2329;
+            margin: 0 6px;
+            min-width: 0;
+        }
+
+        .nav-bar .search-box input::placeholder {
+            color: #bbb;
+        }
+
+        .nav-bar .filter-btn {
+            flex-shrink: 0;
+            width: 28px;
+            height: 28px;
+            border: none;
+            background: transparent;
+            color: #fff;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* 内容滚动区 */
+        .content {
+            flex: 1;
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding: 12px;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        /* ===== 车队卡片 ===== */
+        .fleet-card {
+            background: #fff;
+            border-radius: 10px;
+            padding: 16px 18px;
+            margin-bottom: 12px;
+        }
+
+        .fleet-card .card-head {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            cursor: pointer;
+        }
+
+        .fleet-card .card-head:active {
+            background: #f3f6fb;
+        }
+
+        .card-head .audit-badge {
+            flex-shrink: 0;
+            font-size: 12px;
+            padding: 3px 8px;
+            border-radius: 4px;
+            border: 1px solid #2faf6f;
+            color: #2faf6f;
+            background: #fff;
+        }
+
+        .audit-badge.a-pass {
+            border-color: #2faf6f;
+            color: #2faf6f;
+        }
+
+        .audit-badge.a-pending {
+            border-color: #f5a623;
+            color: #f5a623;
+        }
+
+        .audit-badge.a-reject {
+            border-color: #f56c6c;
+            color: #f56c6c;
+        }
+
+        .fleet-card .card-body {
+            flex: 1;
+            min-width: 0;
+            padding-top: 4px;
+        }
+
+        .card-body .field-row {
+            font-size: 16px;
+            margin-bottom: 14px;
+            color: #333;
+        }
+
+        .field-row .field-label {
+            color: #808080;
+        }
+
+        .field-row .field-value {
+            font-weight: 700;
+        }
+
+        .fleet-card .card-foot {
+            display: flex;
+            flex-wrap: nowrap;
+            justify-content: flex-end;
+            align-items: center;
+            gap: 8px;
+            padding-top: 12px;
+            border-top: 1px solid #f0f0f0;
+        }
+
+        .card-foot .op-btn {
+            min-width: 0;
+            height: 34px;
+            padding: 0 11px;
+            border-radius: 8px;
+            border: none;
+            font-size: 14px;
+            font-weight: 600;
+            letter-spacing: 0;
+            color: #fff;
+            cursor: pointer;
+            white-space: nowrap;
+            flex-shrink: 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: filter .15s ease, transform .05s ease;
+        }
+
+        .op-btn:active {
+            filter: brightness(0.94);
+        }
+
+        /* 审核：深蓝色渐变（与编辑/管理拉开区分度） */
+        .op-btn.btn-audit {
+            background: linear-gradient(135deg, #2d7aff 0%, #1a4fd6 100%);
+            box-shadow: 0 3px 8px rgba(26, 79, 214, 0.42);
+        }
+
+        /* 编辑/管理：蓝色渐变 */
+        .op-btn.btn-edit,
+        .op-btn.btn-manage {
+            background: linear-gradient(135deg, #4facfe 0%, #2d7aff 100%);
+            box-shadow: 0 3px 8px rgba(45, 122, 255, 0.35);
+        }
+
+        /* 删除：珊瑚红渐变 */
+        .op-btn.btn-del {
+            background: linear-gradient(135deg, #ff8a80 0%, #f5605f 100%);
+            box-shadow: 0 3px 8px rgba(245, 108, 108, 0.35);
+        }
+
+        /* 空状态 */
+        .empty {
+            text-align: center;
+            color: #999;
+            font-size: 14px;
+            padding: 60px 0;
+        }
+
+        /* 列表底部提示 */
+        .list-bottom {
+            text-align: center;
+            color: #bbb;
+            font-size: 13px;
+            padding: 8px 0 20px;
+        }
+
+        /* ===== 浮动「新建」原型按钮：右侧圆形 ===== */
+        .fab {
+            position: absolute;
+            right: 16px;
+            top: 58%;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            border: none;
+            background: #2d7aff;
+            color: #fff;
+            font-size: 16px;
+            font-weight: 600;
+            box-shadow: 0 6px 16px rgba(45, 122, 255, 0.45);
+            cursor: pointer;
+            z-index: 10;
+        }
+
+        .fab:active {
+            background: #1e6ef5;
+        }
+
+        /* ===== 筛选抽屉（左侧滑出） ===== */
+        .filter-mask {
+            position: absolute;
+            left: 0;
+            top: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.4);
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.25s;
+            z-index: 40;
+        }
+
+        .filter-mask.open {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .filter-drawer {
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 84%;
+            max-width: 320px;
+            background: #fff;
+            transform: translateX(-100%);
+            transition: transform 0.28s ease;
+            z-index: 50;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .filter-drawer.open {
+            transform: translateX(0);
+        }
+
+        .fd-body {
+            flex: 1;
+            overflow-y: auto;
+            overflow-x: hidden;
+            -webkit-overflow-scrolling: touch;
+            padding: 22px 16px;
+        }
+
+        .fd-group {
+            margin-bottom: 28px;
+        }
+
+        .fd-title {
+            font-size: 17px;
+            font-weight: 700;
+            color: #222;
+            margin-bottom: 14px;
+        }
+
+        .fd-date {
+            border: 1px solid #ebedf0;
+            border-radius: 6px;
+            padding: 13px 12px;
+            font-size: 15px;
+            color: #222;
+            cursor: pointer;
+        }
+
+        .fd-date .fd-date-ph {
+            color: #bbb;
+        }
+
+        .fd-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .fd-chip {
+            padding: 11px 18px;
+            background: #f2f3f5;
+            border: 1px solid transparent;
+            border-radius: 6px;
+            font-size: 15px;
+            color: #333;
+            cursor: pointer;
+        }
+
+        /* 审核状态：3 个标签排成一行均分 */
+        .fd-chips.chips-row {
+            flex-wrap: nowrap;
+        }
+
+        .fd-chips.chips-row .fd-chip {
+            flex: 1;
+            padding-left: 0;
+            padding-right: 0;
+            text-align: center;
+        }
+
+        .fd-chip.active {
+            background: #e8f1ff;
+            color: #2d7aff;
+            border-color: #2d7aff;
+        }
+
+        .fd-foot {
+            flex-shrink: 0;
+            display: flex;
+            gap: 12px;
+            padding: 14px 16px;
+            border-top: 1px solid #f0f0f0;
+        }
+
+        .fd-reset {
+            width: 96px;
+            height: 46px;
+            border: none;
+            border-radius: 23px;
+            background: #f2f3f5;
+            color: #333;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        .fd-confirm {
+            flex: 1;
+            height: 46px;
+            border: none;
+            border-radius: 23px;
+            background: #2d7aff;
+            color: #fff;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        /* ===== 确认弹窗 ===== */
+        .confirm-mask {
+            position: absolute;
+            left: 0;
+            top: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.2s;
+            z-index: 200;
+        }
+
+        .confirm-mask.open {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .confirm-dialog {
+            width: 78%;
+            max-width: 320px;
+            background: #fff;
+            border-radius: 12px;
+            overflow: hidden;
+            transform: scale(0.9);
+            transition: transform 0.2s;
+        }
+
+        .confirm-mask.open .confirm-dialog {
+            transform: scale(1);
+        }
+
+        .confirm-body {
+            padding: 26px 20px 24px;
+            text-align: left;
+        }
+
+        .confirm-text {
+            font-size: 16px;
+            color: #222;
+        }
+
+        .confirm-foot {
+            display: flex;
+            border-top: 1px solid #f0f0f0;
+        }
+
+        .confirm-btn {
+            flex: 1;
+            height: 50px;
+            border: none;
+            background: #fff;
+            font-size: 17px;
+            color: #333;
+            cursor: pointer;
+        }
+
+        .confirm-btn + .confirm-btn {
+            border-left: 1px solid #f0f0f0;
+        }
+
+        .confirm-btn.confirm-ok {
+            color: #2d7aff;
+            font-weight: 600;
+        }
+
+        .confirm-btn:active {
+            background: #f5f6f8;
+        }
+
+        /* ===== 审核弹窗（表单行式：必填审核结果单选 + 备注 0/140） ===== */
+        .audit-mask {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.5);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 300;
+        }
+
+        .audit-mask.show {
+            display: flex;
+        }
+
+        .audit-box {
+            width: 84%;
+            max-width: 400px;
+            background: #fff;
+            border-radius: 14px;
+            padding: 24px 20px 0;
+            overflow: hidden;
+            box-shadow: 0 10px 36px rgba(0, 0, 0, 0.22);
+        }
+
+        .audit-title {
+            text-align: center;
+            font-size: 18px;
+            font-weight: 700;
+            color: #222;
+            letter-spacing: 1px;
+        }
+
+        .audit-form {
+            margin-top: 10px;
+            padding: 0 4px;
+        }
+
+        .af-row {
+            display: flex;
+            align-items: flex-start;
+            padding: 15px 0;
+        }
+
+        .af-row + .af-row {
+            border-top: 1px solid #f0f0f0;
+        }
+
+        .af-lab {
+            width: 76px;
+            flex-shrink: 0;
+            font-size: 15px;
+            color: #333;
+            line-height: 20px;
+            padding-top: 1px;
+        }
+
+        .af-lab .req {
+            color: #f56c6c;
+            font-style: normal;
+            margin-right: 2px;
+        }
+
+        .af-ctrl {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .af-radios {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+        }
+
+        .af-radios label {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            font-size: 15px;
+            color: #333;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .af-radios input[type="radio"] {
+            appearance: none;
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            flex-shrink: 0;
+            margin: 0;
+            border: 1.5px solid #c9cdd6;
+            border-radius: 50%;
+            background: #fff;
+            position: relative;
+            cursor: pointer;
+            transition: border-color .2s;
+        }
+
+        .af-radios input[type="radio"]:checked {
+            border-color: #2d7aff;
+        }
+
+        .af-radios input[type="radio"]:checked::after {
+            content: '';
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            width: 10px;
+            height: 10px;
+            transform: translate(-50%, -50%);
+            border-radius: 50%;
+            background: #2d7aff;
+        }
+
+        .af-radios input[type="radio"]:checked + span {
+            color: #2d7aff;
+        }
+
+        .af-ta {
+            position: relative;
+        }
+
+        .af-ta textarea {
+            width: 100%;
+            height: 96px;
+            border: 1px solid #e5e6eb;
+            border-radius: 8px;
+            background: #fff;
+            outline: none;
+            resize: none;
+            font-size: 15px;
+            color: #333;
+            padding: 10px 10px 28px;
+            display: block;
+            font-family: inherit;
+            transition: border-color .2s;
+        }
+
+        .af-ta textarea:focus {
+            border-color: #2d7aff;
+        }
+
+        .af-ta textarea::placeholder {
+            color: #bbb;
+        }
+
+        .af-count {
+            position: absolute;
+            right: 10px;
+            bottom: 8px;
+            font-size: 13px;
+            color: #999;
+        }
+
+        .audit-btns {
+            display: flex;
+            margin: 18px -20px 0;
+            border-top: 1px solid #e5e5e5;
+        }
+
+        .audit-btns button {
+            flex: 1;
+            height: 52px;
+            border: none;
+            background: transparent;
+            font-size: 16px;
+            color: #333;
+            cursor: pointer;
+        }
+
+        .audit-btns button + button {
+            border-left: 1px solid #e5e5e5;
+            color: #2d7aff;
+            font-weight: 600;
+        }
+
+        /* 轻提示 */
+        .toast {
+            position: fixed;
+            left: 50%;
+            top: 45%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.75);
+            color: #fff;
+            font-size: 13px;
+            padding: 10px 18px;
+            border-radius: 6px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s;
+            z-index: 999;
+            max-width: 80vw;
+            text-align: center;
+        }
+
+        .toast.show {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+    <div class="page">
+        <!-- 顶部导航栏：返回 + 搜索 + 筛选 -->
+        <div class="nav-bar">
+            <button class="back-btn" id="backBtn" type="button" title="返回">&lt;</button>
+            <div class="search-box">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#bbb" stroke-width="2">
+                    <circle cx="11" cy="11" r="6.5"/>
+                    <path d="M16 16l4.5 4.5" stroke-linecap="round"/>
+                </svg>
+                <input id="searchInput" type="text" placeholder="请输入搜索关键词" autocomplete="off">
+            </div>
+            <button class="filter-btn" id="filterBtn" type="button" title="筛选">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="1.8">
+                    <path d="M4 5h16l-6 7v6l-4 2v-8L4 5z" stroke-linejoin="round"/>
+                    <path d="M17 12v7M17 22v.5" stroke-linecap="round"/>
+                </svg>
+            </button>
+        </div>
+
+        <!-- 车队列表 -->
+        <div class="content">
+            <div id="fleetList"></div>
+            <div class="empty" id="emptyTip" style="display: none;">暂无车队</div>
+            <div class="list-bottom" id="listBottom">--我是有底线的--</div>
+        </div>
+
+        <!-- 浮动「新建」按钮 -->
+        <button class="fab" id="fabBtn" type="button">新建</button>
+
+        <!-- 筛选遮罩 + 抽屉 -->
+        <div class="filter-mask" id="filterMask"></div>
+        <div class="filter-drawer" id="filterDrawer">
+            <div class="fd-body">
+                <div class="fd-group">
+                    <div class="fd-title">审核状态</div>
+                    <div class="fd-chips chips-row">
+                        <span class="fd-chip" data-type="audit" data-val="待审核">待审核</span>
+                        <span class="fd-chip" data-type="audit" data-val="审核通过">审核通过</span>
+                        <span class="fd-chip" data-type="audit" data-val="审核驳回">审核驳回</span>
+                    </div>
+                </div>
+                <div class="fd-group">
+                    <div class="fd-title">创建日期</div>
+                    <div class="fd-date" id="filterDate"><span class="fd-date-ph">请选择创建日期</span></div>
+                </div>
+            </div>
+            <div class="fd-foot">
+                <button class="fd-reset" id="filterReset" type="button">重置</button>
+                <button class="fd-confirm" id="filterConfirm" type="button">确定</button>
+            </div>
+        </div>
+
+        <!-- 确认弹窗 -->
+        <div class="confirm-mask" id="confirmMask">
+            <div class="confirm-dialog">
+                <div class="confirm-body">
+                    <div class="confirm-text" id="confirmText">确认删除吗？</div>
+                </div>
+                <div class="confirm-foot">
+                    <button class="confirm-btn" id="confirmCancel" type="button">取消</button>
+                    <button class="confirm-btn confirm-ok" id="confirmOk" type="button">确认</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 轻提示 -->
+        <div class="toast" id="toast"></div>
+
+        <!-- 审核弹窗 -->
+        <div class="audit-mask" id="auditMask">
+            <div class="audit-box">
+                <div class="audit-title">审核</div>
+                <div class="audit-form">
+                    <div class="af-row">
+                        <div class="af-lab"><i class="req">*</i>审核结果</div>
+                        <div class="af-ctrl af-radios">
+                            <label><input type="radio" name="auditRes" value="通过"><span>审核通过</span></label>
+                            <label><input type="radio" name="auditRes" value="驳回"><span>审核驳回</span></label>
+                        </div>
+                    </div>
+                    <div class="af-row">
+                        <div class="af-lab">备注</div>
+                        <div class="af-ctrl af-ta">
+                            <textarea id="auditRemark" maxlength="140" placeholder="请输入备注"></textarea>
+                            <span class="af-count" id="auditCount">0/140</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="audit-btns">
+                    <button id="auditCancel" type="button">取消</button>
+                    <button id="auditOk" type="button">确认</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <link rel="stylesheet" href="../../../css/datepicker.css">
+    <script src="../../../js/datepicker.js"></script>
+
+    <script>
+        // ==================== 原型说明 ====================
+        // 本页为移动端 H5 平台端车队管理原型（pages/platform/fleet/fleet.html）
+        // 入口：首页「车队」快捷图标
+        // 区块：搜索/筛选导航栏、车队卡片列表（车队名称/车队长/联系方式 + 审核角标 + 编辑/删除）、
+        //       浮动「新建」按钮、左侧筛选抽屉（审核状态/创建日期）
+        // 交互：关键词搜索（车队名称/车队长）；点卡片主体（非操作栏）→ 车队详情；
+        //       点删除 → 确认弹窗删除；点编辑/新建 →（原型）提示；
+        //       待审核状态卡片显示「审核」按钮 → 弹审核框（必填审核结果单选 + 备注 0/140），确认后更新审核状态
+
+        // ==================== Mock 数据 ====================
+        // 车队：列表展示字段（车队名称/车队长/联系方式/审核状态）+ 详情页完整档案字段（含银行卡信息）
+        var fleetData = [
+            {
+                name: '城运二号', leader: '李明', leaderPhone: '13200000002', audit: '审核通过',
+                vehicles: ['川GS1022', '川GS1021'], drivers: ['张无忌', '成昆'],
+                idCard: '', shortCode: 'CY002', remark: '', creator: '智运', createTime: '2026-10-15 14:19:04',
+                banks: [
+                    { accountName: '张明', accountNo: '12345611', bankName: '兴业银行', branchName: '天津支行', isDefault: '否' },
+                    { accountName: '张明', accountNo: '1234561132', bankName: '中国工商银行', branchName: '河北支行', isDefault: '否' }
+                ],
+                createDate: '2026-10-15'
+            },
+            {
+                name: '城运一号', leader: '张明', leaderPhone: '13200000001', audit: '审核通过',
+                vehicles: ['川G88888'], drivers: ['谢逊'],
+                idCard: '130102199003070011', shortCode: 'CY001', remark: '市内短驳主力车队', creator: '智运', createTime: '2026-10-15 14:16:22',
+                banks: [
+                    { accountName: '张明', accountNo: '6222021001123456', bankName: '中国工商银行', branchName: '天津支行', isDefault: '是' }
+                ],
+                createDate: '2026-10-15'
+            },
+            {
+                name: '华东干线一队', leader: '王调度', leaderPhone: '13500000001', audit: '审核通过',
+                vehicles: ['豫A88888', '陕A12345'], drivers: ['欧阳锋', '张翠山'],
+                idCard: '310101198805121234', shortCode: 'HED01', remark: '主力干线车队', creator: 'admin', createTime: '2026-09-20 09:15:42',
+                banks: [
+                    { accountName: '王调度', accountNo: '6217000123456789', bankName: '中国建设银行', branchName: '上海分行', isDefault: '是' },
+                    { accountName: '王调度', accountNo: '6228480123456789', bankName: '中国农业银行', branchName: '浦东支行', isDefault: '否' }
+                ],
+                createDate: '2026-09-20'
+            },
+            {
+                name: '华南配送二队', leader: '李调度', leaderPhone: '13600000002', audit: '待审核',
+                vehicles: ['粤B99999'], drivers: ['刘正'],
+                idCard: '440301199201054321', shortCode: 'HND02', remark: '整队检修中，暂停调度', creator: 'admin', createTime: '2026-08-05 14:30:07',
+                banks: [
+                    { accountName: '李调度', accountNo: '6212260123456789', bankName: '中国工商银行', branchName: '深圳分行', isDefault: '是' }
+                ],
+                createDate: '2026-08-05'
+            },
+            {
+                name: '西南高原队', leader: '赵队长', leaderPhone: '13700000003', audit: '审核通过',
+                vehicles: ['豫A66666'], drivers: ['韦一笑', '殷梨亭'],
+                idCard: '510104198711203456', shortCode: 'XNG01', remark: '擅长高原长途线路', creator: '1024lab', createTime: '2026-07-28 16:48:20',
+                banks: [
+                    { accountName: '赵队长', accountNo: '6228480234567890', bankName: '中国农业银行', branchName: '成都分行', isDefault: '是' }
+                ],
+                createDate: '2026-07-28'
+            },
+            {
+                name: '测试999', leader: '测试', leaderPhone: '13800000009', audit: '审核驳回',
+                vehicles: [], drivers: [],
+                idCard: '', shortCode: 'T999', remark: '测试数据', creator: 'admin', createTime: '2026-10-10 10:10:10',
+                banks: [],
+                createDate: '2026-10-10'
+            }
+        ];
+
+        var AUDIT_CLASS = { '审核通过': 'a-pass', '待审核': 'a-pending', '审核驳回': 'a-reject' };
+
+        var keyword = '';
+        // 抽屉筛选条件（多选 + 日期）
+        var filterState = { audit: [], date: '' };
+
+        // ==================== DOM ====================
+        var $fleetList = document.getElementById('fleetList');
+        var $emptyTip = document.getElementById('emptyTip');
+        var $listBottom = document.getElementById('listBottom');
+
+        // ==================== 列表渲染 ====================
+        function esc(s) {
+            return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        }
+
+        // 手机号掩码：13200000002 → 132****0002
+        function maskPhone(phone) {
+            var p = String(phone || '');
+            if (p.length < 7) {
+                return p;
+            }
+            return p.slice(0, 3) + '****' + p.slice(-4);
+        }
+
+        function renderList() {
+            var html = '';
+            var count = 0;
+            // 待审核排在最前（其余保持原顺序）；data-id 仍用原始索引
+            var order = [];
+            for (var oi = 0; oi < fleetData.length; oi++) {
+                order.push(oi);
+            }
+            order.sort(function (a, b) {
+                var pa = fleetData[a].audit === '待审核' ? 0 : 1;
+                var pb = fleetData[b].audit === '待审核' ? 0 : 1;
+                return pa !== pb ? pa - pb : a - b;
+            });
+            for (var os = 0; os < order.length; os++) {
+                var i = order[os];
+                var f = fleetData[i];
+                if (keyword && f.name.indexOf(keyword) === -1 && f.leader.indexOf(keyword) === -1) {
+                    continue;
+                }
+                if (filterState.audit.length && filterState.audit.indexOf(f.audit) === -1) {
+                    continue;
+                }
+                if (filterState.date && f.createDate !== filterState.date) {
+                    continue;
+                }
+                count++;
+                html += '<div class="fleet-card" data-id="' + i + '">'
+                    + '<div class="card-head">'
+                    + '<div class="card-body">'
+                    + '<div class="field-row"><span class="field-label">车队名称：</span><span class="field-value">' + esc(f.name) + '</span></div>'
+                    + '<div class="field-row"><span class="field-label">车队长：</span><span class="field-value">' + esc(f.leader) + '</span></div>'
+                    + '<div class="field-row"><span class="field-label">联系方式：</span><span class="field-value">' + esc(maskPhone(f.leaderPhone)) + '</span></div>'
+                    + '</div>'
+                    + '<span class="audit-badge ' + (AUDIT_CLASS[f.audit] || 'a-pass') + '">' + esc(f.audit) + '</span>'
+                    + '</div>'
+                    + '<div class="card-foot">'
+                    + (f.audit === '待审核' ? '<button class="op-btn btn-audit" data-op="审核" type="button">审核</button>' : '')
+                    + '<button class="op-btn btn-manage" data-op="管理车辆" type="button">管理车辆</button>'
+                    + '<button class="op-btn btn-manage" data-op="管理司机" type="button">管理司机</button>'
+                    + '<button class="op-btn btn-edit" data-op="编辑" type="button">编辑</button>'
+                    + '<button class="op-btn btn-del" data-op="删除" type="button">删除</button>'
+                    + '</div>'
+                    + '</div>';
+            }
+            $fleetList.innerHTML = html;
+            $emptyTip.style.display = count === 0 ? 'block' : 'none';
+            $listBottom.style.display = count === 0 ? 'none' : 'block';
+        }
+
+        renderList();
+
+        // ==================== 编辑/新建回写 ====================
+        // 编辑页保存后写 'tms_fleet_updated'，本页加载/返回时按原车队名称匹配回写
+        function applyFleetUpdate() {
+            var raw;
+            try {
+                raw = sessionStorage.getItem('tms_fleet_updated');
+            } catch (err) {
+                return;
+            }
+            if (!raw) {
+                return;
+            }
+            try {
+                sessionStorage.removeItem('tms_fleet_updated');
+            } catch (err) { /* ignore */ }
+            var u;
+            try {
+                u = JSON.parse(raw);
+            } catch (err) {
+                return;
+            }
+            var target = u._targetName;
+            if (u._isNew) {
+                delete u._isNew;
+                delete u._targetName;
+                fleetData.push(u);
+                renderList();
+                return;
+            }
+            for (var i = 0; i < fleetData.length; i++) {
+                if (fleetData[i].name === target) {
+                    for (var k in u) {
+                        if (Object.prototype.hasOwnProperty.call(u, k) && k !== '_targetName') {
+                            fleetData[i][k] = u[k];
+                        }
+                    }
+                    renderList();
+                    break;
+                }
+            }
+        }
+
+        // 车辆/司机管理页保存后写 'tms_fleet_members_updated'，本页按车队名称回写成员
+        function applyFleetMembers() {
+            var raw;
+            try {
+                raw = sessionStorage.getItem('tms_fleet_members_updated');
+            } catch (err) {
+                return;
+            }
+            if (!raw) {
+                return;
+            }
+            try {
+                sessionStorage.removeItem('tms_fleet_members_updated');
+            } catch (err) { /* ignore */ }
+            var u;
+            try {
+                u = JSON.parse(raw);
+            } catch (err) {
+                return;
+            }
+            for (var i = 0; i < fleetData.length; i++) {
+                if (fleetData[i].name === u._targetName) {
+                    if (u.vehicles) {
+                        fleetData[i].vehicles = u.vehicles;
+                    }
+                    if (u.drivers) {
+                        fleetData[i].drivers = u.drivers;
+                    }
+                    break;
+                }
+            }
+            renderList();
+        }
+
+        applyFleetUpdate();
+        applyFleetMembers();
+        // 从编辑页/成员管理页返回（含 bfcache）时重新应用，确保列表刷新
+        window.addEventListener('pageshow', function (e) {
+            if (e.persisted) {
+                applyFleetUpdate();
+                applyFleetMembers();
+            }
+        });
+
+        // ==================== 轻提示 ====================
+        var toastTimer = null;
+        var $toast = document.getElementById('toast');
+
+        function showToast(msg) {
+            $toast.textContent = msg;
+            $toast.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(function () {
+                $toast.classList.remove('show');
+            }, 2000);
+        }
+
+        // ==================== 确认弹窗 ====================
+        var $confirmMask = document.getElementById('confirmMask');
+        var $confirmText = document.getElementById('confirmText');
+        var confirmCallback = null;
+
+        function showConfirm(msg, onOk) {
+            $confirmText.textContent = msg;
+            confirmCallback = onOk;
+            $confirmMask.classList.add('open');
+        }
+
+        function closeConfirm() {
+            $confirmMask.classList.remove('open');
+        }
+
+        document.getElementById('confirmCancel').addEventListener('click', function () {
+            closeConfirm();
+            confirmCallback = null;
+        });
+
+        document.getElementById('confirmOk').addEventListener('click', function () {
+            closeConfirm();
+            if (confirmCallback) {
+                var cb = confirmCallback;
+                confirmCallback = null;
+                cb();
+            }
+        });
+
+        // 点击遮罩空白处关闭（不执行确定）
+        $confirmMask.addEventListener('click', function (e) {
+            if (e.target === $confirmMask) {
+                closeConfirm();
+                confirmCallback = null;
+            }
+        });
+
+        // ==================== 审核弹窗 ====================
+        var $auditMask = document.getElementById('auditMask');
+        var $auditRemark = document.getElementById('auditRemark');
+        var $auditCount = document.getElementById('auditCount');
+        var auditTargetIdx = -1;
+
+        function openAudit(idx) {
+            auditTargetIdx = idx;
+            // 每次打开重置表单
+            var radios = $auditMask.querySelectorAll('input[name="auditRes"]');
+            for (var i = 0; i < radios.length; i++) {
+                radios[i].checked = false;
+            }
+            $auditRemark.value = '';
+            $auditCount.textContent = '0/140';
+            $auditMask.classList.add('show');
+        }
+
+        function closeAudit() {
+            $auditMask.classList.remove('show');
+            auditTargetIdx = -1;
+        }
+
+        // 备注实时字数
+        $auditRemark.addEventListener('input', function () {
+            $auditCount.textContent = this.value.length + '/140';
+        });
+
+        document.getElementById('auditCancel').addEventListener('click', closeAudit);
+
+        // 确认：未选审核结果时提示；选后更新该条状态并刷新列表（通过→审核通过，驳回→审核驳回）
+        document.getElementById('auditOk').addEventListener('click', function () {
+            var checked = $auditMask.querySelector('input[name="auditRes"]:checked');
+            if (!checked) {
+                showToast('请选择审核结果');
+                return;
+            }
+            if (auditTargetIdx >= 0 && auditTargetIdx < fleetData.length) {
+                fleetData[auditTargetIdx].audit = checked.value === '通过' ? '审核通过' : '审核驳回';
+                renderList();
+                showToast('审核完成');
+            }
+            closeAudit();
+        });
+
+        // 点击遮罩空白处关闭
+        $auditMask.addEventListener('click', function (e) {
+            if (e.target === $auditMask) {
+                closeAudit();
+            }
+        });
+
+        // ==================== 交互 ====================
+        // 返回上一页
+        document.getElementById('backBtn').addEventListener('click', function () {
+            history.back();
+        });
+
+        // ==================== 筛选抽屉 ====================
+        var $filterMask = document.getElementById('filterMask');
+        var $filterDrawer = document.getElementById('filterDrawer');
+        var $filterDate = document.getElementById('filterDate');
+
+        function openFilter() {
+            $filterMask.classList.add('open');
+            $filterDrawer.classList.add('open');
+        }
+
+        function closeFilter() {
+            $filterMask.classList.remove('open');
+            $filterDrawer.classList.remove('open');
+        }
+
+        document.getElementById('filterBtn').addEventListener('click', openFilter);
+        $filterMask.addEventListener('click', closeFilter);
+
+        // 创建日期：弹日期时间选择器，只取日期部分
+        function renderFilterDate() {
+            $filterDate.innerHTML = filterState.date
+                ? '<span>' + filterState.date + '</span>'
+                : '<span class="fd-date-ph">请选择创建日期</span>';
+        }
+
+        $filterDate.addEventListener('click', function () {
+            TmsDatepicker.open({
+                title: '选择创建日期',
+                mode: 'date',
+                value: filterState.date || null,
+                onConfirm: function (str) {
+                    filterState.date = str.slice(0, 10);
+                    renderFilterDate();
+                }
+            });
+        });
+
+        // 标签多选（审核状态）
+        $filterDrawer.addEventListener('click', function (e) {
+            var chip = e.target.closest('.fd-chip');
+            if (!chip) {
+                return;
+            }
+            var type = chip.getAttribute('data-type');
+            var val = chip.getAttribute('data-val');
+            var arr = filterState[type];
+            var idx = arr.indexOf(val);
+            if (idx >= 0) {
+                arr.splice(idx, 1);
+                chip.classList.remove('active');
+            } else {
+                arr.push(val);
+                chip.classList.add('active');
+            }
+        });
+
+        // 重置：清空条件与选中态（不立即应用，需点确定）
+        document.getElementById('filterReset').addEventListener('click', function () {
+            filterState.audit = [];
+            filterState.date = '';
+            var actives = $filterDrawer.querySelectorAll('.fd-chip.active');
+            for (var i = 0; i < actives.length; i++) {
+                actives[i].classList.remove('active');
+            }
+            renderFilterDate();
+        });
+
+        // 确定：应用筛选并关闭
+        document.getElementById('filterConfirm').addEventListener('click', function () {
+            renderList();
+            closeFilter();
+        });
+
+        // 关键词搜索（车队名称 / 车队长）
+        document.getElementById('searchInput').addEventListener('input', function () {
+            keyword = this.value.trim();
+            renderList();
+        });
+
+        // 打开车队详情
+        function openDetail(idx) {
+            try {
+                sessionStorage.setItem('tms_fleet_view', JSON.stringify(fleetData[idx]));
+            } catch (err) { /* ignore */ }
+            window.location.href = 'fleet-detail.html';
+        }
+
+        // 卡片交互：操作按钮（编辑/删除）走各自逻辑；点击卡片主体（排除操作栏）→ 车队详情
+        $fleetList.addEventListener('click', function (e) {
+            var btn = e.target.closest('.op-btn');
+            if (btn) {
+                var op = btn.getAttribute('data-op');
+                var card = btn.closest('.fleet-card');
+                var idx = Number(card.getAttribute('data-id'));
+                if (op === '编辑') {
+                    try {
+                        sessionStorage.removeItem('tms_fleet_new');
+                        sessionStorage.setItem('tms_fleet_edit', JSON.stringify(fleetData[idx]));
+                    } catch (err) { /* ignore */ }
+                    window.location.href = 'fleet-edit.html';
+                    return;
+                }
+                if (op === '管理车辆' || op === '管理司机') {
+                    try {
+                        sessionStorage.setItem('tms_fleet_manage', JSON.stringify(fleetData[idx]));
+                    } catch (err) { /* ignore */ }
+                    window.location.href = op === '管理车辆' ? 'fleet-vehicle.html' : 'fleet-driver.html';
+                    return;
+                }
+                if (op === '审核') {
+                    openAudit(idx);
+                    return;
+                }
+                if (op === '删除') {
+                    showConfirm('确认删除车队：' + fleetData[idx].name, function () {
+                        fleetData.splice(idx, 1);
+                        renderList();
+                        showToast('已删除');
+                    });
+                    return;
+                }
+            }
+            // 非操作栏区域：点击卡片主体（排除 card-foot 操作栏）→ 详情页
+            if (e.target.closest('.card-foot')) {
+                return;
+            }
+            var fcard = e.target.closest('.fleet-card');
+            if (!fcard) {
+                return;
+            }
+            openDetail(Number(fcard.getAttribute('data-id')));
+        });
+
+        // 浮动「新建」按钮：打开新建车队页（清空编辑快照，标记新建态）
+        document.getElementById('fabBtn').addEventListener('click', function () {
+            try {
+                sessionStorage.removeItem('tms_fleet_edit');
+                sessionStorage.setItem('tms_fleet_new', '1');
+            } catch (err) { /* ignore */ }
+            window.location.href = 'fleet-edit.html';
+        });
+    </script>
+</body>
+</html>

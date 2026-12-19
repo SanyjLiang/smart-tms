@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zeroone.star.project.mapper.CostItemMapper">
+
+    <resultMap id="CostItemResultMap" type="com.zeroone.star.project.entity.CostItemDO">
+        <id column="cost_item_id" property="costItemId"/>
+        <result column="name" property="name"/>
+        <result column="seq" property="seq"/>
+        <result column="type" property="type"/>
+        <result column="category" property="category"/>
+        <result column="remark" property="remark"/>
+        <result column="deleted_flag" property="deletedFlag"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="create_user_id" property="createUserId"/>
+        <result column="create_user_name" property="createUserName"/>
+    </resultMap>
+
+    <sql id="CostItemColumns">
+        cost_item_id,
+        name,
+        seq,
+        type,
+        category,
+        remark,
+        deleted_flag,
+        create_time,
+        update_time,
+        create_user_id,
+        create_user_name
+    </sql>
+
+    <select id="selectCostItemPage" resultMap="CostItemResultMap">
+        SELECT
+        <include refid="CostItemColumns"/>
+        FROM t_cost_item
+        <where>
+            deleted_flag = 0
+            <if test="query.name != null and query.name != ''">
+                AND name LIKE CONCAT('%', #{query.name}, '%') ESCAPE '!'
+            </if>
+            <if test="query.type != null">
+                AND type = #{query.type}
+            </if>
+            <if test="query.category != null">
+                AND category = #{query.category}
+            </if>
+        </where>
+        ORDER BY category ASC, type ASC, seq ASC, cost_item_id ASC
+    </select>
+
+    <select id="selectActiveByIdForUpdate" resultMap="CostItemResultMap">
+        SELECT
+        <include refid="CostItemColumns"/>
+        FROM t_cost_item
+        WHERE cost_item_id = #{costItemId}
+          AND deleted_flag = 0
+        FOR UPDATE
+    </select>
+
+    <select id="countDuplicate" resultType="int">
+        SELECT COUNT(1)
+        FROM t_cost_item
+        WHERE deleted_flag = 0
+          AND name = #{name}
+          AND type = #{type}
+          AND category = #{category}
+        <if test="excludeId != null">
+            AND cost_item_id != #{excludeId}
+        </if>
+    </select>
+
+    <select id="selectExistingIds" resultType="java.lang.Long">
+        SELECT cost_item_id
+        FROM t_cost_item
+        WHERE deleted_flag = 0
+          AND cost_item_id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+        ORDER BY cost_item_id ASC
+    </select>
+
+    <update id="logicalDeleteByIds">
+        UPDATE t_cost_item
+        SET deleted_flag = 1,
+            update_time = #{updateTime}
+        WHERE deleted_flag = 0
+          AND cost_item_id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </update>
+
+    <update id="updateCostItem">
+        UPDATE t_cost_item
+        SET name = #{item.name},
+            seq = #{item.seq},
+            type = #{item.type},
+            category = #{item.category},
+            remark = #{item.remark},
+            update_time = #{item.updateTime}
+        WHERE cost_item_id = #{item.costItemId}
+          AND deleted_flag = 0
+    </update>
+
+</mapper>

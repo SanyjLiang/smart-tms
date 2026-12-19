@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>零壹TMS · 费用科目</title>
+    <link rel="stylesheet" href="css/common.css">
+    <style>
+        .filter-select {
+            padding: 7px 12px;
+            border: 1px solid #d9d9d9;
+            border-radius: 4px;
+            font-size: 13px;
+            outline: none;
+            color: #1f2329;
+            background: #fff;
+            cursor: pointer;
+            min-width: 130px;
+        }
+
+        .filter-select:focus {
+            border-color: #1a68e8;
+        }
+
+        /* 费用类型徽标 */
+        .cost-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            font-size: 11.5px;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-weight: 500;
+            white-space: nowrap;
+        }
+
+        .cost-badge.cost-cash { background: #e8ffea; color: #00b42a; }
+        .cost-badge.cost-oil  { background: #fff7e8; color: #ff7d00; }
+        .cost-badge.cost-etc  { background: #e8f3ff; color: #1a68e8; }
+        .cost-badge.cost-urea { background: #f5e8ff; color: #722ed1; }
+
+        /* 支付方式徽标 */
+        .pay-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            font-size: 11.5px;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-weight: 500;
+            white-space: nowrap;
+            background: #f2f3f5;
+            color: #4e5969;
+        }
+
+        .cell-mono {
+            font-family: 'SFMono-Regular', Consolas, monospace;
+            font-size: 12.5px;
+            color: #4e5969;
+        }
+
+        .detail-badges {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .detail-icon.cost-cash { background: #e8ffea; color: #00b42a; }
+        .detail-icon.cost-oil  { background: #fff7e8; color: #ff7d00; }
+        .detail-icon.cost-etc  { background: #e8f3ff; color: #1a68e8; }
+        .detail-icon.cost-urea { background: #f5e8ff; color: #722ed1; }
+    </style>
+</head>
+<body>
+    <!-- ========== 侧边栏 ========== -->
+    <aside class="sidebar"></aside>
+
+    <!-- ========== 主内容 ========== -->
+    <div class="main-wrapper">
+        <header class="top-header"></header>
+
+        <div class="content-area">
+            <div class="filter-card">
+                <div class="filter-left">
+                    <div class="filter-item">
+                        <span class="filter-label">分类名称：</span>
+                        <input type="text" class="filter-input" id="filterName" placeholder="请输入分类名称" style="width: 200px;">
+                    </div>
+                    <div class="filter-item">
+                        <span class="filter-label">费用类型：</span>
+                        <select class="filter-select" id="filterType">
+                            <option value="">全部</option>
+                            <option value="10">现金</option>
+                            <option value="20">油费</option>
+                            <option value="30">ETC</option>
+                            <option value="40">尿素</option>
+                        </select>
+                    </div>
+                    <div class="filter-item">
+                        <span class="filter-label">支付方式：</span>
+                        <select class="filter-select" id="filterPayMode">
+                            <option value="">全部</option>
+                            <option value="1">现金</option>
+                            <option value="2">油卡</option>
+                            <option value="3">ETC卡</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="filter-right">
+                    <button class="btn-secondary" id="btnReset">重置</button>
+                    <button class="btn-primary" id="btnAdd">+ 新增费用科目</button>
+                </div>
+            </div>
+
+            <div class="table-card">
+                <div class="table-card-body">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 90px;">分类ID</th>
+                                <th style="width: 220px;">分类名称</th>
+                                <th style="width: 110px;">费用类型</th>
+                                <th style="width: 110px;">支付方式</th>
+                                <th style="width: 80px;">排序</th>
+                                <th style="width: 150px;">创建时间</th>
+                                <th style="width: 150px;">更新时间</th>
+                                <th style="width: 180px;">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="categoryTableBody"></tbody>
+                    </table>
+                </div>
+
+                <div class="pagination">
+                    <div class="pagination-controls">
+                        <button class="page-nav-btn" id="prevBtn">‹</button>
+                        <span id="pageNumbers" style="display:flex; gap:6px;"></span>
+                        <button class="page-nav-btn" id="nextBtn">›</button>
+                        <select class="page-size-select" id="pageSizeSelect">
+                            <option value="10" selected>10 条/页</option>
+                            <option value="20">20 条/页</option>
+                            <option value="50">50 条/页</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== 新增/编辑费用科目弹窗 ========== -->
+    <div class="modal-overlay" id="categoryModal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <div class="modal-title" id="modalTitle">新增费用科目</div>
+                <button class="modal-close" id="btnCloseModal">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-grid">
+                    <div class="form-group full-width">
+                        <div class="form-label"><span class="required-star">*</span> 分类名称</div>
+                        <input class="form-input" id="fieldName" type="text" placeholder="请输入分类名称" maxlength="100">
+                    </div>
+                    <div class="form-group">
+                        <div class="form-label"><span class="required-star">*</span> 费用类型</div>
+                        <select class="form-select" id="fieldType">
+                            <option value="10">现金</option>
+                            <option value="20">油费</option>
+                            <option value="30">ETC</option>
+                            <option value="40">尿素</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <div class="form-label"><span class="required-star">*</span> 支付方式</div>
+                        <select class="form-select" id="fieldPayMode">
+                            <option value="1">现金</option>
+                            <option value="2">油卡</option>
+                            <option value="3">ETC卡</option>
+                        </select>
+                        <div class="field-hint" id="payModeHint">已按费用类型自动带出推荐支付方式，可修改</div>
+                    </div>
+                    <div class="form-group">
+                        <div class="form-label"><span class="required-star">*</span> 排序</div>
+                        <input class="form-input" id="fieldSort" type="number" min="0" value="1" placeholder="数字越小越靠前">
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-outline" id="btnCancel">取消</button>
+                <button class="btn-solid" id="btnSave">确认保存</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== 详情抽屉 ========== -->
+    <div class="drawer-overlay" id="detailDrawer">
+        <div class="drawer">
+            <div class="drawer-header">
+                <div class="drawer-title">费用科目详情</div>
+                <button class="modal-close" id="btnCloseDrawer">✕</button>
+            </div>
+            <div class="drawer-body" id="drawerBody"></div>
+        </div>
+    </div>
+
+    <!-- ========== 删除确认弹窗 ========== -->
+    <div class="modal-overlay" id="deleteConfirmModal">
+        <div class="confirm-modal">
+            <div class="confirm-body">
+                <div class="confirm-icon">!</div>
+                <div class="confirm-content">
+                    <div class="confirm-title">确认删除</div>
+                    <div class="confirm-message" id="deleteConfirmMessage">确定要删除吗？</div>
+                </div>
+            </div>
+            <div class="confirm-actions">
+                <button class="btn-outline" id="btnDeleteCancel">取消</button>
+                <button class="btn-danger" id="btnDeleteConfirm">确认删除</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script src="../js/common.js"></script>
+    <script>
+        // 动态渲染统一侧边栏与顶部导航（菜单数据统一维护在根目录 js/common.js）
+        renderSidebar({ active: '在途费用/费用科目.html', depth: 1 });
+        renderTopbar({ module: '在途费用', page: '费用科目' });
+    </script>
+    <script>
+        // ========== 常量（t_car_cost_category 自有车费用-支出费用科目） ==========
+        const COST_TYPES = {
+            10: { name: '现金', cls: 'cost-cash', icon: '💵' },
+            20: { name: '油费', cls: 'cost-oil',  icon: '⛽' },
+            30: { name: 'ETC',  cls: 'cost-etc',  icon: '🛣️' },
+            40: { name: '尿素', cls: 'cost-urea', icon: '🧪' }
+        };
+
+        const PAY_MODES = {
+            1: { name: '现金', icon: '💵' },
+            2: { name: '油卡', icon: '💳' },
+            3: { name: 'ETC卡', icon: '🛣️' }
+        };
+
+        // 费用类型 → 推荐支付方式
+        const DEFAULT_PAY_MODE = { 10: 1, 20: 2, 30: 3, 40: 2 };
+
+        // ========== 数据（与 t_car_cost_category 表测试数据一致） ==========
+        let categoryData = [
+            { categoryId: 14, costType: 10, categoryName: '修车费',           payMode: 1, sort: 0, deletedFlag: 0, createTime: '2023-11-21 08:37:28', updateTime: '2023-11-21 08:37:28' },
+            { categoryId: 15, costType: 10, categoryName: '购买车辆所需用品', payMode: 1, sort: 1, deletedFlag: 0, createTime: '2023-11-21 08:37:37', updateTime: '2023-11-21 08:37:37' },
+            { categoryId: 16, costType: 10, categoryName: '停车费',           payMode: 1, sort: 2, deletedFlag: 0, createTime: '2023-11-21 08:37:47', updateTime: '2023-11-21 08:37:47' },
+            { categoryId: 17, costType: 10, categoryName: '住宿费',           payMode: 1, sort: 3, deletedFlag: 0, createTime: '2023-11-21 08:37:55', updateTime: '2023-11-21 08:37:55' },
+            { categoryId: 18, costType: 10, categoryName: '磅费及代付费用',   payMode: 1, sort: 4, deletedFlag: 0, createTime: '2023-11-21 08:38:06', updateTime: '2023-11-21 08:38:06' },
+            { categoryId: 19, costType: 10, categoryName: '打印费',           payMode: 1, sort: 5, deletedFlag: 0, createTime: '2023-11-21 08:38:14', updateTime: '2023-11-21 08:38:14' },
+            { categoryId: 20, costType: 10, categoryName: '处理违章',         payMode: 1, sort: 6, deletedFlag: 0, createTime: '2023-11-21 08:38:23', updateTime: '2023-11-21 08:38:23' },
+            { categoryId: 21, costType: 20, categoryName: '油卡加油',         payMode: 2, sort: 0, deletedFlag: 0, createTime: '2023-11-21 08:39:13', updateTime: '2023-11-21 08:39:13' },
+            { categoryId: 22, costType: 20, categoryName: '现金加油',         payMode: 1, sort: 1, deletedFlag: 0, createTime: '2023-11-21 08:39:26', updateTime: '2023-11-21 08:39:26' },
+            { categoryId: 23, costType: 30, categoryName: 'ETC支付',          payMode: 3, sort: 0, deletedFlag: 0, createTime: '2023-11-21 08:39:47', updateTime: '2023-11-21 08:39:47' },
+            { categoryId: 24, costType: 30, categoryName: '现金支付',         payMode: 1, sort: 1, deletedFlag: 0, createTime: '2023-11-21 08:39:56', updateTime: '2023-11-21 08:39:56' },
+            { categoryId: 25, costType: 40, categoryName: '现金支付',         payMode: 1, sort: 0, deletedFlag: 0, createTime: '2023-11-21 08:40:09', updateTime: '2024-09-19 15:35:38' },
+            { categoryId: 26, costType: 40, categoryName: '油卡支付',         payMode: 2, sort: 1, deletedFlag: 0, createTime: '2023-11-21 08:40:42', updateTime: '2023-11-21 08:41:05' },
+            { categoryId: 27, costType: 10, categoryName: '其他',             payMode: 1, sort: 7, deletedFlag: 0, createTime: '2024-05-13 17:03:43', updateTime: '2024-05-13 17:03:57' }
+        ];
+
+        let nextCategoryId = 28;
+        let currentPage = 1;
+        let pageSize = 10;
+        let filterName = '';
+        let filterType = '';
+        let filterPayMode = '';
+        let editingCategoryId = null;
+        let deletingCategoryId = null;
+
+        const categoryTableBody = document.getElementById('categoryTableBody');
+        const pageNumbers = document.getElementById('pageNumbers');
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const pageSizeSelect = document.getElementById('pageSizeSelect');
+        const filterNameInput = document.getElementById('filterName');
+        const filterTypeSelect = document.getElementById('filterType');
+        const filterPayModeSelect = document.getElementById('filterPayMode');
+        const btnReset = document.getElementById('btnReset');
+        const btnAdd = document.getElementById('btnAdd');
+
+        const categoryModal = document.getElementById('categoryModal');
+        const modalTitle = document.getElementById('modalTitle');
+        const btnCloseModal = document.getElementById('btnCloseModal');
+        const btnCancel = document.getElementById('btnCancel');
+        const btnSave = document.getElementById('btnSave');
+
+        const fieldName = document.getElementById('fieldName');
+        const fieldType = document.getElementById('fieldType');
+        const fieldPayMode = document.getElementById('fieldPayMode');
+        const fieldSort = document.getElementById('fieldSort');
+        const payModeHint = document.getElementById('payModeHint');
+
+        const detailDrawer = document.getElementById('detailDrawer');
+        const drawerBody = document.getElementById('drawerBody');
+        const btnCloseDrawer = document.getElementById('btnCloseDrawer');
+
+        const deleteConfirmModal = document.getElementById('deleteConfirmModal');
+        const deleteConfirmMessage = document.getElementById('deleteConfirmMessage');
+        const btnDeleteCancel = document.getElementById('btnDeleteCancel');
+        const btnDeleteConfirm = document.getElementById('btnDeleteConfirm');
+
+        function getTypeInfo(type) {
+            return COST_TYPES[type] || { name: '未知', cls: 'cost-cash', icon: '❓' };
+        }
+
+        function getPayModeInfo(mode) {
+            return PAY_MODES[mode] || { name: '未知', icon: '❓' };
+        }
+
+        function getCategoryById(id) {
+            return categoryData.find(c => c.categoryId === id && c.deletedFlag === 0);
+        }
+
+        function maxSortOf(costType) {
+            const list = categoryData.filter(c => c.deletedFlag === 0 && c.costType === costType);
+            return list.length ? Math.max(...list.map(c => c.sort || 0)) : 0;
+        }
+
+        function getFilteredList() {
+            return categoryData
+                .filter(c => {
+                    if (c.deletedFlag !== 0) return false;
+                    if (filterName && !c.categoryName.toLowerCase().includes(filterName.toLowerCase())) return false;
+                    if (filterType !== '' && String(c.costType) !== filterType) return false;
+                    if (filterPayMode !== '' && String(c.payMode) !== filterPayMode) return false;
+                    return true;
+                })
+                .sort((a, b) => {
+                    if (a.costType !== b.costType) return a.costType - b.costType;
+                    return (a.sort || 0) - (b.sort || 0);
+                });
+        }
+
+        function renderTable() {
+            const all = getFilteredList();
+            const total = all.length;
+            const totalPages = Math.max(1, Math.ceil(total / pageSize));
+            if (currentPage > totalPages) currentPage = totalPages;
+            if (currentPage < 1) currentPage = 1;
+            const start = (currentPage - 1) * pageSize;
+            const pageData = all.slice(start, start + pageSize);
+
+            if (total === 0) {
+                categoryTableBody.innerHTML = `
+                    <tr>
+                        <td colspan="8">
+                            <div class="empty-state">
+                                <div class="empty-icon">💰</div>
+                                <div class="empty-text">暂无费用科目</div>
+                                <div class="empty-hint">点击右上角「+ 新增费用科目」按钮添加</div>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            } else {
+                categoryTableBody.innerHTML = pageData.map(c => {
+                    const typeInfo = getTypeInfo(c.costType);
+                    const payInfo = getPayModeInfo(c.payMode);
+
+                    return `
+                        <tr data-id="${c.categoryId}">
+                            <td><span class="cell-mono">${c.categoryId}</span></td>
+                            <td><span class="cell-name">${escapeHtml(c.categoryName)}</span></td>
+                            <td><span class="cost-badge ${typeInfo.cls}">${typeInfo.icon} ${typeInfo.name}</span></td>
+                            <td><span class="pay-badge">${payInfo.icon} ${payInfo.name}</span></td>
+                            <td><span class="cell-seq">${c.sort ?? 0}</span></td>
+                            <td><span class="cell-mono">${escapeHtml((c.createTime || '').substring(0, 16))}</span></td>
+                            <td><span class="cell-mono">${escapeHtml((c.updateTime || '').substring(0, 16))}</span></td>
+                            <td>
+                                <div class="action-buttons">
+                                    <button class="action-btn" data-action="view" data-id="${c.categoryId}">详情</button>
+                                    <button class="action-btn" data-action="edit" data-id="${c.categoryId}">编辑</button>
+                                    <button class="action-btn danger" data-action="delete" data-id="${c.categoryId}">删除</button>
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            renderPagination(total, totalPages);
+        }
+
+        // 仅刷新支付方式的禁用状态与提示，不覆盖已填值
+        function syncPayModeUI() {
+            const type = parseInt(fieldType.value, 10);
+            if (type === 30) {
+                fieldPayMode.value = '3';
+                fieldPayMode.disabled = true;
+                payModeHint.textContent = 'ETC 类型固定使用 ETC卡 支付';
+            } else {
+                fieldPayMode.disabled = false;
+                payModeHint.textContent = '已按费用类型自动带出推荐支付方式，可修改';
+            }
+        }
+
+        // 费用类型变化时联动支付方式与默认排序
+        function syncPayModeWithType() {
+            const type = parseInt(fieldType.value, 10);
+            const rec = DEFAULT_PAY_MODE[type] || 1;
+            fieldPayMode.value = String(rec);
+            syncPayModeUI();
+            fieldSort.value = String(maxSortOf(type) + 1);
+        }
+
+        function openModal(mode, id) {
+            editingCategoryId = null;
+            fieldName.value = '';
+            fieldName.classList.remove('error');
+            fieldSort.classList.remove('error');
+
+            if (mode === 'edit' && id) {
+                const c = getCategoryById(id);
+                if (!c) return;
+                editingCategoryId = id;
+                modalTitle.textContent = '编辑费用科目';
+                fieldName.value = c.categoryName;
+                fieldType.value = String(c.costType);
+                fieldPayMode.value = String(c.payMode);
+                fieldSort.value = c.sort ?? 1;
+                syncPayModeUI();
+            } else {
+                modalTitle.textContent = '新增费用科目';
+                fieldType.value = '10';
+                fieldPayMode.value = '1';
+                fieldSort.value = String(maxSortOf(10) + 1);
+                syncPayModeUI();
+            }
+
+            categoryModal.classList.add('show');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeModal() {
+            categoryModal.classList.remove('show');
+            document.body.style.overflow = '';
+        }
+
+        function saveCategory() {
+            const name = fieldName.value.trim();
+            const costType = parseInt(fieldType.value, 10);
+            const payMode = parseInt(fieldPayMode.value, 10);
+            const sort = parseInt(fieldSort.value, 10);
+
+            let hasError = false;
+            if (!name) { fieldName.classList.add('error'); hasError = true; }
+            else fieldName.classList.remove('error');
+            if (isNaN(sort)) { fieldSort.classList.add('error'); hasError = true; }
+            else fieldSort.classList.remove('error');
+
+            if (hasError) { showToast('请填写所有必填项', 'error'); return; }
+
+            const exist = categoryData.some(c =>
+                c.deletedFlag === 0 &&
+                c.categoryId !== editingCategoryId &&
+                c.costType === costType &&
+                c.categoryName === name
+            );
+            if (exist) {
+                fieldName.classList.add('error');
+                showToast('同一费用类型下分类名称不能重复', 'error');
+                return;
+            }
+
+            const now = new Date().toISOString().slice(0, 19).replace('T', ' ');
+
+            if (editingCategoryId !== null) {
+                const idx = categoryData.findIndex(c => c.categoryId === editingCategoryId);
+                if (idx > -1) {
+                    categoryData[idx] = {
+                        ...categoryData[idx],
+                        costType,
+                        categoryName: name,
+                        payMode,
+                        sort,
+                        updateTime: now
+                    };
+                }
+                showToast('费用科目更新成功');
+            } else {
+                categoryData.push({
+                    categoryId: nextCategoryId++,
+                    costType,
+                    categoryName: name,
+                    payMode,
+                    sort,
+                    deletedFlag: 0,
+                    createTime: now,
+                    updateTime: now
+                });
+                showToast('费用科目新增成功');
+            }
+
+            closeModal();
+            renderTable();
+        }
+
+        function openDrawer(id) {
+            const c = getCategoryById(id);
+            if (!c) return;
+            const typeInfo = getTypeInfo(c.costType);
+            const payInfo = getPayModeInfo(c.payMode);
+
+            drawerBody.innerHTML = `
+                <div class="detail-header">
+                    <div class="detail-icon ${typeInfo.cls}">${typeInfo.icon}</div>
+                    <div>
+                        <div class="detail-name">${escapeHtml(c.categoryName)}</div>
+                        <div class="detail-badges">
+                            <span class="cost-badge ${typeInfo.cls}">${typeInfo.icon} ${typeInfo.name}</span>
+                            <span class="pay-badge">${payInfo.icon} ${payInfo.name}</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="detail-section">
+                    <div class="detail-section-title">基本信息</div>
+                    <div class="detail-rows">
+                        <div class="detail-row"><div class="detail-label">分类ID</div><div class="detail-value mono">${c.categoryId}</div></div>
+                        <div class="detail-row"><div class="detail-label">分类名称</div><div class="detail-value">${escapeHtml(c.categoryName)}</div></div>
+                        <div class="detail-row"><div class="detail-label">费用类型</div><div class="detail-value">${typeInfo.icon} ${typeInfo.name}（${c.costType}）</div></div>
+                        <div class="detail-row"><div class="detail-label">支付方式</div><div class="detail-value">${payInfo.icon} ${payInfo.name}（${c.payMode}）</div></div>
+                        <div class="detail-row"><div class="detail-label">排序</div><div class="detail-value mono">${c.sort ?? '—'}</div></div>
+                    </div>
+                </div>
+
+                <div class="detail-section">
+                    <div class="detail-section-title">系统信息</div>
+                    <div class="detail-rows">
+                        <div class="detail-row"><div class="detail-label">创建时间</div><div class="detail-value mono">${escapeHtml(c.createTime)}</div></div>
+                        <div class="detail-row"><div class="detail-label">更新时间</div><div class="detail-value mono">${escapeHtml(c.updateTime)}</div></div>
+                    </div>
+                </div>
+            `;
+
+            detailDrawer.classList.add('show');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeDrawer() {
+            detailDrawer.classList.remove('show');
+            document.body.style.overflow = '';
+        }
+
+        function openDeleteConfirm(id) {
+            const c = getCategoryById(id);
+            if (!c) return;
+            deletingCategoryId = id;
+            const typeInfo = getTypeInfo(c.costType);
+            const payInfo = getPayModeInfo(c.payMode);
+            deleteConfirmMessage.innerHTML = `
+                确定要删除费用科目 <strong>「${escapeHtml(c.categoryName)}」</strong> 吗？<br>
+                <span style="color:#86909c;font-size:12px;">费用类型：${typeInfo.name} · 支付方式：${payInfo.name}</span><br>
+                <span style="color:#f53f3f;font-size:12px;">删除后不可恢复，请谨慎操作。</span>
+            `;
+            deleteConfirmModal.classList.add('show');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeDeleteConfirm() {
+            deleteConfirmModal.classList.remove('show');
+            document.body.style.overflow = '';
+            deletingCategoryId = null;
+        }
+
+        function executeDelete() {
+            if (deletingCategoryId === null) return;
+            const idx = categoryData.findIndex(c => c.categoryId === deletingCategoryId);
+            if (idx > -1) {
+                categoryData[idx].deletedFlag = 1;
+                categoryData[idx].updateTime = new Date().toISOString().slice(0, 19).replace('T', ' ');
+                showToast(`费用科目「${categoryData[idx].categoryName}」已删除`);
+            }
+            closeDeleteConfirm();
+            const total = getFilteredList().length;
+            const totalPages = Math.max(1, Math.ceil(total / pageSize));
+            if (currentPage > totalPages) currentPage = totalPages;
+            renderTable();
+        }
+
+        categoryTableBody.addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-action]');
+            if (!btn) return;
+            const action = btn.dataset.action;
+            const id = parseInt(btn.dataset.id, 10);
+            if (action === 'view') openDrawer(id);
+            else if (action === 'edit') openModal('edit', id);
+            else if (action === 'delete') openDeleteConfirm(id);
+        });
+
+        prevBtn.addEventListener('click', () => { if (currentPage > 1) { currentPage--; renderTable(); } });
+        nextBtn.addEventListener('click', () => {
+            const total = getFilteredList().length;
+            const totalPages = Math.max(1, Math.ceil(total / pageSize));
+            if (currentPage < totalPages) { currentPage++; renderTable(); }
+        });
+        pageNumbers.addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-page]');
+            if (!btn) return;
+            const p = parseInt(btn.dataset.page, 10);
+            if (!isNaN(p) && p !== currentPage) { currentPage = p; renderTable(); }
+        });
+        pageSizeSelect.addEventListener('change', () => {
+            pageSize = parseInt(pageSizeSelect.value, 10) || 10;
+            currentPage = 1;
+            renderTable();
+        });
+
+        filterNameInput.addEventListener('input', () => { filterName = filterNameInput.value.trim(); currentPage = 1; renderTable(); });
+        filterTypeSelect.addEventListener('change', () => { filterType = filterTypeSelect.value; currentPage = 1; renderTable(); });
+        filterPayModeSelect.addEventListener('change', () => { filterPayMode = filterPayModeSelect.value; currentPage = 1; renderTable(); });
+        btnReset.addEventListener('click', () => {
+            filterNameInput.value = '';
+            filterTypeSelect.value = '';
+            filterPayModeSelect.value = '';
+            filterName = ''; filterType = ''; filterPayMode = '';
+            currentPage = 1;
+            renderTable();
+        });
+
+        btnAdd.addEventListener('click', () => openModal('add'));
+
+        fieldType.addEventListener('change', syncPayModeWithType);
+
+        btnCloseModal.addEventListener('click', closeModal);
+        btnCancel.addEventListener('click', closeModal);
+        categoryModal.addEventListener('click', (e) => { if (e.target === categoryModal) closeModal(); });
+        btnSave.addEventListener('click', saveCategory);
+
+        btnCloseDrawer.addEventListener('click', closeDrawer);
+        detailDrawer.addEventListener('click', (e) => { if (e.target === detailDrawer) closeDrawer(); });
+
+        btnDeleteCancel.addEventListener('click', closeDeleteConfirm);
+        btnDeleteConfirm.addEventListener('click', executeDelete);
+        deleteConfirmModal.addEventListener('click', (e) => { if (e.target === deleteConfirmModal) closeDeleteConfirm(); });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key !== 'Escape') return;
+            if (detailDrawer.classList.contains('show')) { closeDrawer(); return; }
+            if (deleteConfirmModal.classList.contains('show')) { closeDeleteConfirm(); return; }
+            if (categoryModal.classList.contains('show')) { closeModal(); return; }
+        });
+
+        renderTable();
+    </script>
+</body>
+</html>

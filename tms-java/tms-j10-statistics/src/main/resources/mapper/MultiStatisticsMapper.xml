@@ -1,0 +1,425 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zeroone.star.statistics.mapper.MultiStatisticsMapper">
+
+    <select id="queryWaybillInfo" resultType="com.zeroone.star.statistics.result.OilCardRateResult">
+        SELECT o.manager_id employeeId,
+            SUM(w.payable_amount) payable_amount
+        FROM t_waybill w
+        INNER JOIN t_order o ON o.order_id = w.order_id
+        WHERE w.settle_mode = #{query.settleMode}
+        AND w.waybill_status != #{query.excludeStatus}
+        <if test="query.enterpriseId != null">
+            AND w.enterprise_id = #{query.enterpriseId}
+        </if>
+        <if test="query.queryDate != null">
+            AND DATE_FORMAT(w.business_date, '%Y-%m') = DATE_FORMAT(#{query.queryDate}, '%Y-%m')
+        </if>
+        GROUP BY o.manager_id
+        ORDER BY payable_amount desc
+    </select>
+
+    <select id="queryOilCardRechargeAmount"
+            resultType="com.zeroone.star.statistics.result.OilCardRateResult">
+        SELECT o.manager_id employee_id,
+            SUM(a.amount) AS oil_card_recharge_amount
+        FROM t_waybill w
+        INNER JOIN t_order o ON o.order_id = w.order_id
+        INNER JOIN t_waybill_oil_card_recharge_apply a ON a.waybill_id = w.waybill_id
+        WHERE o.manager_id IN
+        <foreach collection="employeeIds" item="id" open="(" separator="," close=")">
+              #{id}
+        </foreach>
+        AND a.recharge_flag = 1
+        AND a.disabled_flag = 0
+        AND a.audit_status IN
+        <foreach collection="auditStatusList" item="s" open="(" separator="," close=")">
+            #{s}
+        </foreach>
+        AND w.settle_mode = #{query.settleMode}
+        AND w.waybill_status != #{query.excludeStatus}
+        <if test="query.enterpriseId != null">
+            AND w.enterprise_id = #{query.enterpriseId}
+        </if>
+        <if test="query.queryDate != null">
+            AND DATE_FORMAT(w.business_date, '%Y-%m') = DATE_FORMAT(#{query.queryDate}, '%Y-%m')
+        </if>
+        GROUP BY o.manager_id
+    </select>
+
+    <select id="queryVehicleWaybillCount"
+            resultType="com.zeroone.star.project.vo.j10.operation.VehicleWaybillStatisticsVO">
+        SELECT
+            vehicle_id,
+            COUNT(1) waybill_amount
+        FROM
+            t_waybill
+        WHERE
+            waybill_status != #{query.excludeStatus}
+        <if test="query.vehicleIdList != null and query.vehicleIdList.size > 0">
+            AND vehicle_id in
+            <foreach collection="query.vehicleIdList" separator="," open="(" close=")" item="vehicleId">
+                #{vehicleId}
+            </foreach>
+        </if>
+        <if test="query.enterpriseId != null">
+            AND enterprise_id = #{query.enterpriseId}
+        </if>
+        <if test="query.waybillSettleMode != null">
+            AND settle_mode = #{query.waybillSettleMode}
+        </if>
+        <if test="query.businessStartDate != null">
+            AND DATE_FORMAT(business_date, '%Y-%m-01') &gt;= DATE_FORMAT(#{query.businessStartDate}, '%Y-%m-01')
+        </if>
+        <if test="query.businessEndDate != null">
+            AND DATE_FORMAT(business_date, '%Y-%m-01') &lt;= DATE_FORMAT(#{query.businessEndDate}, '%Y-%m-01')
+        </if>
+        GROUP BY
+            vehicle_id
+        ORDER BY
+            waybill_amount DESC
+    </select>
+    <select id="queryWaitReceiveOrderInfo"
+            resultType="com.zeroone.star.statistics.result.WaitReceiveOrderResult">
+        SELECT
+            receiveList.receive_order_id,
+            receiveList.receive_order_number,
+            receiveList.consignor,
+            receiveList.total_amount,
+            receiveList.verification_amount,
+            receiveList.account_period_date,
+            receiveList.shipper_id,
+            receiveList.employee_id
+        FROM (
+            SELECT
+                ro.receive_order_id,
+                ro.receive_order_number,
+                s.consignor,
+                ro.total_amount,
+                IFNULL(SUM(ror.verification_amount),0) verification_amount,
+                ro.account_period_date,
+                ro.shipper_id,
+                MAX(sp.employee_id) employee_id
+            FROM t_receive_order ro
+            LEFT JOIN t_shipper s ON ro.shipper_id = s.shipper_id
+            LEFT JOIN t_shipper_principal sp on s.shipper_id = sp.shipper_id and sp.type = #{query.shipperSaleType}
+            LEFT JOIN t_receive_order_verification ror ON ror.receive_order_id = ro.receive_order_id
+            WHERE ro.account_period_date IS NOT NULL
+            AND ro.check_status = #{query.checkStatus}
+            AND ro.verification_flag = 0
+            AND ro.invoice_status IN
+            <foreach collection="query.invoiceStatusList" open="(" close=")" separator="," item="item">
+                #{item}
+            </foreach>
+            <if test="query.keyWords != null and query.keyWords != ''">
+                AND ( INSTR(ro.receive_order_number, #{query.keyWords})
+                OR INSTR(s.consignor, #{query.keyWords})
+                OR INSTR(s.short_name, #{query.keyWords}) )
+            </if>
+            <if test="query.saleIdList != null and query.saleIdList.size > 0">
+                AND sp.employee_id in
+                <foreach collection="query.saleIdList" separator="," open="(" close=")" item="item">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="query.startDate != null">
+                AND DATE_FORMAT(ro.account_period_date, '%Y-%m-%d') &gt;= DATE_FORMAT(#{query.startDate}, '%Y-%m-%d')
+            </if>
+            <if test="query.endDate != null">
+                AND DATE_FORMAT(ro.account_period_date, '%Y-%m-%d') &lt;= DATE_FORMAT(#{query.endDate}, '%Y-%m-%d')
+            </if>
+            <if test="query.enterpriseId != null">
+                AND ro.enterprise_id = #{query.enterpriseId}
+            </if>
+            GROUP BY ro.receive_order_id
+        ) receiveList
+        <where>
+            <if test="query.existWaitVerificationFlag != null and query.existWaitVerificationFlag">
+                receiveList.total_amount != receiveList.verification_amount
+            </if>
+        </where>
+        ORDER BY receiveList.total_amount DESC
+    </select>
+    <select id="selectVerificationAmountByReceiveOrderIds"
+            resultType="com.zeroone.star.statistics.result.VerificationAmountResult">
+        SELECT
+            receive_order_id,
+            IFNULL(SUM(verification_amount), 0) verification_amount
+        FROM t_receive_order_verification
+        WHERE receive_order_id IN
+        <foreach collection="receiveOrderIds" separator="," open="(" close=")" item="item">
+            #{item}
+        </foreach>
+        GROUP BY receive_order_id
+    </select>
+
+    <select id="selectByReceiveOrderIds" resultType="com.zeroone.star.statistics.result.WaitReceiveOrderResult">
+        SELECT
+            ro.receive_order_id,
+            sp.shipper_id,
+            e.actual_name
+        FROM t_receive_order ro
+        INNER JOIN t_shipper_principal sp ON ro.shipper_id = sp.shipper_id
+        INNER JOIN t_employee e ON sp.employee_id = e.employee_id AND sp.type = #{query.shipperSaleType}
+        WHERE
+            sp.shipper_id IN
+            <foreach collection="shipperIds" separator="," open="(" close=")" item="item">
+                #{item}
+            </foreach>
+            AND ro.receive_order_id IN
+            <foreach collection="receiveOrderIds" separator="," open="(" close=")" item="item">
+                #{item}
+            </foreach>
+    </select>
+
+    <select id="queryWaybillCount" resultType="com.zeroone.star.statistics.result.CustomerWaybillCountResult">
+        SELECT
+            o.create_user_id,
+            mbt.business_type_name,
+            COUNT(1) waybill_amount
+        FROM t_waybill w
+        LEFT JOIN t_order o ON o.order_id = w.order_id
+        LEFT JOIN t_material_business_type mbt ON o.container_business_type_id = mbt.business_type_id
+        WHERE
+            o.status != #{query.excludeOrderStatus}
+            AND w.waybill_status != #{query.excludeWaybillStatus}
+            AND DATE_FORMAT(w.load_time, '%Y-%m') =  DATE_FORMAT(#{query.time}, '%Y-%m')
+            <if test="query.enterpriseId != null">
+                AND w.enterprise_id = #{query.enterpriseId}
+            </if>
+            <if test="query.employeeIdList != null and query.employeeIdList.size > 0">
+                AND o.create_user_id IN
+                <foreach collection="query.employeeIdList" item="id" open="(" close=")" separator=",">
+                    #{id}
+                </foreach>
+            </if>
+            <if test="query.tripTypeList != null and query.tripTypeList.size > 0">
+                AND mbt.trip_type IN
+                <foreach collection="query.tripTypeList" item="id" open="(" close=")" separator=",">
+                    #{id}
+                </foreach>
+            </if>
+        GROUP BY o.create_user_id, mbt.business_type_name
+        ORDER BY waybill_amount DESC
+    </select>
+
+    <select id="queryWaybillCountByDay"
+            resultType="com.zeroone.star.statistics.result.CustomerWaybillCountResult">
+        SELECT
+            o.create_user_id,
+            mbt.business_type_name,
+            DATE_FORMAT(w.load_time, '%d') date_index,
+            COUNT(1) waybill_amount
+        FROM t_waybill w
+        LEFT JOIN t_order o ON o.order_id = w.order_id
+        LEFT JOIN t_material_business_type mbt ON o.container_business_type_id = mbt.business_type_id
+        WHERE
+            o.status != #{query.excludeOrderStatus}
+            AND w.waybill_status != #{query.excludeWaybillStatus}
+            AND DATE_FORMAT(w.load_time, '%Y-%m') =  DATE_FORMAT(#{query.time}, '%Y-%m')
+            AND o.create_user_id IN
+            <foreach collection="employeeIds" item="id" open="(" close=")" separator=",">
+                #{id}
+            </foreach>
+            <if test="query.enterpriseId != null">
+                AND w.enterprise_id = #{query.enterpriseId}
+            </if>
+            <if test="query.tripTypeList != null and query.tripTypeList.size > 0">
+                AND mbt.trip_type IN
+                <foreach collection="query.tripTypeList" item="id" open="(" close=")" separator=",">
+                    #{id}
+                </foreach>
+            </if>
+        GROUP BY o.create_user_id, mbt.business_type_name, date_index
+    </select>
+    <select id="queryShipperWaybillInfo" resultType="com.zeroone.star.project.vo.j10.customer.CustomerDailyVO">
+        SELECT
+            s.shipper_id,
+            s.consignor,
+            COUNT(1) waybillCount,
+            SUM(w.receive_amount) receiveAmount,
+            SUM(w.salary_amount) salaryAmount,
+            SUM(w.car_cost_amount) carCostAmount,
+            SUM(w.profit_amount) profitAmount,
+            e.employee_id manager_id,
+            e.actual_name manager_name
+        FROM t_waybill w
+        LEFT JOIN t_order o ON w.order_id = o.order_id
+        LEFT JOIN t_shipper s ON o.shipper_id = s.shipper_id
+        LEFT JOIN t_shipper_principal sp ON sp.shipper_id = s.shipper_id
+        LEFT JOIN t_employee e ON sp.employee_id = e.employee_id
+        WHERE w.waybill_status != #{query.excludeStatus}
+            AND sp.type = #{query.type}
+            <if test="query.shipperId != null">
+                AND w.shipper_id = #{query.shipperId}
+            </if>
+            <if test="query.enterpriseId != null">
+                AND w.enterprise_id = #{query.enterpriseId}
+            </if>
+            <if test="query.startDate != null">
+                AND DATE_FORMAT(w.create_time, '%Y-%m-%d') &gt;= #{query.startDate}
+            </if>
+            <if test="query.endDate != null">
+                AND DATE_FORMAT(w.create_time, '%Y-%m-%d') &lt;= #{query.endDate}
+            </if>
+            <if test="query.managerIdList != null and query.managerIdList.size > 0">
+                AND o.manager_id IN
+                <foreach collection="query.managerIdList" open="(" close=")" item="item" separator=",">
+                    #{item}
+                </foreach>
+            </if>
+        GROUP BY s.shipper_id, e.employee_id
+    </select>
+    <select id="queryCancelOrderCount" resultType="com.zeroone.star.project.vo.j10.customer.CustomerDailyVO">
+        SELECT
+            shipper_id,
+            COUNT(1) cancel_order_count
+        FROM t_order
+        WHERE status = #{query.orderStatus}
+        <if test="query.enterpriseId != null">
+            AND enterprise_id = #{query.enterpriseId}
+        </if>
+        <if test="query.startDate != null">
+            AND DATE_FORMAT(create_time, '%Y-%m-%d') &gt;= #{query.startDate}
+        </if>
+        <if test="query.endDate != null">
+            AND DATE_FORMAT(create_time, '%Y-%m-%d') &lt;= #{query.endDate}
+        </if>
+        <if test="shipperIds != null and shipperIds.size > 0">
+            AND shipper_id IN
+            <foreach collection="shipperIds" open="(" close=")" item="item" separator=",">
+                #{item}
+            </foreach>
+        </if>
+        GROUP BY shipper_id
+    </select>
+    <select id="queryWaybillIds" resultType="com.zeroone.star.statistics.result.CustomerDailyResult">
+        SELECT 
+            w.waybill_id,
+            o.shipper_id
+        FROM t_waybill w
+        LEFT JOIN t_order o ON w.order_id = o.order_id
+        WHERE w.waybill_status != #{query.excludeStatus}
+        <if test="shipperIds != null and shipperIds.size > 0">
+            AND o.shipper_id IN
+            <foreach collection="shipperIds" open="(" close=")" item="item" separator=",">
+                #{item}
+            </foreach>
+        </if>
+        <if test="query.startDate != null">
+            AND DATE_FORMAT(w.create_time, '%Y-%m-%d') &gt;= #{query.startDate}
+        </if>
+        <if test="query.endDate != null">
+            AND DATE_FORMAT(w.create_time, '%Y-%m-%d') &lt;= #{query.endDate}
+        </if>
+    </select>
+    <select id="queryLastYearWaybillInfo"
+            resultType="com.zeroone.star.project.vo.j10.customer.CustomerDailyVO">
+        SELECT
+            s.shipper_id,
+            COUNT(1) last_year_waybill_count,
+            SUM(w.receive_amount) last_year_waybill_receive_amount
+        FROM t_waybill w
+        LEFT JOIN t_order o ON w.order_id = o.order_id
+        LEFT JOIN t_shipper s ON o.shipper_id = s.shipper_id
+        WHERE waybill_status != #{query.excludeStatus}
+        <if test="shipperIds != null and shipperIds.size > 0">
+            AND o.shipper_id IN
+            <foreach collection="shipperIds" open="(" close=")" item="item" separator=",">
+                #{item}
+            </foreach>
+        </if>
+        <if test="query.startDate != null">
+            AND DATE_FORMAT(w.create_time, '%Y-%m-%d') &gt;= #{query.startDate}
+        </if>
+        <if test="query.endDate != null">
+            AND DATE_FORMAT(w.create_time, '%Y-%m-%d') &lt;= #{query.endDate}
+        </if>
+        GROUP BY o.shipper_id
+    </select>
+
+    <select id="queryInvoiceInfo" resultType="com.zeroone.star.project.vo.j10.customer.CustomerDailyVO">
+        SELECT
+            ro.shipper_id,
+            SUM(ro.total_amount) invoice_amount
+        FROM t_receive_order_invoice roi
+        LEFT JOIN t_receive_order ro ON roi.receive_order_id = ro.receive_order_id
+        LEFT JOIN t_receive_order_waybill trow ON trow.receive_order_id = ro.receive_order_id
+        WHERE ro.make_invoice_flag = #{makeInvoiceFlag}
+            AND roi.invoice_status = #{invoiceStatus}
+            AND ro.check_status != #{excludeCheckStatus}
+            AND trow.waybill_id IN
+            <foreach collection="waybillIds" separator="," open="(" close=")" item="item">
+                #{item}
+            </foreach>
+        GROUP BY ro.shipper_id
+    </select>
+    <select id="queryNonInvoiceInfo" resultType="com.zeroone.star.project.vo.j10.customer.CustomerDailyVO">
+        SELECT
+            trow.receive_amount invoice_amount,
+            ro.shipper_id
+        FROM t_receive_order_waybill trow
+        LEFT JOIN t_receive_order ro ON ro.receive_order_id = trow.receive_order_id
+        WHERE ro.make_invoice_flag = #{makeInvoiceFlag}
+            AND ro.check_status = #{checkStatus}
+            AND trow.waybill_id IN
+            <foreach collection="waybillIds" open="(" close=")" separator="," item="id">
+                #{id}
+            </foreach>
+    </select>
+    <select id="queryOverdueOrderInfo" resultType="com.zeroone.star.statistics.result.CustomerDailyResult"
+            parameterType="com.zeroone.star.project.query.j10.customer.CustomerDailyQuery">
+        SELECT
+            receive_order_id,
+            shipper_id,
+            total_amount
+        FROM t_receive_order
+        <where>
+            <if test="query.verificationFlag != null">
+                verification_flag = #{query.verificationFlag}
+            </if>
+            <if test="query.accountPeriodDate != null">
+                AND DATE_FORMAT(account_period_date, '%Y-%m-%d') &lt; DATE_FORMAT(#{query.accountPeriodDate}, '%Y-%m-%d')
+            </if>
+            <if test="query.startDate != null">
+                AND DATE_FORMAT(create_time, '%Y-%m-%d') &gt;= DATE_FORMAT(#{query.startDate}, '%Y-%m-%d')
+            </if>
+            <if test="query.endDate != null">
+                AND DATE_FORMAT(create_time, '%Y-%m-%d') &lt;= DATE_FORMAT(#{query.endDate}, '%Y-%m-%d')
+            </if>
+            <if test="shipperIds != null and shipperIds.size > 0">
+                AND shipper_id IN
+                <foreach collection="shipperIds" open="(" close=")" item="item" separator=",">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+    </select>
+    <select id="queryReceiveOrderInfo" resultType="com.zeroone.star.statistics.result.CustomerDailyResult"
+            parameterType="java.util.Set">
+        SELECT
+            receive_order_id,
+            IFNULL(SUM(verification_amount), 0) verification_amount
+        FROM t_receive_order_verification
+        WHERE receive_order_id IN
+            <foreach collection="overdueReceiveOrderIds" open="(" close=")" separator="," item="item">
+                #{item}
+            </foreach>
+        GROUP BY receive_order_id
+    </select>
+    <select id="queryReceiveCostAmount" resultType="com.zeroone.star.statistics.result.CustomerDailyResult">
+        SELECT
+            trow.waybill_id,
+            IFNULL(sum(trow.receive_amount), 0) receive_amount
+        FROM t_receive_order_waybill trow
+        LEFT JOIN t_receive_order ro ON trow.receive_order_id = ro.receive_order_id
+        WHERE trow.waybill_id IN
+            <foreach collection="waybillIds" open="(" close=")" separator="," item="item">
+                #{item}
+            </foreach>
+        AND ro.check_status != #{excludeCheckStatus}
+        AND ro.invoice_status != #{excludeInvoiceStatus}
+        GROUP BY trow.waybill_id
+    </select>
+</mapper>

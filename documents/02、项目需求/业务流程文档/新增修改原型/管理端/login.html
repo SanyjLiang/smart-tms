@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>零壹TMS · 登录</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+        }
+
+        html, body {
+            height: 100%;
+            overflow: hidden;
+        }
+
+        /* ========== 背景：浅蓝渐变 ========== */
+        .login-bg {
+            position: fixed;
+            inset: 0;
+            background: linear-gradient(135deg, #f4f7fc 0%, #e8f0fb 45%, #d6e4f8 100%);
+        }
+
+        .login-bg::before {
+            content: "";
+            position: absolute;
+            right: -180px;
+            top: -180px;
+            width: 620px;
+            height: 620px;
+            background: linear-gradient(135deg, rgba(120, 160, 230, 0.25), rgba(90, 130, 210, 0.12));
+            transform: skewY(-12deg);
+            border-radius: 40px;
+        }
+
+        /* ========== 页面布局：左插图 + 右登录面板 ========== */
+        .login-page {
+            position: fixed;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            z-index: 10;
+        }
+
+        /* ========== 品牌 ========== */
+        .brand {
+            position: fixed;
+            top: 28px;
+            left: 36px;
+            font-size: 24px;
+            font-weight: 700;
+            color: #1f2329;
+            letter-spacing: 1px;
+            z-index: 20;
+        }
+
+        /* ========== 左侧插图区 ========== */
+        .login-visual {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 0;
+            padding: 0 24px 40px;
+        }
+
+        .login-visual svg {
+            width: min(640px, 92%);
+            height: auto;
+            display: block;
+        }
+
+        /* ========== 登录卡片（加大版） ========== */
+        .login-card {
+            width: 520px;
+            flex-shrink: 0;
+            margin-right: 7%;
+            background: #fff;
+            border-radius: 16px;
+            box-shadow: 0 16px 56px rgba(31, 60, 110, 0.14);
+            padding: 52px 52px 56px;
+        }
+
+        .login-title {
+            font-size: 28px;
+            font-weight: 700;
+            color: #1f2329;
+            text-align: center;
+            margin-bottom: 38px;
+        }
+
+        .login-input {
+            width: 100%;
+            height: 52px;
+            background: #f2f5fa;
+            border: 1px solid transparent;
+            border-radius: 6px;
+            padding: 0 16px;
+            font-size: 15px;
+            color: #1f2329;
+            outline: none;
+            transition: border-color 0.15s, background 0.15s;
+        }
+
+        .login-input:focus {
+            background: #fff;
+            border-color: #2d7aff;
+        }
+
+        .login-input::placeholder {
+            color: #a9b3c1;
+        }
+
+        .input-row {
+            margin-bottom: 24px;
+            position: relative;
+        }
+
+        /* 密码可见性切换 */
+        .pwd-toggle {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            border: none;
+            background: none;
+            color: #a9b3c1;
+            font-size: 18px;
+            cursor: pointer;
+            padding: 4px;
+            line-height: 1;
+        }
+
+        .pwd-toggle:hover {
+            color: #4e5969;
+        }
+
+        /* 验证码行 */
+        .captcha-row {
+            display: flex;
+            gap: 14px;
+            align-items: center;
+        }
+
+        .captcha-row .login-input {
+            flex: 1;
+            background: #fff;
+            border-color: #e5e6eb;
+        }
+
+        .captcha-row .login-input:focus {
+            border-color: #2d7aff;
+        }
+
+        .captcha-canvas {
+            width: 148px;
+            height: 52px;
+            border-radius: 6px;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        /* 登录按钮 */
+        .btn-login {
+            width: 100%;
+            height: 52px;
+            margin-top: 10px;
+            background: #2d7aff;
+            border: none;
+            border-radius: 6px;
+            color: #fff;
+            font-size: 17px;
+            font-weight: 500;
+            letter-spacing: 3px;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+
+        .btn-login:hover {
+            background: #1a68e8;
+        }
+
+        .btn-login:active {
+            background: #1557c0;
+        }
+
+        /* ========== 页脚 ========== */
+        .login-footer {
+            position: fixed;
+            left: 0;
+            right: 0;
+            bottom: 18px;
+            text-align: center;
+            font-size: 12px;
+            color: #86909c;
+            z-index: 10;
+        }
+
+        /* ========== Toast ========== */
+        .toast {
+            position: fixed;
+            top: 80px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-20px);
+            background: #1f2329;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 4px;
+            font-size: 13px;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+            z-index: 99999;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s;
+        }
+
+        .toast.show {
+            opacity: 1;
+            visibility: visible;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        .toast.success { background: #00b42a; }
+        .toast.error { background: #f53f3f; }
+
+        /* 窄屏（<1100px）隐藏插图，登录面板居中 */
+        @media (max-width: 1100px) {
+            .login-visual { display: none; }
+            .login-card { margin: 0 auto; }
+        }
+    </style>
+</head>
+<body>
+    <!-- 背景装饰 -->
+    <div class="login-bg"></div>
+
+    <div class="brand">零壹TMS</div>
+
+    <div class="login-page">
+        <!-- ========== 左侧物流主题插图（内嵌 SVG，离线可用） ========== -->
+        <div class="login-visual">
+            <svg viewBox="0 0 640 520" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="智慧物流插图">
+                <defs>
+                    <linearGradient id="gBlue" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0" stop-color="#4d8bf0"/>
+                        <stop offset="1" stop-color="#2d7aff"/>
+                    </linearGradient>
+                    <linearGradient id="gPanel" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0" stop-color="#ffffff"/>
+                        <stop offset="1" stop-color="#eaf1fc"/>
+                    </linearGradient>
+                </defs>
+
+                <!-- 背景圆盘 -->
+                <circle cx="320" cy="270" r="230" fill="#e7effb"/>
+                <circle cx="320" cy="270" r="180" fill="#eef4fd"/>
+
+                <!-- 地面 -->
+                <rect x="60" y="418" width="520" height="10" rx="5" fill="#d5dff0"/>
+                <rect x="120" y="440" width="400" height="6" rx="3" fill="#e2e9f6"/>
+
+                <!-- 仓库建筑 -->
+                <g>
+                    <rect x="90" y="240" width="200" height="178" rx="6" fill="url(#gPanel)" stroke="#d9e4f5"/>
+                    <path d="M80 246 L190 178 L300 246 Z" fill="url(#gBlue)"/>
+                    <rect x="160" y="318" width="60" height="100" rx="4" fill="#cfe0fa"/>
+                    <rect x="170" y="330" width="40" height="76" rx="3" fill="#9dc2f5"/>
+                    <rect x="108" y="266" width="36" height="26" rx="3" fill="#bcd6f8"/>
+                    <rect x="236" y="266" width="36" height="26" rx="3" fill="#bcd6f8"/>
+                    <!-- 传送带 -->
+                    <rect x="290" y="352" width="120" height="14" rx="7" fill="#b9cdf0"/>
+                    <circle cx="298" cy="359" r="9" fill="#8fb3ea"/>
+                    <circle cx="402" cy="359" r="9" fill="#8fb3ea"/>
+                    <rect x="316" y="330" width="22" height="22" rx="3" fill="#2d7aff"/>
+                    <rect x="352" y="334" width="18" height="18" rx="3" fill="#7fa8ee"/>
+                </g>
+
+                <!-- 集装箱堆场 -->
+                <g>
+                    <rect x="430" y="330" width="90" height="42" rx="4" fill="url(#gBlue)"/>
+                    <rect x="430" y="380" width="90" height="38" rx="4" fill="#a8c6f2"/>
+                    <rect x="530" y="356" width="70" height="62" rx="4" fill="#c3d3e8"/>
+                    <g stroke="#ffffff" stroke-opacity="0.5" stroke-width="2">
+                        <line x1="448" y1="330" x2="448" y2="372"/>
+                        <line x1="466" y1="330" x2="466" y2="372"/>
+                        <line x1="484" y1="330" x2="484" y2="372"/>
+                        <line x1="502" y1="330" x2="502" y2="372"/>
+                        <line x1="448" y1="380" x2="448" y2="418"/>
+                        <line x1="466" y1="380" x2="466" y2="418"/>
+                        <line x1="484" y1="380" x2="484" y2="418"/>
+                        <line x1="502" y1="380" x2="502" y2="418"/>
+                    </g>
+                </g>
+
+                <!-- 卡车 -->
+                <g>
+                    <!-- 拖车 + 货柜 -->
+                    <rect x="150" y="352" width="180" height="52" rx="5" fill="#dbe7f9" stroke="#c2d4ef"/>
+                    <rect x="158" y="344" width="164" height="14" rx="3" fill="url(#gBlue)"/>
+                    <!-- 车头 -->
+                    <path d="M338 368 h44 a8 8 0 0 1 8 8 v28 h-52 Z" fill="url(#gBlue)"/>
+                    <rect x="346" y="374" width="24" height="16" rx="3" fill="#cfe3ff"/>
+                    <!-- 底盘 -->
+                    <rect x="146" y="404" width="250" height="10" rx="5" fill="#5b7db8"/>
+                    <!-- 车轮 -->
+                    <circle cx="190" cy="420" r="17" fill="#394961"/>
+                    <circle cx="190" cy="420" r="7" fill="#93a5c0"/>
+                    <circle cx="284" cy="420" r="17" fill="#394961"/>
+                    <circle cx="284" cy="420" r="7" fill="#93a5c0"/>
+                    <circle cx="366" cy="420" r="17" fill="#394961"/>
+                    <circle cx="366" cy="420" r="7" fill="#93a5c0"/>
+                </g>
+
+                <!-- 悬浮数据看板 -->
+                <g>
+                    <rect x="380" y="120" width="180" height="130" rx="12" fill="#ffffff" opacity="0.96"/>
+                    <rect x="380" y="120" width="180" height="30" rx="12" fill="#f0f5fd"/>
+                    <circle cx="400" cy="135" r="5" fill="#2d7aff"/>
+                    <rect x="414" y="131" width="70" height="8" rx="4" fill="#c9d8ef"/>
+                    <!-- 柱状图 -->
+                    <rect x="402" y="196" width="18" height="38" rx="3" fill="#a8c6f2"/>
+                    <rect x="430" y="176" width="18" height="58" rx="3" fill="#2d7aff"/>
+                    <rect x="458" y="188" width="18" height="46" rx="3" fill="#7fa8ee"/>
+                    <rect x="486" y="166" width="18" height="68" rx="3" fill="#00b42a" opacity="0.75"/>
+                    <!-- 折线 -->
+                    <polyline points="402,188 439,170 467,180 505,158 536,166" fill="none" stroke="#ff7d00" stroke-width="3" stroke-linecap="round"/>
+                    <circle cx="505" cy="158" r="4" fill="#ff7d00"/>
+                </g>
+
+                <!-- 定位标记 -->
+                <g>
+                    <path d="M120 132 a20 20 0 0 1 40 0 c0 14 -20 32 -20 32 s-20 -18 -20 -32 Z" fill="#2d7aff"/>
+                    <circle cx="140" cy="132" r="8" fill="#ffffff"/>
+                </g>
+
+                <!-- 小树 -->
+                <g>
+                    <path d="M74 402 L88 366 L102 402 Z" fill="#57c785"/>
+                    <rect x="85" y="402" width="6" height="14" fill="#a3826a"/>
+                    <path d="M556 268 L568 238 L580 268 Z" fill="#57c785"/>
+                    <rect x="565" y="268" width="5" height="12" fill="#a3826a"/>
+                    <path d="M574 288 L584 264 L594 288 Z" fill="#7ed6a0"/>
+                    <rect x="581" y="288" width="5" height="10" fill="#a3826a"/>
+                </g>
+
+                <!-- 漂浮小方块 -->
+                <rect x="330" y="96" width="26" height="26" rx="5" fill="#2d7aff" opacity="0.25" transform="rotate(14 343 109)"/>
+                <rect x="60" y="300" width="18" height="18" rx="4" fill="#2d7aff" opacity="0.2" transform="rotate(-12 69 309)"/>
+                <rect x="586" y="180" width="16" height="16" rx="4" fill="#2d7aff" opacity="0.22" transform="rotate(20 594 188)"/>
+            </svg>
+        </div>
+
+        <!-- ========== 右侧登录面板 ========== -->
+        <div class="login-card">
+            <div class="login-title">欢迎登录零壹TMS</div>
+
+            <div class="input-row">
+                <input type="text" class="login-input" id="loginAccount" placeholder="请输入账号/手机号" autocomplete="off">
+            </div>
+
+            <div class="input-row">
+                <input type="password" class="login-input" id="loginPassword" placeholder="请输入密码" autocomplete="off">
+                <button type="button" class="pwd-toggle" id="pwdToggle" title="显示/隐藏密码">👁</button>
+            </div>
+
+            <div class="input-row captcha-row">
+                <input type="text" class="login-input" id="loginCaptcha" placeholder="请输入验证码" maxlength="4" autocomplete="off">
+                <canvas class="captcha-canvas" id="captchaCanvas" width="296" height="104" title="点击刷新验证码"></canvas>
+            </div>
+
+            <button class="btn-login" id="btnLogin">登录</button>
+        </div>
+    </div>
+
+    <div class="login-footer">备案号：豫ICP备123456号-2 版权所有 © 2006-2026 零壹TMS 版权所有</div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+        // ========== Toast 提示 ==========
+        function showToast(msg, type) {
+            const toast = document.getElementById('toast');
+            toast.textContent = (type === 'success' ? '✓ ' : '✕ ') + msg;
+            toast.className = 'toast show ' + (type || 'success');
+            clearTimeout(toast._timer);
+            toast._timer = setTimeout(function () { toast.className = 'toast'; }, 2000);
+        }
+
+        // ========== 图形验证码（canvas 绘制，点击刷新） ==========
+        const captchaCanvas = document.getElementById('captchaCanvas');
+        const captchaCtx = captchaCanvas.getContext('2d');
+        let captchaCode = '';
+
+        function drawCaptcha() {
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';
+            captchaCode = '';
+            for (let i = 0; i < 4; i++) captchaCode += chars[Math.floor(Math.random() * chars.length)];
+
+            const w = captchaCanvas.width, h = captchaCanvas.height;
+            captchaCtx.clearRect(0, 0, w, h);
+            captchaCtx.fillStyle = '#f7f9fc';
+            captchaCtx.fillRect(0, 0, w, h);
+
+            // 干扰线
+            for (let i = 0; i < 4; i++) {
+                captchaCtx.strokeStyle = 'rgba(120, 140, 170, ' + (0.2 + Math.random() * 0.2) + ')';
+                captchaCtx.beginPath();
+                captchaCtx.moveTo(Math.random() * w, Math.random() * h);
+                captchaCtx.lineTo(Math.random() * w, Math.random() * h);
+                captchaCtx.stroke();
+            }
+            // 干扰点
+            for (let i = 0; i < 36; i++) {
+                captchaCtx.fillStyle = 'rgba(100, 120, 150, 0.3)';
+                captchaCtx.fillRect(Math.random() * w, Math.random() * h, 2, 2);
+            }
+            // 字符：随机颜色 + 随机倾斜
+            const colors = ['#d54941', '#2d7aff', '#00b42a', '#ff7d00', '#722ed1'];
+            for (let i = 0; i < 4; i++) {
+                captchaCtx.save();
+                captchaCtx.font = 'bold ' + (44 + Math.random() * 10) + 'px Arial';
+                captchaCtx.fillStyle = colors[Math.floor(Math.random() * colors.length)];
+                captchaCtx.translate(30 + i * 64, h / 2 + 14);
+                captchaCtx.rotate((Math.random() - 0.5) * 0.6);
+                captchaCtx.fillText(captchaCode[i], 0, 0);
+                captchaCtx.restore();
+            }
+        }
+
+        captchaCanvas.addEventListener('click', drawCaptcha);
+        drawCaptcha();
+
+        // ========== 密码可见性切换 ==========
+        const loginPassword = document.getElementById('loginPassword');
+        const pwdToggle = document.getElementById('pwdToggle');
+        pwdToggle.addEventListener('click', function () {
+            const isPwd = loginPassword.type === 'password';
+            loginPassword.type = isPwd ? 'text' : 'password';
+            pwdToggle.textContent = isPwd ? '🙈' : '👁';
+        });
+
+        // ========== 登录 ==========
+        const loginAccount = document.getElementById('loginAccount');
+        const loginCaptcha = document.getElementById('loginCaptcha');
+
+        function doLogin() {
+            const account = loginAccount.value.trim();
+            const password = loginPassword.value;
+            const captcha = loginCaptcha.value.trim();
+
+            if (!account) { showToast('请输入账号/手机号', 'error'); loginAccount.focus(); return; }
+            if (!password) { showToast('请输入密码', 'error'); loginPassword.focus(); return; }
+            if (!captcha) { showToast('请输入验证码', 'error'); loginCaptcha.focus(); return; }
+            if (captcha.toLowerCase() !== captchaCode.toLowerCase()) {
+                showToast('验证码错误，请重新输入', 'error');
+                loginCaptcha.value = '';
+                drawCaptcha();
+                loginCaptcha.focus();
+                return;
+            }
+
+            showToast('登录成功，正在进入系统...', 'success');
+            setTimeout(function () {
+                window.location.href = 'index.html';
+            }, 800);
+        }
+
+        document.getElementById('btnLogin').addEventListener('click', doLogin);
+
+        // 回车快捷登录
+        [loginAccount, loginPassword, loginCaptcha].forEach(function (input) {
+            input.addEventListener('keydown', function (e) {
+                if (e.key === 'Enter') doLogin();
+            });
+        });
+    </script>
+</body>
+</html>

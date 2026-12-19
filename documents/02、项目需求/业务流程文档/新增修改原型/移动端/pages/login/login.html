@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>零壹TMS · 登录</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background: #f7f7f7;
+            overflow-x: hidden;
+        }
+
+        /* 页面容器：始终铺满屏宽（手机/浏览器设备模拟/桌面预览） */
+        .page {
+            max-width: 100%;
+            margin: 0 auto;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background: #fff;
+            box-shadow: none;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* 顶部背景区（原线上页面为背景图，原型用渐变 + 云朵模拟） */
+        .top-view {
+            position: relative;
+            height: 200px;
+            flex-shrink: 0;
+            overflow: hidden;
+        }
+
+        .top-sky {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(180deg, #aed8ff 0%, #d9ecff 60%, #f2f8ff 100%);
+        }
+
+        .top-cloud {
+            position: absolute;
+        }
+
+        .top-cloud.c1 {
+            left: 24px;
+            top: 86px;
+        }
+
+        .top-cloud.c2 {
+            right: 20px;
+            top: 36px;
+        }
+
+        .top-cloud.c3 {
+            left: 150px;
+            top: 30px;
+        }
+
+        .top-view .name {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            color: #444;
+        }
+
+        /* 底部白色卡片：圆角只在上方两角 */
+        .bottom-view {
+            position: relative;
+            z-index: 2;
+            flex: 1;
+            border-radius: 20px 20px 0 0;
+            width: 100%;
+            background-color: #fff;
+            padding: 0 30px;
+            overflow-y: auto;
+            overflow-x: hidden;
+        }
+
+        /* 用户类型切换 tab */
+        .user-type-view {
+            margin-top: 30px;
+            background-color: #fff;
+            display: flex;
+            height: 36px;
+            line-height: 36px;
+            text-align: center;
+            border: 1px solid #ebedf0;
+            border-right: none;
+        }
+
+        .user-type-view .user-type-btn {
+            cursor: pointer;
+            width: 50%;
+            background-color: #f7f7f7;
+            border-right: 1px solid #ebedf0;
+            color: #444;
+            font-size: 14px;
+            user-select: none;
+        }
+
+        .user-type-view .selected {
+            border: 1px solid #1890ff;
+            color: #1890ff;
+            background-color: #fff;
+        }
+
+        /* 输入框容器 */
+        .input-view {
+            display: flex;
+            flex-direction: row;
+            align-items: center;
+            background-color: #f7f7f7;
+            border-radius: 4px;
+            height: 50px;
+            margin-top: 15px;
+        }
+
+        .input-view .icon {
+            margin-left: 15px;
+            width: 21px;
+            height: 21px;
+            flex-shrink: 0;
+        }
+
+        .input-view .input {
+            flex: 1;
+            margin: 0 8px;
+            border: none;
+            background: transparent;
+            font-size: 14px;
+            color: #1f2329;
+            outline: none;
+            min-width: 0;
+        }
+
+        .input-view .input::placeholder {
+            color: #ccc;
+        }
+
+        /* 验证码图片（原型用 Canvas 绘制，点击刷新） */
+        .input-view .captcha-code {
+            width: 100px;
+            height: 36px;
+            flex-shrink: 0;
+            margin-right: 6px;
+            cursor: pointer;
+            border-radius: 3px;
+        }
+
+        /* 密码可见性切换 */
+        .input-view .eye-btn {
+            flex-shrink: 0;
+            margin-right: 12px;
+            border: none;
+            background: transparent;
+            cursor: pointer;
+            padding: 0;
+            display: flex;
+            align-items: center;
+        }
+
+        /* 获取短信验证码按钮 */
+        .input-view .sms-btn {
+            flex-shrink: 0;
+            margin-right: 12px;
+            border: none;
+            background: transparent;
+            color: #1890ff;
+            font-size: 13px;
+            cursor: pointer;
+            padding: 0;
+        }
+
+        .input-view .sms-btn.disabled {
+            color: #999;
+            cursor: not-allowed;
+        }
+
+        /* 主按钮 */
+        .button {
+            flex-shrink: 0;
+            width: 100%;
+            height: 44px;
+            border-radius: 4px;
+            box-shadow: 0 5px 8px 0 rgba(58, 121, 255, 0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            font-weight: 400;
+            cursor: pointer;
+            border: none;
+            margin-top: 20px;
+        }
+
+        .button.login-btn {
+            background: #1890ff;
+            color: #fff;
+        }
+
+        /* 同意协议复选框 */
+        .check-box {
+            margin-top: 30px;
+            flex-shrink: 0;
+            align-self: flex-start;
+            padding-bottom: 30px;
+        }
+
+        .check-box .check-item {
+            display: flex;
+            flex-direction: row;
+            align-items: center;
+            font-size: 12px;
+            font-weight: 400;
+            color: #999;
+            margin-bottom: 7px;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .check-box .check-item .check-icon {
+            width: 20px;
+            height: 20px;
+            margin-right: 2px;
+            flex-shrink: 0;
+        }
+
+        .check-box .check-item .link {
+            color: #1890ff;
+        }
+
+        /* 轻提示 */
+        .toast {
+            position: fixed;
+            left: 50%;
+            top: 45%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.75);
+            color: #fff;
+            font-size: 13px;
+            padding: 10px 18px;
+            border-radius: 6px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s;
+            z-index: 999;
+            max-width: 80vw;
+            text-align: center;
+        }
+
+        .toast.show {
+            opacity: 1;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="page">
+        <!-- 顶部背景区：背景图 + 品牌名 -->
+        <div class="top-view">
+            <div class="top-sky"></div>
+            <svg class="top-cloud c1" viewBox="0 0 90 40" width="90" height="40">
+                <g fill="#fff" opacity="0.9">
+                    <ellipse cx="30" cy="24" rx="22" ry="13"/>
+                    <ellipse cx="52" cy="18" rx="18" ry="11"/>
+                    <ellipse cx="68" cy="25" rx="15" ry="9"/>
+                </g>
+            </svg>
+            <svg class="top-cloud c2" viewBox="0 0 90 40" width="70" height="32">
+                <g fill="#fff" opacity="0.75">
+                    <ellipse cx="26" cy="24" rx="19" ry="12"/>
+                    <ellipse cx="45" cy="18" rx="16" ry="10"/>
+                    <ellipse cx="58" cy="25" rx="13" ry="8"/>
+                </g>
+            </svg>
+            <svg class="top-cloud c3" viewBox="0 0 90 40" width="56" height="26">
+                <g fill="#fff" opacity="0.85">
+                    <ellipse cx="24" cy="24" rx="17" ry="11"/>
+                    <ellipse cx="41" cy="18" rx="14" ry="9"/>
+                    <ellipse cx="52" cy="25" rx="12" ry="7"/>
+                </g>
+            </svg>
+            <div class="name">零壹TMS</div>
+        </div>
+
+        <!-- 底部白色卡片 -->
+        <div class="bottom-view">
+            <!-- 用户类型切换 -->
+            <div class="user-type-view">
+                <div class="user-type-btn selected" data-type="platform">我是平台</div>
+                <div class="user-type-btn" data-type="driver">我是司机</div>
+            </div>
+
+            <!-- 平台端登录表单 -->
+            <div class="form-panel" id="platformPanel">
+                <div class="input-view">
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="#8f959e" stroke-width="1.8">
+                        <circle cx="12" cy="8" r="3.6"/>
+                        <path d="M5 20c1.2-3.4 3.8-5 7-5s5.8 1.6 7 5" stroke-linecap="round"/>
+                    </svg>
+                    <input class="input" id="username" type="text" placeholder="请输入用户名"
+                           autocomplete="off" value="13700000001">
+                </div>
+                <div class="input-view">
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="#8f959e" stroke-width="1.8">
+                        <rect x="5.5" y="10.5" width="13" height="9" rx="2"/>
+                        <path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/>
+                    </svg>
+                    <input class="input" id="password" type="password" placeholder="请输入密码"
+                           autocomplete="off" value="789321">
+                    <button class="eye-btn" id="eyeBtn" type="button">
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#8f959e" stroke-width="1.8">
+                            <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/>
+                            <circle cx="12" cy="12" r="3"/>
+                        </svg>
+                    </button>
+                </div>
+                <div class="input-view">
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="#8f959e" stroke-width="1.8">
+                        <path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3z" stroke-linejoin="round"/>
+                        <path d="M9 12l2 2 4-4" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    <input class="input" id="captcha" type="text" placeholder="请输入验证码"
+                           maxlength="4" autocomplete="off">
+                    <canvas class="captcha-code" id="captchaCanvas" width="100" height="36"
+                            title="点击刷新验证码"></canvas>
+                </div>
+            </div>
+
+            <!-- 司机端登录表单 -->
+            <div class="form-panel hidden" id="driverPanel">
+                <div class="input-view">
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="#8f959e" stroke-width="1.8">
+                        <rect x="7.5" y="3" width="9" height="18" rx="2"/>
+                        <path d="M11 18h2" stroke-linecap="round"/>
+                    </svg>
+                    <input class="input" id="phone" type="tel" placeholder="请输入手机号"
+                           maxlength="11" autocomplete="off" value="13500000001">
+                </div>
+                <div class="input-view">
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="#8f959e" stroke-width="1.8">
+                        <path d="M4 6c0-1.1.9-2 2-2h12a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9l-5 4V6z"
+                              stroke-linejoin="round"/>
+                    </svg>
+                    <input class="input" id="smsCode" type="text" placeholder="请输入验证码"
+                           maxlength="6" autocomplete="off" value="123456">
+                    <button class="sms-btn" id="smsBtn" type="button">获取验证码</button>
+                </div>
+            </div>
+
+            <!-- 登录按钮 -->
+            <button class="button login-btn" id="loginBtn" type="button">登录</button>
+
+            <!-- 同意协议复选框 -->
+            <div class="check-box" id="agreementWrap">
+                <div class="check-item" id="agreementBox">
+                    <svg class="check-icon" id="checkIcon" viewBox="0 0 20 20">
+                        <circle cx="10" cy="10" r="9" fill="#1890ff"/>
+                        <path d="M5.5 10.5l3 3 6-6" stroke="#fff" stroke-width="2" fill="none"
+                              stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    <span>我已阅读并同意</span>
+                    <span class="link" id="agreementLink">《服务条款·隐私政策·行为规范》</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 轻提示 -->
+        <div class="toast" id="toast"></div>
+    </div>
+
+    <script>
+        // ==================== 原型说明 ====================
+        // 本页为移动端 H5 登录原型，还原线上 https://lab.tms.1024lab.net/h5/pages/login/login
+        // 支持交互：平台/司机 tab 切换、图形验证码点击刷新（仅平台端）、密码可见性切换、
+        //          协议勾选、获取短信验证码倒计时、输入框回车登录、登录校验提示
+        // 登录方式：平台端 用户名 + 密码 + 图形验证码；司机端 手机号 + 短信验证码（无图形验证码）
+        // 预填账号（对应线上 preview 模式，便于快速登录跳转）：
+        //          平台端 13700000001 / 789321；司机端 手机号 13500000001（当前登录司机 张无忌）+ 短信验证码 123456
+
+        // ==================== 状态 ====================
+        var currentTab = 'platform';        // 当前用户类型：platform 平台端 / driver 司机端
+        var agreed = true;                  // 是否已勾选协议（默认勾选）
+        var platformCaptcha = '';           // 平台端图形验证码值
+        var smsTimer = null;                // 短信验证码倒计时定时器
+        var toastTimer = null;              // toast 隐藏定时器
+
+        // ==================== DOM ====================
+        var $platformPanel = document.getElementById('platformPanel');
+        var $driverPanel = document.getElementById('driverPanel');
+        var $loginBtn = document.getElementById('loginBtn');
+        var $username = document.getElementById('username');
+        var $password = document.getElementById('password');
+        var $captchaInput = document.getElementById('captcha');
+        var $phone = document.getElementById('phone');
+        var $smsCode = document.getElementById('smsCode');
+        var $smsBtn = document.getElementById('smsBtn');
+        var $checkIcon = document.getElementById('checkIcon');
+        var $toast = document.getElementById('toast');
+
+        // ==================== 轻提示 ====================
+        function showToast(msg) {
+            $toast.textContent = msg;
+            $toast.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(function () {
+                $toast.classList.remove('show');
+            }, 2000);
+        }
+
+        // ==================== 图形验证码 ====================
+        function renderCaptcha(canvasId) {
+            var canvas = document.getElementById(canvasId);
+            var ctx = canvas.getContext('2d');
+            var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            var w = canvas.width;
+            var h = canvas.height;
+            var code = '';
+            for (var i = 0; i < 4; i++) {
+                code += chars[Math.floor(Math.random() * chars.length)];
+            }
+            // 背景
+            ctx.clearRect(0, 0, w, h);
+            ctx.fillStyle = '#f2f6fc';
+            ctx.fillRect(0, 0, w, h);
+            // 干扰线
+            for (var j = 0; j < 4; j++) {
+                ctx.strokeStyle = 'rgba(24, 144, 255, ' + (0.15 + Math.random() * 0.3) + ')';
+                ctx.beginPath();
+                ctx.moveTo(Math.random() * w, Math.random() * h);
+                ctx.lineTo(Math.random() * w, Math.random() * h);
+                ctx.stroke();
+            }
+            // 噪点
+            for (var k = 0; k < 30; k++) {
+                ctx.fillStyle = 'rgba(100, 130, 170, ' + Math.random() * 0.4 + ')';
+                ctx.fillRect(Math.random() * w, Math.random() * h, 1, 1);
+            }
+            // 字符
+            for (var m = 0; m < code.length; m++) {
+                ctx.save();
+                ctx.translate(14 + m * 22, 18);
+                ctx.rotate((Math.random() - 0.5) * 0.5);
+                ctx.font = 'bold 18px Arial';
+                ctx.fillStyle = ['#1a68e8', '#1890ff', '#096dd9', '#40a9ff'][Math.floor(Math.random() * 4)];
+                ctx.fillText(code[m], 0, 0);
+                ctx.restore();
+            }
+            return code;
+        }
+
+        platformCaptcha = renderCaptcha('captchaCanvas');
+
+        // 点击验证码图片刷新
+        document.getElementById('captchaCanvas').addEventListener('click', function () {
+            platformCaptcha = renderCaptcha('captchaCanvas');
+            $captchaInput.value = '';
+        });
+
+        // ==================== 用户类型切换 ====================
+        var typeBtns = document.querySelectorAll('.user-type-btn');
+        for (var i = 0; i < typeBtns.length; i++) {
+            typeBtns[i].addEventListener('click', function () {
+                if (this.classList.contains('selected')) {
+                    return;
+                }
+                for (var j = 0; j < typeBtns.length; j++) {
+                    typeBtns[j].classList.remove('selected');
+                }
+                this.classList.add('selected');
+                currentTab = this.getAttribute('data-type');
+
+                if (currentTab === 'platform') {
+                    $platformPanel.classList.remove('hidden');
+                    $driverPanel.classList.add('hidden');
+                    $loginBtn.textContent = '登录';
+                } else {
+                    $platformPanel.classList.add('hidden');
+                    $driverPanel.classList.remove('hidden');
+                    $loginBtn.textContent = '司机登录';
+                }
+            });
+        }
+
+        // ==================== 密码可见性切换 ====================
+        document.getElementById('eyeBtn').addEventListener('click', function () {
+            var isPwd = $password.type === 'password';
+            $password.type = isPwd ? 'text' : 'password';
+            this.innerHTML = isPwd
+                ? '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#8f959e" stroke-width="1.8"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/><path d="M4 4l16 16" stroke-linecap="round"/></svg>'
+                : '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#8f959e" stroke-width="1.8"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+        });
+
+        // ==================== 协议勾选 ====================
+        var CHECKED_SVG = '<circle cx="10" cy="10" r="9" fill="#1890ff"/><path d="M5.5 10.5l3 3 6-6" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>';
+        var UNCHECKED_SVG = '<circle cx="10" cy="10" r="9" fill="none" stroke="#ccc" stroke-width="1.5"/>';
+
+        function renderAgreement() {
+            $checkIcon.innerHTML = agreed ? CHECKED_SVG : UNCHECKED_SVG;
+        }
+
+        document.getElementById('agreementBox').addEventListener('click', function () {
+            agreed = !agreed;
+            renderAgreement();
+        });
+
+        // 协议链接点击：打开用户协议页（跨角色公共页）
+        document.getElementById('agreementLink').addEventListener('click', function (e) {
+            e.stopPropagation();
+            window.location.href = '../common/agreement.html';
+        });
+
+        // ==================== 获取短信验证码 ====================
+        $smsBtn.addEventListener('click', function () {
+            if (this.classList.contains('disabled')) {
+                return;
+            }
+            var phone = $phone.value.trim();
+            if (!/^1\d{10}$/.test(phone)) {
+                showToast('请输入正确的手机号');
+                return;
+            }
+            var seconds = 60;
+            this.classList.add('disabled');
+            this.textContent = '重新发送（60s）';
+            smsTimer = setInterval(function () {
+                seconds--;
+                $smsBtn.textContent = '重新发送（' + seconds + 's）';
+                if (seconds <= 0) {
+                    clearInterval(smsTimer);
+                    $smsBtn.classList.remove('disabled');
+                    $smsBtn.textContent = '获取验证码';
+                }
+            }, 1000);
+        });
+
+        // ==================== 登录校验 ====================
+        function doLogin() {
+            if (!agreed) {
+                showToast('请阅读并同意《用户协议》、《隐私政策》');
+                return;
+            }
+            if (currentTab === 'platform') {
+                platformLogin();
+            } else {
+                driverLogin();
+            }
+        }
+
+        $loginBtn.addEventListener('click', doLogin);
+
+        // 输入框内按回车直接执行登录
+        var loginInputs = document.querySelectorAll('.input-view .input');
+        for (var n = 0; n < loginInputs.length; n++) {
+            loginInputs[n].addEventListener('keydown', function (e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    doLogin();
+                }
+            });
+        }
+
+        // 平台端：用户名 + 密码 + 图形验证码
+        function platformLogin() {
+            var username = $username.value.trim();
+            var password = $password.value;
+            var captcha = $captchaInput.value.trim();
+            if (!username) {
+                showToast('请输入用户名');
+                return;
+            }
+            if (!password) {
+                showToast('请输入密码');
+                return;
+            }
+            if (!captcha) {
+                showToast('请输入验证码');
+                return;
+            }
+            if (captcha.toLowerCase() !== platformCaptcha.toLowerCase()) {
+                showToast('验证码错误');
+                platformCaptcha = renderCaptcha('captchaCanvas');
+                $captchaInput.value = '';
+                return;
+            }
+            showToast('登录成功');
+            // 登录成功后跳转平台端首页（目录按角色划分：platform 平台端 / driver 司机端）
+            setTimeout(function () {
+                window.location.href = '../platform/index/index.html';
+            }, 600);
+        }
+
+        // 司机端：手机号 + 短信验证码
+        function driverLogin() {
+            var phone = $phone.value.trim();
+            var smsCode = $smsCode.value.trim();
+            if (!/^1\d{10}$/.test(phone)) {
+                showToast('请输入正确的手机号');
+                return;
+            }
+            if (!smsCode) {
+                showToast('请输入短信验证码');
+                return;
+            }
+            showToast('司机登录成功');
+            // 司机登录成功后跳转司机端首页
+            setTimeout(function () {
+                window.location.href = '../driver/index/index.html';
+            }, 600);
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>零壹TMS · 编辑司机资料</title>
+    <link rel="stylesheet" href="../../../css/drawer.css">
+    <link rel="stylesheet" href="../../../css/datepicker.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background: #f5f6f8;
+            overflow-x: hidden;
+        }
+
+        /* 页面容器：始终铺满屏宽 */
+        .page {
+            max-width: 100%;
+            margin: 0 auto;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background: #f5f6f8;
+            position: relative;
+            overflow: hidden; /* 与项目其他页一致：保证日期抽屉/遮罩始终贴合视口底部 */
+        }
+
+        /* 顶部导航栏 */
+        .nav-bar {
+            flex-shrink: 0;
+            height: 46px;
+            background: #2d7aff;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            position: relative;
+        }
+
+        .nav-bar .nav-back {
+            width: 46px;
+            height: 46px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+
+        .nav-bar .nav-back svg {
+            width: 22px;
+            height: 22px;
+        }
+
+        .nav-bar .nav-title {
+            position: absolute;
+            left: 0;
+            right: 0;
+            text-align: center;
+            font-size: 17px;
+            font-weight: 600;
+            pointer-events: none;
+        }
+
+        /* 内容滚动区 */
+        .content {
+            flex: 1;
+            overflow-y: auto;
+            overflow-x: hidden;
+            -webkit-overflow-scrolling: touch;
+            padding: 12px 12px 20px;
+        }
+
+        /* ===== 分组卡片 ===== */
+        .group-card {
+            background: #fff;
+            border-radius: 10px;
+            margin-bottom: 12px;
+            overflow: hidden;
+        }
+
+        .group-head {
+            display: flex;
+            align-items: center;
+            padding: 14px 14px 4px;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .group-head .g-bar {
+            width: 4px;
+            height: 16px;
+            border-radius: 2px;
+            background: #2d7aff;
+            margin-right: 8px;
+        }
+
+        .group-head .g-title {
+            font-size: 16px;
+            font-weight: 700;
+            color: #222;
+        }
+
+        .group-head .g-actions {
+            margin-left: auto;
+            display: flex;
+            align-items: center;
+        }
+
+        .g-toggle {
+            border: none;
+            background: transparent;
+            padding: 0;
+            color: #2d7aff;
+            font-size: 0;
+            cursor: pointer;
+            user-select: none;
+            display: inline-flex;
+            align-items: center;
+        }
+
+        /* 折叠指示：用箭头符号替代「展开/收起」文字（与在途费用一致，收起朝右、展开朝下） */
+        .g-toggle::after {
+            content: '';
+            width: 8px;
+            height: 8px;
+            border-top: 1.6px solid #bbb;
+            border-right: 1.6px solid #bbb;
+            transform: rotate(45deg);
+            transition: transform .2s;
+        }
+
+        .g-toggle.open::after {
+            transform: rotate(135deg);
+        }
+
+        /* 分组折叠（基本信息除外） */
+        .collapse-body {
+            display: none;
+        }
+
+        .collapse-body.open {
+            display: block;
+        }
+
+        /* ===== 表单行 ===== */
+        .f-row {
+            display: flex;
+            align-items: center;
+            min-height: 52px;
+            padding: 0 14px;
+            border-bottom: 1px solid #f2f2f2;
+        }
+
+        .f-row:last-child {
+            border-bottom: none;
+        }
+
+        .f-row.img-row {
+            align-items: flex-start;
+            padding-top: 12px;
+            padding-bottom: 12px;
+        }
+
+        .f-label {
+            width: 108px;
+            flex-shrink: 0;
+            font-size: 15px;
+            color: #333;
+            line-height: 1.4;
+        }
+
+        .f-label .req {
+            color: #f5222d;
+            margin-right: 2px;
+        }
+
+        .f-value {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            align-items: center;
+        }
+
+        .f-value input {
+            width: 100%;
+            border: none;
+            outline: none;
+            background: transparent;
+            font-size: 15px;
+            color: #333;
+        }
+
+        .f-value input::placeholder {
+            color: #bbb;
+        }
+
+        .f-text {
+            font-size: 15px;
+            color: #333;
+        }
+
+        /* 选择行（右侧箭头） */
+        .f-picker {
+            cursor: pointer;
+        }
+
+        .f-picker .f-value {
+            color: #bbb;
+        }
+
+        .f-picker .f-value.filled {
+            color: #333;
+        }
+
+        .f-arrow {
+            width: 16px;
+            height: 16px;
+            color: #ccc;
+            flex-shrink: 0;
+            margin-left: 6px;
+        }
+
+        /* 单选（是/否） */
+        .radio-group {
+            display: flex;
+            align-items: center;
+            gap: 22px;
+        }
+
+        .radio-item {
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+            font-size: 15px;
+            color: #333;
+        }
+
+        .radio-item .r-circle {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            border: 1px solid #ccc;
+            margin-right: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .radio-item.checked .r-circle {
+            border-color: #2d7aff;
+            background: #2d7aff;
+        }
+
+        .radio-item.checked .r-circle::after {
+            content: '';
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: #fff;
+        }
+
+        /* 图片上传格子 */
+        .img-slot {
+            width: 76px;
+            height: 76px;
+            border-radius: 6px;
+            background: #f0f0f0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            position: relative;
+            font-size: 28px;
+        }
+
+        .img-slot svg {
+            width: 26px;
+            height: 26px;
+            color: #999;
+        }
+
+        .img-slot .img-del {
+            position: absolute;
+            top: -6px;
+            right: -6px;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: rgba(0, 0, 0, 0.55);
+            color: #fff;
+            font-size: 13px;
+            line-height: 18px;
+            text-align: center;
+        }
+
+        /* ===== 提交按钮 ===== */
+        .submit-btn {
+            width: 100%;
+            height: 50px;
+            border: none;
+            border-radius: 8px;
+            background: #1e7bff;
+            color: #fff;
+            font-size: 17px;
+            font-weight: 600;
+            cursor: pointer;
+            display: block;
+        }
+
+        .submit-btn:active {
+            opacity: .9;
+        }
+
+        /* 轻提示 */
+        .toast {
+            position: fixed;
+            left: 50%;
+            top: 45%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.75);
+            color: #fff;
+            font-size: 13px;
+            padding: 10px 18px;
+            border-radius: 6px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s;
+            z-index: 999;
+            max-width: 80vw;
+            text-align: center;
+        }
+
+        .toast.show {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+    <div class="page">
+        <!-- 顶部导航栏 -->
+        <div class="nav-bar">
+            <div class="nav-back" id="navBack">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M15 5l-7 7 7 7"/>
+                </svg>
+            </div>
+            <div class="nav-title">编辑资料</div>
+        </div>
+
+        <!-- 表单内容 -->
+        <div class="content">
+            <!-- 基本信息 -->
+            <div class="group-card">
+                <div class="group-head"><span class="g-bar"></span><span class="g-title">基本信息</span></div>
+                <div class="f-row">
+                    <div class="f-label"><span class="req">*</span>手机号</div>
+                    <div class="f-value"><span class="f-text">13500000001</span></div>
+                </div>
+                <div class="f-row img-row">
+                    <div class="f-label">司机大头照</div>
+                    <div class="f-value"><div class="img-slot" data-slot="face"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></div></div>
+                </div>
+            </div>
+
+            <!-- 司机身份证信息 -->
+            <div class="group-card">
+                <div class="group-head"><span class="g-bar"></span><span class="g-title">司机身份证信息</span><div class="g-actions"><button class="g-toggle" type="button">展开</button></div></div>
+                <div class="collapse-body">
+                <div class="f-row img-row">
+                    <div class="f-label">身份证（人像面）</div>
+                    <div class="f-value"><div class="img-slot" data-slot="idFront"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></div></div>
+                </div>
+                <div class="f-row img-row">
+                    <div class="f-label">身份证（国徽面）</div>
+                    <div class="f-value"><div class="img-slot" data-slot="idBack"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></div></div>
+                </div>
+                <div class="f-row">
+                    <div class="f-label"><span class="req">*</span>司机姓名</div>
+                    <div class="f-value"><input id="driverName" type="text" value="张无忌" placeholder="请输入司机姓名"></div>
+                </div>
+                <div class="f-row">
+                    <div class="f-label">身份证号</div>
+                    <div class="f-value"><input type="text" placeholder="请输入身份证号"></div>
+                </div>
+                <div class="f-row">
+                    <div class="f-label">身份证地址</div>
+                    <div class="f-value"><input type="text" placeholder="请输入身份证地址"></div>
+                </div>
+                <div class="f-row f-picker" data-date="idDateStart">
+                    <div class="f-label">身份证有效期开始时间</div>
+                    <div class="f-value">请选择身份证有效期开始时间</div>
+                    <svg class="f-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
+                </div>
+                <div class="f-row f-picker" data-date="idDateEnd">
+                    <div class="f-label">身份证有效期结束日期</div>
+                    <div class="f-value">请选择身份证有效期结束日期</div>
+                    <svg class="f-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
+                </div>
+                <div class="f-row">
+                    <div class="f-label">长期有效</div>
+                    <div class="f-value">
+                        <div class="radio-group" data-radio="idLongTerm">
+                            <div class="radio-item"><span class="r-circle"></span>是</div>
+                            <div class="radio-item checked"><span class="r-circle"></span>否</div>
+                        </div>
+                    </div>
+                </div>
+                </div>
+            </div>
+
+            <!-- 驾驶证信息 -->
+            <div class="group-card">
+                <div class="group-head"><span class="g-bar"></span><span class="g-title">驾驶证信息</span><div class="g-actions"><button class="g-toggle" type="button">展开</button></div></div>
+                <div class="collapse-body">
+                <div class="f-row img-row">
+                    <div class="f-label">驾驶证正本图</div>
+                    <div class="f-value"><div class="img-slot" data-slot="licFront"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></div></div>
+                </div>
+                <div class="f-row img-row">
+                    <div class="f-label">驾驶证副本图</div>
+                    <div class="f-value"><div class="img-slot" data-slot="licBack"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></div></div>
+                </div>
+                <div class="f-row">
+                    <div class="f-label">驾驶证号</div>
+                    <div class="f-value"><input type="text" placeholder="请输入驾驶证号"></div>
+                </div>
+                <div class="f-row f-picker" data-select="准驾车型">
+                    <div class="f-label">准驾车型</div>
+                    <div class="f-value">请选择准驾车型</div>
+                    <svg class="f-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
+                </div>
+                <div class="f-row">
+                    <div class="f-label">发证机关</div>
+                    <div class="f-value"><input type="text" placeholder="请输入发证机关"></div>
+                </div>
+                <div class="f-row f-picker" data-date="licIssueDate">
+                    <div class="f-label">首次驾照签发日期</div>
+                    <div class="f-value">请选择首次驾照签发日期</div>
+                    <svg class="f-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
+                </div>
+                <div class="f-row f-picker" data-date="licDateStart">
+                    <div class="f-label">驾驶证有效期开始日期</div>
+                    <div class="f-value">请选择驾驶证有效期开始日期</div>
+                    <svg class="f-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
+                </div>
+                <div class="f-row f-picker" data-date="licDateEnd">
+                    <div class="f-label">驾驶证有效期结束日期</div>
+                    <div class="f-value">请选择驾驶证有效期结束日期</div>
+                    <svg class="f-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
+                </div>
+                <div class="f-row">
+                    <div class="f-label">长期有效</div>
+                    <div class="f-value">
+                        <div class="radio-group" data-radio="licLongTerm">
+                            <div class="radio-item"><span class="r-circle"></span>是</div>
+                            <div class="radio-item checked"><span class="r-circle"></span>否</div>
+                        </div>
+                    </div>
+                </div>
+                </div>
+            </div>
+
+            <!-- 从业资格证 -->
+            <div class="group-card">
+                <div class="group-head"><span class="g-bar"></span><span class="g-title">从业资格证</span><div class="g-actions"><button class="g-toggle" type="button">展开</button></div></div>
+                <div class="collapse-body">
+                <div class="f-row img-row">
+                    <div class="f-label">从业资格证图</div>
+                    <div class="f-value"><div class="img-slot" data-slot="certImg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></div></div>
+                </div>
+                <div class="f-row">
+                    <div class="f-label">从业资格证号</div>
+                    <div class="f-value"><input type="text" placeholder="请输入"></div>
+                </div>
+                <div class="f-row f-picker" data-date="certDateStart">
+                    <div class="f-label">从业资格证有效期开始日期</div>
+                    <div class="f-value">请选择</div>
+                    <svg class="f-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
+                </div>
+                <div class="f-row f-picker" data-date="certDateEnd">
+                    <div class="f-label">从业资格证有效期结束日期</div>
+                    <div class="f-value">请选择</div>
+                    <svg class="f-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
+                </div>
+                </div>
+            </div>
+
+            <!-- 税务登记人 -->
+            <div class="group-card">
+                <div class="group-head"><span class="g-bar"></span><span class="g-title">税务登记人</span><div class="g-actions"><button class="g-toggle" type="button">展开</button></div></div>
+                <div class="collapse-body">
+                <div class="f-row">
+                    <div class="f-label">姓名</div>
+                    <div class="f-value"><input type="text" placeholder="请输入姓名"></div>
+                </div>
+                <div class="f-row">
+                    <div class="f-label">纳税人识别号</div>
+                    <div class="f-value"><input type="text" placeholder="请输入"></div>
+                </div>
+                <div class="f-row">
+                    <div class="f-label">纳税人手机号</div>
+                    <div class="f-value"><input type="tel" maxlength="11" placeholder="请输入"></div>
+                </div>
+                <div class="f-row">
+                    <div class="f-label">纳税人地址</div>
+                    <div class="f-value"><input type="text" placeholder="请输入"></div>
+                </div>
+                <div class="f-row img-row">
+                    <div class="f-label">纳税人身份证正面</div>
+                    <div class="f-value"><div class="img-slot" data-slot="taxIdFront"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></div></div>
+                </div>
+                </div>
+            </div>
+
+            <!-- 提交 -->
+            <button class="submit-btn" id="submitBtn" type="button">提交</button>
+        </div>
+
+        <!-- 轻提示 -->
+        <div class="toast" id="toast"></div>
+    </div>
+
+    <script src="../../../js/drawer.js"></script>
+    <script src="../../../js/datepicker.js"></script>
+
+    <script>
+        // ==================== 原型说明 ====================
+        // 本页为移动端 H5 司机端「编辑资料」页原型（pages/driver/mine/profile-edit.html）
+        // 从司机端「我的」点击右上角编辑按钮进入
+        // 分组：基本信息、司机身份证信息、驾驶证信息、从业资格证、税务登记人；底部提交
+        // 交互：日期行弹公共日期选择器（TmsDatepicker），图片格子可上传/删除占位图，准驾车型弹公共底部抽屉（TmsDrawer）
+
+        // ==================== 轻提示 ====================
+        var toastTimer = null;
+        var $toast = document.getElementById('toast');
+
+        function showToast(msg) {
+            $toast.textContent = msg;
+            $toast.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(function () {
+                $toast.classList.remove('show');
+            }, 2000);
+        }
+
+        // ==================== 日期选择行 ====================
+        document.querySelectorAll('.f-picker[data-date]').forEach(function (row) {
+            row.addEventListener('click', function () {
+                var $val = row.querySelector('.f-value');
+                TmsDatepicker.open({
+                    title: row.querySelector('.f-label').textContent,
+                    mode: 'date',
+                    value: $val.classList.contains('filled') ? $val.textContent : null,
+                    onConfirm: function (str) {
+                        $val.textContent = str.slice(0, 10);
+                        $val.classList.add('filled');
+                    }
+                });
+            });
+        });
+
+        // 准驾车型：公共底部抽屉单选（TmsDrawer）
+        TmsDrawer.register('licenseType', {
+            title: '请选择',
+            options: ['A1', 'A2', 'A3', 'B1', 'B2', 'C1', 'C2', 'C3', 'C4', 'C5', 'D', 'E', 'F']
+        });
+        var selectFields = { '准驾车型': 'licenseType' };
+
+        document.querySelectorAll('.f-picker[data-select]').forEach(function (row) {
+            row.addEventListener('click', function () {
+                var $val = row.querySelector('.f-value');
+                var field = selectFields[row.getAttribute('data-select')];
+                if (!field) {
+                    showToast('（原型）选择' + row.getAttribute('data-select'));
+                    return;
+                }
+                TmsDrawer.open(field, function (value) {
+                    $val.textContent = value;
+                    $val.classList.add('filled');
+                });
+            });
+        });
+
+        // ==================== 分组 展开/收起（基本信息除外） ====================
+        document.querySelectorAll('.group-card').forEach(function (card) {
+            var btn = card.querySelector('.g-toggle');
+            if (!btn) {
+                return;
+            }
+            var head = card.querySelector('.group-head');
+            if (!head) {
+                return;
+            }
+            // 点击整个分组头部即可展开/收起（与在途费用一致）
+            head.style.cursor = 'pointer';
+            // 初始化箭头方向（用箭头符号替代文字）
+            var initBody = card.querySelector('.collapse-body');
+            btn.classList.toggle('open', !!(initBody && initBody.classList.contains('open')));
+            head.addEventListener('click', function (e) {
+                // 头部内除「展开/收起」外的操作按钮不触发折叠
+                var ctrl = e.target.closest('button, a, input, select, textarea');
+                if (ctrl && !ctrl.classList.contains('g-toggle')) {
+                    return;
+                }
+                var body = card.querySelector('.collapse-body');
+                if (!body) {
+                    return;
+                }
+                var open = body.classList.toggle('open');
+                btn.classList.toggle('open', open);
+            });
+        });
+
+        // ==================== 是/否 单选 ====================
+        document.querySelectorAll('.radio-group').forEach(function (group) {
+            group.addEventListener('click', function (e) {
+                var item = e.target.closest('.radio-item');
+                if (!item) {
+                    return;
+                }
+                group.querySelectorAll('.radio-item').forEach(function (it) {
+                    it.classList.remove('checked');
+                });
+                item.classList.add('checked');
+            });
+        });
+
+        // ==================== 图片上传格子 ====================
+        // 原型：点击 + 放入占位图，右上角 × 可移除
+        var EMOJI = ['📷', '🖼️', '🪪', '🧾'];
+        var slotNo = 0;
+        document.querySelectorAll('.img-slot').forEach(function (slot) {
+            slot.addEventListener('click', function (e) {
+                if (e.target.classList.contains('img-del')) {
+                    slot.classList.remove('filled');
+                    slot.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
+                    return;
+                }
+                if (slot.classList.contains('filled')) {
+                    return;
+                }
+                slot.classList.add('filled');
+                slot.innerHTML = EMOJI[slotNo % EMOJI.length] + '<span class="img-del">×</span>';
+                slotNo++;
+            });
+        });
+
+        // ==================== 提交 ====================
+        document.getElementById('submitBtn').addEventListener('click', function () {
+            var name = document.getElementById('driverName').value.trim();
+            if (!name) {
+                showToast('请输入司机姓名');
+                return;
+            }
+            showToast('保存成功');
+        });
+
+        // ==================== 返回 ====================
+        document.getElementById('navBack').addEventListener('click', function () {
+            history.back();
+        });
+    </script>
+</body>
+</html>

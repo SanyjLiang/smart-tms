@@ -1,0 +1,494 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zeroone.star.j9.transport.order.mapper.OrderMapper">
+
+    <!-- 订单列清单：显式列名，避免 select * -->
+    <sql id="orderColumns">
+        o.order_id,
+        o.order_no,
+        o.shipper_id,
+        o.enterprise_id,
+        o.nft_enterprise_id,
+        o.order_type,
+        o.split_transport_flag,
+        o.schedule_id,
+        o.area_id,
+        o.business_type_code,
+        o.container_business_type_id,
+        o.cabinet_id,
+        o.distance,
+        o.status,
+        o.container_location,
+        o.placing_location,
+        o.unloading_location,
+        o.return_container_location,
+        o.transport_route_id,
+        o.single_trip_receive_amount,
+        o.single_trip_freight_amount,
+        o.schedule_flag,
+        o.tax_point,
+        o.load_time,
+        o.unload_time,
+        o.latest_packing_time,
+        o.remark,
+        o.shipper_contact,
+        o.shipper_order_number,
+        o.manager_id,
+        o.deleted_flag,
+        o.create_user_id,
+        o.create_user_name,
+        o.update_user_id,
+        o.update_time,
+        o.create_time
+    </sql>
+
+    <!-- 改货主前锁定订单行；未命中说明订单不存在或已删除 -->
+    <select id="selectByIdsForUpdate" resultType="com.zeroone.star.j9.transport.order.entity.OrderDO">
+        SELECT
+        <include refid="orderColumns"/>
+        FROM t_order o
+        WHERE o.deleted_flag = 0
+        AND o.enterprise_id = #{enterpriseId}
+        AND o.order_id IN
+        <foreach collection="orderIds" item="orderId" open="(" separator="," close=")">
+            #{orderId}
+        </foreach>
+        FOR UPDATE
+    </select>
+
+    <!-- 导出查询：条件与列表页一致，分页参数忽略；货物筛选用 EXISTS 防止一单多货重复行 -->
+    <select id="selectExportList" resultType="com.zeroone.star.j9.transport.order.entity.OrderDO">
+        SELECT
+        <include refid="orderColumns"/>
+        FROM t_order o
+        <where>
+            o.deleted_flag = 0
+            AND o.enterprise_id = #{enterpriseId}
+            <if test="query.status != null">
+                AND o.status = #{query.status}
+            </if>
+            <if test="query.status == null and query.hideCancelFlag != null and query.hideCancelFlag">
+                AND o.status != 70
+            </if>
+            <if test="query.orderType != null">
+                AND o.order_type = #{query.orderType}
+            </if>
+            <if test="query.businessTypeCode != null">
+                AND o.business_type_code = #{query.businessTypeCode}
+            </if>
+            <if test="query.shipperId != null">
+                AND o.shipper_id = #{query.shipperId}
+            </if>
+            <if test="query.scheduleId != null">
+                AND o.schedule_id = #{query.scheduleId}
+            </if>
+            <if test="query.managerIdList != null and query.managerIdList.size() > 0">
+                AND o.manager_id IN
+                <foreach collection="query.managerIdList" item="managerId" open="(" separator="," close=")">
+                    #{managerId}
+                </foreach>
+            </if>
+            <if test="query.containerBusinessTypeId != null">
+                AND o.container_business_type_id = #{query.containerBusinessTypeId}
+            </if>
+            <if test="query.cabinetId != null">
+                AND o.cabinet_id = #{query.cabinetId}
+            </if>
+            <if test="query.areaId != null and query.areaId != ''">
+                AND o.area_id = #{query.areaId}
+            </if>
+            <if test="query.splitTransportFlag != null">
+                AND o.split_transport_flag = #{query.splitTransportFlag}
+            </if>
+            <if test="query.scheduleFlag != null">
+                AND o.schedule_flag = #{query.scheduleFlag}
+            </if>
+            <if test="query.orderNo != null and query.orderNo != ''">
+                AND o.order_no LIKE CONCAT('%', #{query.orderNo}, '%')
+            </if>
+            <if test="query.createUserName != null and query.createUserName != ''">
+                AND o.create_user_name LIKE CONCAT('%', #{query.createUserName}, '%')
+            </if>
+            <if test="query.shipperContact != null and query.shipperContact != ''">
+                AND o.shipper_contact LIKE CONCAT('%', #{query.shipperContact}, '%')
+            </if>
+            <if test="query.containerLocation != null and query.containerLocation != ''">
+                AND o.container_location LIKE CONCAT('%', #{query.containerLocation}, '%')
+            </if>
+            <if test="query.placingLocation != null and query.placingLocation != ''">
+                AND o.placing_location LIKE CONCAT('%', #{query.placingLocation}, '%')
+            </if>
+            <if test="query.unloadingLocation != null and query.unloadingLocation != ''">
+                AND o.unloading_location LIKE CONCAT('%', #{query.unloadingLocation}, '%')
+            </if>
+            <if test="query.returnContainerLocation != null and query.returnContainerLocation != ''">
+                AND o.return_container_location LIKE CONCAT('%', #{query.returnContainerLocation}, '%')
+            </if>
+            <if test="query.consignor != null and query.consignor != ''">
+                AND EXISTS (
+                    SELECT 1 FROM t_shipper s
+                    WHERE s.shipper_id = o.shipper_id
+                      AND s.deleted_flag = 0
+                      AND s.consignor LIKE CONCAT('%', #{query.consignor}, '%')
+                )
+            </if>
+            <if test="query.shortName != null and query.shortName != ''">
+                AND EXISTS (
+                    SELECT 1 FROM t_shipper s
+                    WHERE s.shipper_id = o.shipper_id
+                      AND s.deleted_flag = 0
+                      AND s.short_name LIKE CONCAT('%', #{query.shortName}, '%')
+                )
+            </if>
+            <if test="query.keywords != null and query.keywords != ''">
+                AND (
+                    o.order_no LIKE CONCAT('%', #{query.keywords}, '%')
+                    OR o.create_user_name LIKE CONCAT('%', #{query.keywords}, '%')
+                    OR o.shipper_order_number LIKE CONCAT('%', #{query.keywords}, '%')
+                    OR EXISTS (
+                        SELECT 1 FROM t_order_goods og
+                        WHERE og.order_id = CAST(o.order_id AS CHAR)
+                          AND og.goods_name LIKE CONCAT('%', #{query.keywords}, '%')
+                    )
+                )
+            </if>
+            <if test="query.cargoTypeClassificationCode != null and query.cargoTypeClassificationCode != ''">
+                AND EXISTS (
+                    SELECT 1 FROM t_order_goods og
+                    WHERE og.order_id = CAST(o.order_id AS CHAR)
+                      AND og.goods_type = #{query.cargoTypeClassificationCode}
+                )
+            </if>
+            <if test="query.startTime != null">
+                AND o.create_time &gt;= #{query.startTime}
+            </if>
+            <if test="query.endTime != null">
+                AND o.create_time &lt; DATE_ADD(#{query.endTime}, INTERVAL 1 DAY)
+            </if>
+            <if test="query.latestPackingTimeStart != null">
+                AND o.latest_packing_time &gt;= #{query.latestPackingTimeStart}
+            </if>
+            <if test="query.latestPackingTimeEnd != null">
+                AND o.latest_packing_time &lt; DATE_ADD(#{query.latestPackingTimeEnd}, INTERVAL 1 DAY)
+            </if>
+            <if test="query.startLoadTime != null">
+                AND o.load_time &gt;= #{query.startLoadTime}
+            </if>
+            <if test="query.endLoadTime != null">
+                AND o.load_time &lt; DATE_ADD(#{query.endLoadTime}, INTERVAL 1 DAY)
+            </if>
+            <if test="query.startUnloadTime != null">
+                AND o.unload_time &gt;= #{query.startUnloadTime}
+            </if>
+            <if test="query.endUnloadTime != null">
+                AND o.unload_time &lt; DATE_ADD(#{query.endUnloadTime}, INTERVAL 1 DAY)
+            </if>
+        </where>
+        ORDER BY o.create_time DESC, o.order_id DESC
+    </select>
+
+    <!-- 导入查重：只取订单编号 -->
+    <select id="selectExistingOrderNos" resultType="java.lang.String">
+        SELECT o.order_no
+        FROM t_order o
+        WHERE o.enterprise_id = #{enterpriseId}
+        AND o.order_no IN
+        <foreach collection="orderNos" item="orderNo" open="(" separator="," close=")">
+            #{orderNo}
+        </foreach>
+    </select>
+
+    <!-- 批量改货主：可选字段为空时不覆盖原值 -->
+    <update id="updateShipperBatch">
+        UPDATE t_order
+        SET shipper_id = #{shipperId},
+            enterprise_id = #{targetEnterpriseId},
+            update_user_id = #{updateUserId},
+            update_time = NOW()
+            <if test="shipperContact != null and shipperContact != ''">
+                , shipper_contact = #{shipperContact}
+            </if>
+            <if test="remark != null and remark != ''">
+                , remark = #{remark}
+            </if>
+        WHERE deleted_flag = 0
+        AND enterprise_id = #{currentEnterpriseId}
+        AND order_id IN
+        <foreach collection="orderIds" item="orderId" open="(" separator="," close=")">
+            #{orderId}
+        </foreach>
+    </update>
+
+    <!-- 货主校验字段：包含已删除记录，便于区分“不存在”和“已删除” -->
+    <select id="selectShippersByIds" resultType="com.zeroone.star.j9.transport.order.model.OrderShipperRef">
+        SELECT
+            s.shipper_id,
+            s.consignor,
+            s.short_name,
+            s.enterprise_id,
+            s.disable_flag AS disabled_flag,
+            s.deleted_flag
+        FROM t_shipper s
+        WHERE s.enterprise_id = #{enterpriseId}
+        AND s.shipper_id IN
+        <foreach collection="shipperIds" item="shipperId" open="(" separator="," close=")">
+            #{shipperId}
+        </foreach>
+    </select>
+
+    <!-- 导入按名称匹配货主：只取未删除记录，重名由 Service 判定 -->
+    <select id="selectShippersByNames" resultType="com.zeroone.star.j9.transport.order.model.OrderShipperRef">
+        SELECT
+            s.shipper_id,
+            s.consignor,
+            s.short_name,
+            s.enterprise_id,
+            s.disable_flag AS disabled_flag,
+            s.deleted_flag
+        FROM t_shipper s
+        WHERE s.deleted_flag = 0
+        AND s.enterprise_id = #{enterpriseId}
+        AND s.consignor IN
+        <foreach collection="names" item="name" open="(" separator="," close=")">
+            #{name}
+        </foreach>
+    </select>
+
+    <!-- 导入按姓名匹配员工 -->
+    <select id="selectEmployeesByNames" resultType="com.zeroone.star.j9.transport.order.model.OrderEmployeeRef">
+        SELECT
+            e.employee_id,
+            e.actual_name,
+            e.disabled_flag
+        FROM t_employee e
+        WHERE e.deleted_flag = 0
+        AND e.enterprise_id = #{enterpriseId}
+        AND e.actual_name IN
+        <foreach collection="names" item="name" open="(" separator="," close=")">
+            #{name}
+        </foreach>
+    </select>
+
+    <!-- 导出按ID批量取员工姓名；已删除员工也保留名称，避免历史订单显示为空 -->
+    <select id="selectEmployeesByIds" resultType="com.zeroone.star.j9.transport.order.model.OrderEmployeeRef">
+        SELECT
+            e.employee_id,
+            e.actual_name,
+            e.disabled_flag
+        FROM t_employee e
+        WHERE e.enterprise_id = #{enterpriseId}
+        AND e.employee_id IN
+        <foreach collection="employeeIds" item="employeeId" open="(" separator="," close=")">
+            #{employeeId}
+        </foreach>
+    </select>
+
+    <!-- 改货主前取未作废运单 -->
+    <select id="selectActiveWaybillsByOrderIds" resultType="com.zeroone.star.j9.transport.order.model.OrderWaybillRef">
+        SELECT
+            w.waybill_id,
+            w.order_id,
+            w.waybill_number,
+            w.submit_receive_flag,
+            w.waybill_status
+        FROM t_waybill w
+        WHERE w.waybill_status != 50
+        AND w.enterprise_id = #{enterpriseId}
+        AND w.order_id IN
+        <foreach collection="orderIds" item="orderId" open="(" separator="," close=")">
+            #{orderId}
+        </foreach>
+    </select>
+
+    <!-- 已生成收款单的运单禁止改货主 -->
+    <select id="countReceiveByWaybillIds" resultType="int">
+        SELECT COUNT(1)
+        FROM t_receive_order_waybill r
+        WHERE r.waybill_id IN
+        <foreach collection="waybillIds" item="waybillId" open="(" separator="," close=")">
+            #{waybillId}
+        </foreach>
+    </select>
+
+    <!-- 级联更新未作废运单的货主与企业 -->
+    <update id="updateWaybillShipperByOrderIds">
+        UPDATE t_waybill
+        SET shipper_id = #{shipperId},
+            enterprise_id = #{targetEnterpriseId},
+            update_time = NOW()
+        WHERE waybill_status != 50
+        AND enterprise_id = #{currentEnterpriseId}
+        AND order_id IN
+        <foreach collection="orderIds" item="orderId" open="(" separator="," close=")">
+            #{orderId}
+        </foreach>
+    </update>
+
+    <!-- 单号规则 -->
+    <select id="selectSerialRuleByBusinessName"
+            resultType="com.zeroone.star.j9.transport.order.model.OrderSerialRule">
+        SELECT
+            serial_number_id,
+            business_name,
+            format,
+            init_number,
+            last_number
+        FROM t_serial_number
+        WHERE business_name = #{businessName}
+    </select>
+
+    <!-- 当天流水加行锁 -->
+    <select id="selectSerialRecordForUpdate"
+            resultType="com.zeroone.star.j9.transport.order.model.OrderSerialRecordRef">
+        SELECT
+            serial_number_id,
+            record_date,
+            last_number,
+            last_time,
+            count
+        FROM t_serial_number_record
+        WHERE serial_number_id = #{serialNumberId}
+          AND record_date = #{recordDate}
+        FOR UPDATE
+    </select>
+
+    <!-- 新增当天流水 -->
+    <insert id="insertSerialRecord">
+        INSERT INTO t_serial_number_record
+            (serial_number_id, record_date, last_number, last_time, count)
+        VALUES
+            (#{serialNumberId}, #{recordDate}, #{lastNumber}, #{lastTime}, #{count})
+    </insert>
+
+    <!-- 更新当天流水 -->
+    <update id="updateSerialRecordLastNumber">
+        UPDATE t_serial_number_record
+        SET last_number = #{lastNumber},
+            last_time = #{lastTime},
+            count = count + 1
+        WHERE serial_number_id = #{serialNumberId}
+          AND record_date = #{recordDate}
+    </update>
+
+    <!-- 更新规则最后值 -->
+    <update id="updateSerialRuleLastNumber">
+        UPDATE t_serial_number
+        SET last_number = #{lastNumber},
+            last_time = #{lastTime}
+        WHERE serial_number_id = #{serialNumberId}
+    </update>
+
+    <!-- 单据操作记录 -->
+    <insert id="insertDataTracer">
+        INSERT INTO t_data_tracer
+            (data_tracer_id, business_id, business_type, business_type_desc,
+             operate_type, operate_type_desc, operate_content,
+             operator_id, operator_name, operator_type, operator_type_desc,
+             ip, user_agent, create_time)
+        VALUES
+            (#{dataTracerId}, #{businessId}, #{businessType}, #{businessTypeDesc},
+             #{operateType}, #{operateTypeDesc}, #{operateContent},
+             #{operatorId}, #{operatorName}, #{operatorType}, #{operatorTypeDesc},
+             #{ip}, #{userAgent}, #{createTime})
+    </insert>
+
+
+    <select id="selectValidGoodsTypes" resultType="java.lang.String">
+        SELECT DISTINCT dv.value_code FROM t_dict_value dv
+        JOIN t_dict_key dk ON dk.dict_key_id=dv.dict_key_id
+        WHERE dk.key_code='cargoTypeClassificationCode' AND dk.deleted_flag=0 AND dv.deleted_flag=0
+        AND dv.value_code IN
+        <foreach collection="codes" item="code" open="(" close=")" separator=",">#{code}</foreach>
+    </select>
+    <!-- 主表一行对应一条订单；货物筛选使用EXISTS，不扩大分页结果。 -->
+    <sql id="columns">
+        o.order_id, o.order_no, o.shipper_id, o.enterprise_id, o.nft_enterprise_id, o.order_type, o.split_transport_flag, o.schedule_id, o.area_id, o.business_type_code, o.container_business_type_id, o.cabinet_id, o.distance, o.status, o.container_location, o.placing_location, o.unloading_location, o.return_container_location, o.transport_route_id, o.single_trip_receive_amount, o.single_trip_freight_amount, o.schedule_flag, o.tax_point, o.load_time, o.unload_time, o.latest_packing_time, o.remark, o.shipper_contact, o.shipper_order_number, o.manager_id, o.create_user_name, o.create_time,
+        s.consignor, s.short_name, schedule.actual_name AS schedule_name,
+        manager.actual_name AS manager_name, enterprise.enterprise_name,
+        business.business_type_name AS container_business_type_name,
+        cabinet.cabinet_name, route.transport_route_name,
+        (SELECT MIN(dv.value_name) FROM t_dict_value dv JOIN t_dict_key dk ON dk.dict_key_id=dv.dict_key_id
+        WHERE dk.key_code='AREA' AND dv.value_code=o.area_id COLLATE utf8mb4_general_ci
+        AND dv.deleted_flag=0 AND dk.deleted_flag=0) AS area_desc
+    </sql>
+    <sql id="joins">
+        FROM t_order o
+        LEFT JOIN t_shipper s ON s.shipper_id=o.shipper_id
+        LEFT JOIN t_employee schedule ON schedule.employee_id=o.schedule_id
+        LEFT JOIN t_employee manager ON manager.employee_id=o.manager_id
+        LEFT JOIN t_oa_enterprise enterprise ON enterprise.enterprise_id=o.enterprise_id
+        LEFT JOIN t_material_business_type business ON business.business_type_id=o.container_business_type_id
+        LEFT JOIN t_material_cabinet cabinet ON cabinet.cabinet_id=o.cabinet_id
+        LEFT JOIN t_transport_route route ON route.transport_route_id=o.transport_route_id
+    </sql>
+    <select id="selectOrderDetail" resultType="com.zeroone.star.project.vo.j9.order.OrderDetailVO">
+        SELECT <include refid="columns"/> <include refid="joins"/>
+        WHERE o.order_id=#{orderId} AND o.enterprise_id=#{enterpriseId} AND o.deleted_flag=0
+    </select>
+    <select id="selectOrderPage" resultType="com.zeroone.star.project.vo.j9.order.OrderListVO">
+        SELECT <include refid="columns"/> <include refid="joins"/>
+        WHERE o.enterprise_id=#{enterpriseId} AND o.deleted_flag=0
+        <if test="q.orderNo != null and q.orderNo != ''">AND INSTR(o.order_no, #{q.orderNo})&gt;0</if>
+        <if test="q.shipperContact != null and q.shipperContact != ''">AND INSTR(o.shipper_contact, #{q.shipperContact})&gt;0</if>
+        <if test="q.consignor != null and q.consignor != ''">AND INSTR(s.consignor, #{q.consignor})&gt;0</if>
+        <if test="q.shortName != null and q.shortName != ''">AND INSTR(s.short_name, #{q.shortName})&gt;0</if>
+        <if test="q.createUserName != null and q.createUserName != ''">AND INSTR(o.create_user_name, #{q.createUserName})&gt;0</if>
+        <!-- 主表摘要可能缩略；地点筛选同时匹配完整地点，避免长地址查询丢失。 -->
+        <if test="q.containerLocation != null and q.containerLocation != ''">
+            AND (INSTR(o.container_location, #{q.containerLocation})&gt;0 OR EXISTS
+            (SELECT 1 FROM t_order_path p WHERE p.order_id=CAST(o.order_id AS CHAR) AND p.type=1
+            AND INSTR(CONCAT_WS('',p.province_name,p.city_name,p.district_name,p.address),#{q.containerLocation})&gt;0))
+        </if>
+        <if test="q.placingLocation != null and q.placingLocation != ''">
+            AND (INSTR(o.placing_location, #{q.placingLocation})&gt;0 OR EXISTS
+            (SELECT 1 FROM t_order_path p WHERE p.order_id=CAST(o.order_id AS CHAR) AND p.type=2
+            AND INSTR(CONCAT_WS('',p.province_name,p.city_name,p.district_name,p.address),#{q.placingLocation})&gt;0))
+        </if>
+        <if test="q.unloadingLocation != null and q.unloadingLocation != ''">
+            AND (INSTR(o.unloading_location, #{q.unloadingLocation})&gt;0 OR EXISTS
+            (SELECT 1 FROM t_order_path p WHERE p.order_id=CAST(o.order_id AS CHAR) AND p.type=3
+            AND INSTR(CONCAT_WS('',p.province_name,p.city_name,p.district_name,p.address),#{q.unloadingLocation})&gt;0))
+        </if>
+        <if test="q.returnContainerLocation != null and q.returnContainerLocation != ''">
+            AND (INSTR(o.return_container_location, #{q.returnContainerLocation})&gt;0 OR EXISTS
+            (SELECT 1 FROM t_order_path p WHERE p.order_id=CAST(o.order_id AS CHAR) AND p.type=4
+            AND INSTR(CONCAT_WS('',p.province_name,p.city_name,p.district_name,p.address),#{q.returnContainerLocation})&gt;0))
+        </if>
+        <if test="q.shipperId != null">AND o.shipper_id=#{q.shipperId}</if>
+        <if test="q.scheduleId != null">AND o.schedule_id=#{q.scheduleId}</if>
+        <if test="q.businessTypeCode != null">AND o.business_type_code=#{q.businessTypeCode}</if>
+        <if test="q.orderType != null">AND o.order_type=#{q.orderType}</if>
+        <if test="q.areaId != null and q.areaId != ''">AND o.area_id=#{q.areaId}</if>
+        <if test="q.containerBusinessTypeId != null">AND o.container_business_type_id=#{q.containerBusinessTypeId}</if>
+        <if test="q.cabinetId != null">AND o.cabinet_id=#{q.cabinetId}</if>
+        <if test="q.splitTransportFlag != null">AND o.split_transport_flag=#{q.splitTransportFlag}</if>
+        <if test="q.scheduleFlag != null">AND o.schedule_flag=#{q.scheduleFlag}</if>
+        <choose>
+            <when test="q.status != null">AND o.status=#{q.status}</when>
+            <when test="q.hideCancelFlag != null and q.hideCancelFlag">AND o.status&lt;&gt;70</when>
+        </choose>
+        <if test="q.managerIdList != null and !q.managerIdList.isEmpty()">
+            AND o.manager_id IN
+            <foreach collection="q.managerIdList" item="id" open="(" close=")" separator=",">#{id}</foreach>
+        </if>
+        <if test="q.keywords != null and q.keywords != ''">
+            AND (INSTR(o.order_no, #{q.keywords})&gt;0 OR INSTR(o.create_user_name, #{q.keywords})&gt;0
+            OR EXISTS (SELECT 1 FROM t_order_goods g WHERE g.order_id=CAST(o.order_id AS CHAR)
+            AND INSTR(g.goods_name, #{q.keywords})&gt;0))
+        </if>
+        <if test="q.cargoTypeClassificationCode != null and q.cargoTypeClassificationCode != ''">
+            AND EXISTS (SELECT 1 FROM t_order_goods g WHERE g.order_id=CAST(o.order_id AS CHAR)
+            AND g.goods_type=#{q.cargoTypeClassificationCode})
+        </if>
+        <if test="q.startTime != null">AND o.create_time&gt;=#{q.startTime}</if>
+        <if test="q.endTime != null">AND o.create_time&lt;DATE_ADD(#{q.endTime}, INTERVAL 1 DAY)</if>
+        <if test="q.latestPackingTimeStart != null">AND o.latest_packing_time&gt;=#{q.latestPackingTimeStart}</if>
+        <if test="q.latestPackingTimeEnd != null">AND o.latest_packing_time&lt;DATE_ADD(#{q.latestPackingTimeEnd}, INTERVAL 1 DAY)</if>
+        <if test="q.startLoadTime != null">AND o.load_time&gt;=#{q.startLoadTime}</if>
+        <if test="q.endLoadTime != null">AND o.load_time&lt;DATE_ADD(#{q.endLoadTime}, INTERVAL 1 DAY)</if>
+        <if test="q.startUnloadTime != null">AND o.unload_time&gt;=#{q.startUnloadTime}</if>
+        <if test="q.endUnloadTime != null">AND o.unload_time&lt;DATE_ADD(#{q.endUnloadTime}, INTERVAL 1 DAY)</if>
+        ORDER BY o.create_time DESC, o.order_id DESC
+    </select>
+
+</mapper>

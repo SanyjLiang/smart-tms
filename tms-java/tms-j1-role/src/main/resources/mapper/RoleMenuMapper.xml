@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zeroone.star.j1.role.mapper.RoleMenuMapper">
+
+    <select id="getAllMenus" resultType="com.zeroone.star.project.vo.j1.menu.MenuDetailVO">
+        SELECT m.menu_id, m.parent_id, m.menu_name, m.menu_type, m.path, m.component, m.icon, m.sort,
+               m.platform_flag, m.visible_flag, m.disabled_flag, m.frame_flag, m.cache_flag, m.perms,
+               m.perms_identifier, m.context_menu_id
+        FROM t_menu m
+        WHERE m.deleted_flag = 0
+        ORDER BY m.parent_id ASC, m.sort ASC, m.menu_id ASC
+    </select>
+</mapper>

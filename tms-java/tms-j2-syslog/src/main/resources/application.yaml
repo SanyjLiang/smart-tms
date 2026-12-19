@@ -1,0 +1,8 @@
+server:
+  port: ${sp.syslog}
+  servlet:
+    # 设置应用上下文路径
+    context-path: /syslog
+spring:
+  application:
+    name: ${sn.syslog}

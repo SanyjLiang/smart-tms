@@ -1,0 +1,15 @@
+package com.zeroone.star.tmsShipper.mapper.ypkb;
+
+import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import com.zeroone.star.tmsShipper.entity.ypkb.MailAddress;
+
+/**
+ * <p>
+ * 货主收件地址 Mapper 接口
+ * </p>
+ *
+ * @author 闪光炸鸡
+ * @since 2026-11-21
+ */
+public interface MailAddressMapper_ypkb extends BaseMapper<MailAddress> {
+}

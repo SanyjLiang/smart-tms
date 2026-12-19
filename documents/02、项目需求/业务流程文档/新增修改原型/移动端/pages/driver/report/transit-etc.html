@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>零壹TMS · 新增ETC费用</title>
+    <link rel="stylesheet" href="../../../css/drawer.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html { width: 100%; height: 100%; overflow: hidden; }
+        body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; background: #f5f6f8; color: #333; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+
+        .page { height: 100vh; display: flex; flex-direction: column; background: #f5f6f8; position: relative; overflow: hidden; }
+
+        /* 顶部导航栏 */
+        .nav-bar { display: flex; align-items: center; height: 46px; background: linear-gradient(135deg, #2d7aff, #1e6ef0); color: #fff; flex-shrink: 0; padding: 0 6px; }
+        .nav-btn { width: 44px; height: 44px; background: none; border: none; color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; position: relative; }
+        .nav-btn:active { opacity: .75; }
+        .ic-back { width: 11px; height: 11px; border-left: 2px solid #fff; border-bottom: 2px solid #fff; border-radius: 1px; transform: rotate(45deg); }
+        .nav-title { flex: 1; text-align: center; font-size: 17px; font-weight: 600; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+        .content { flex: 1; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; padding-bottom: 24px; }
+
+        /* 表单卡片 */
+        .form-card { background: #fff; border-radius: 10px; margin: 12px 12px 0; padding: 0 16px; }
+        .form-row { display: flex; align-items: center; min-height: 56px; border-bottom: 1px solid #f0f0f0; gap: 14px; }
+        .form-row:last-child { border-bottom: none; }
+        .form-row.top { align-items: flex-start; padding: 12px 0; }
+        .form-row.clickable { cursor: pointer; }
+        .form-row.clickable:active { background: #f7f9fc; }
+        .form-label { position: relative; width: 86px; flex-shrink: 0; font-size: 15px; color: #333; }
+        /* 必填星号绝对定位到标签左侧，不影响标签文字对齐（与车辆编辑页同款） */
+        .form-label .req { position: absolute; left: -10px; top: 0; color: #ef6b6b; }
+        .form-body { flex: 1; display: flex; align-items: center; min-width: 0; gap: 8px; }
+        .form-input { flex: 1; border: none; outline: none; background: none; font-size: 15px; color: #333; min-height: 24px; }
+        .form-input::placeholder { color: #bbb; }
+        .static-val { font-size: 15px; color: #333; }
+        .form-value { font-size: 15px; color: #333; flex: 1; }
+        .form-value.placeholder { color: #bbb; }
+        .form-arrow { width: 8px; height: 8px; border-top: 1.6px solid #ccc; border-right: 1.6px solid #ccc; transform: rotate(45deg); flex-shrink: 0; }
+
+        /* 凭证上传占位 */
+        .upload-box { width: 84px; height: 84px; border-radius: 8px; background: #f2f3f5; display: flex; align-items: center; justify-content: center; font-size: 30px; color: #999; cursor: pointer; overflow: hidden; }
+        .upload-box.filled { font-size: 44px; background: #eef4ff; }
+
+        /* 备注多行 */
+        .remark-wrap { flex: 1; position: relative; }
+        .remark-area { width: 100%; height: 74px; border: none; outline: none; resize: none; font-size: 15px; color: #333; line-height: 1.4; background: none; }
+        .remark-area::placeholder { color: #bbb; }
+        .remark-count { position: absolute; right: 0; bottom: 0; font-size: 12px; color: #bbb; }
+
+        /* 提交按钮 */
+        .submit-btn { display: block; width: calc(100% - 24px); margin: 22px 12px 0; height: 50px; border: none; border-radius: 8px; background: #1e7bff; color: #fff; font-size: 17px; font-weight: 600; cursor: pointer; }
+        .submit-btn:active { opacity: .9; }
+
+        /* 提交完成页（上报成功） */
+        .done-view { display: none; flex-direction: column; background: #fff; border-radius: 10px; margin: 12px 12px 0; padding: 48px 24px 24px; min-height: calc(100vh - 82px); }
+        .done-view.show { display: flex; }
+        .done-ic { width: 60px; height: 60px; align-self: center; }
+        .done-title { text-align: center; font-size: 21px; font-weight: 700; color: #222; margin-top: 16px; }
+        .done-text { text-align: center; font-size: 16px; color: #999; line-height: 1.7; margin-top: 28px; }
+        .done-btns { margin-top: auto; display: flex; gap: 14px; padding-top: 24px; }
+        .done-btn { height: 48px; border: none; border-radius: 6px; background: #3d8bff; color: #fff; font-size: 16px; cursor: pointer; }
+        .done-btn:active { opacity: .9; }
+        .done-btn.back { width: 120px; flex-shrink: 0; }
+        .done-btn.go { flex: 1; }
+
+        /* 轻提示 */
+        .toast { position: fixed; top: 60px; left: 50%; transform: translateX(-50%); background: rgba(0, 0, 0, 0.78); color: #fff; padding: 10px 18px; border-radius: 6px; font-size: 14px; z-index: 999; opacity: 0; pointer-events: none; transition: opacity .3s; white-space: nowrap; max-width: 90%; }
+        .toast.show { opacity: 1; }
+    </style>
+</head>
+<body>
+<div class="page">
+    <!-- 顶部导航栏 -->
+    <div class="nav-bar">
+        <button class="nav-btn" id="backBtn" aria-label="返回"><i class="ic-back"></i></button>
+        <div class="nav-title" id="navTitle">新增ETC费用</div>
+        <span class="nav-btn" aria-hidden="true"></span>
+    </div>
+
+    <div class="content">
+        <div id="formView">
+        <div class="form-card">
+            <div class="form-row clickable" id="feeItemRow">
+                <div class="form-label"><span class="req">*</span>费用项</div>
+                <div class="form-body"><span class="form-value placeholder" id="feeItemVal">请选择费用项</span><i class="form-arrow"></i></div>
+            </div>
+            <div class="form-row">
+                <div class="form-label"><span class="req">*</span>车辆</div>
+                <div class="form-body"><span class="static-val" id="vehicleVal">--</span></div>
+            </div>
+            <div class="form-row">
+                <div class="form-label"><span class="req">*</span>费用金额</div>
+                <div class="form-body"><input class="form-input" id="amountInput" type="number" min="0" placeholder="请输入费用金额"></div>
+            </div>
+            <div class="form-row top">
+                <div class="form-label"><span class="req">*</span>凭证</div>
+                <div class="form-body"><div class="upload-box" id="voucherBox">+</div></div>
+            </div>
+            <div class="form-row top">
+                <div class="form-label">备注</div>
+                <div class="remark-wrap">
+                    <textarea class="remark-area" id="remarkArea" maxlength="140" placeholder="请输入备注"></textarea>
+                    <span class="remark-count" id="remarkCount">0/140</span>
+                </div>
+            </div>
+        </div>
+
+        <button class="submit-btn" id="submitBtn" type="button">提交</button>
+        </div>
+
+        <!-- 提交完成页 -->
+        <div class="done-view" id="doneView">
+            <svg class="done-ic" viewBox="0 0 64 64"><circle cx="32" cy="32" r="32" fill="#2d7aff"/><path d="M20 33l8 8 16-16" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <div class="done-title">上报成功</div>
+            <div class="done-text">您的费用已上报成功,请等待审核<br>如需继续上报ETC费用,请点击"继续上报"</div>
+            <div class="done-btns">
+                <button class="done-btn back" id="doneBackBtn" type="button">返回费用上报</button>
+                <button class="done-btn go" id="doneAgainBtn" type="button">继续上报</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 轻提示 -->
+    <div class="toast" id="toast"></div>
+</div>
+
+<script src="../../../js/drawer.js"></script>
+<script>
+    // ==================== 原型说明 ====================
+    // 本页为移动端 H5 司机端「新增ETC费用」原型（pages/driver/report/transit-etc.html）
+    // 入口：在途费用页「ETC消费记录」分区点「新增ETC费用」跳本页（运单信息已在 sessionStorage['tms_waybill_op']）
+    // 结构：*费用项（TmsDrawer 选项：ETC支付/现金支付）/ *车辆（运单车辆只读；暂无运单直接上报时点击行经车辆选择页选择）/ *费用金额 / *凭证（占位上传）/ 备注（0/140）+ 提交按钮
+    // 交互：提交校验必填后写入 sessionStorage['tms_transit_added']（etc 分组，状态=待审核），显示「上报成功」完成页，可返回费用上报页或继续上报（从运单在途费用进入时不显示「返回」）
+    //       从在途费用页点待审核记录的「编辑」进入时（sessionStorage['tms_transit_edit']）：预填原记录数据完成编辑，
+    //       提交后原位更新该记录，完成页仅「返回」回在途费用页
+
+    var ADD_KEY = 'tms_transit_added';
+    var WAYBILL_KEY = 'tms_waybill_op';
+    var EDIT_KEY = 'tms_transit_edit';
+    // 凭证占位 emoji（用 Unicode 转义书写，避免编辑工具链丢失非 BMP 字符）：🧾 🪙  📦
+    var EMOJI = ['\uD83E\uDFFE', '\uD83E\uDE99', '\uD83D\uDCB4', '\uD83D\uDCE6'];
+
+    // 费用项抽屉选项
+    TmsDrawer.register('feeItem', { title: '请选择费用项', options: ['ETC支付', '现金支付'] });
+
+    // 关联运单车辆
+    var waybill = {};
+    try { waybill = JSON.parse(sessionStorage.getItem(WAYBILL_KEY) || '{}') || {}; } catch (e) { waybill = {}; }
+    var vehicle = waybill.vehicle || '';
+    var $vehicleVal = document.getElementById('vehicleVal');
+    $vehicleVal.textContent = vehicle || '--';
+    // 暂无运单直接上报（无运单车辆）：车辆行可点击，打开车辆选择页选择
+    if (!vehicle) {
+        var $vehicleRow = $vehicleVal.closest('.form-row');
+        $vehicleRow.style.cursor = 'pointer';
+        $vehicleRow.addEventListener('click', function () {
+            window.location.href = '../picker/picker-vehicle.html';
+        });
+    }
+
+    // 消费车辆选择页回传结果（tms_picker_result）回填车辆
+    function consumePickResult() {
+        var raw = null;
+        try { raw = sessionStorage.getItem('tms_picker_result'); } catch (err) { return; }
+        if (!raw) { return; }
+        try {
+            var res = JSON.parse(raw);
+            if (res && res.field === 'vehicle' && res.value) {
+                vehicle = res.value;
+                $vehicleVal.textContent = vehicle;
+                try { sessionStorage.removeItem('tms_picker_result'); } catch (err2) { /* ignore */ }
+            }
+        } catch (err) { /* ignore */ }
+    }
+    consumePickResult();
+
+    // 进入来源：运单列表→在途费用（waybill-transit 写 tms_transit_from=waybill）时，完成页不显示「返回」按钮
+    var fromWaybill = false;
+    try { fromWaybill = sessionStorage.getItem('tms_transit_from') === 'waybill'; } catch (e) { /* ignore */ }
+
+    // 进入来源：首页上报链路（report-select 写 tms_transit_from=report）时，完成页不显示「继续上报」按钮
+    var fromReport = false;
+    try { fromReport = sessionStorage.getItem('tms_transit_from') === 'report'; } catch (e) { /* ignore */ }
+
+    // 编辑模式：在途费用页点待审核记录「编辑」进入时预填原记录数据，提交后原位更新该记录
+    var editCtx = null;   // { group, row }：提交时写回 tms_transit_edit 用
+    var editRec = null;   // 原记录数据（预填用）
+    try {
+        var ed = JSON.parse(sessionStorage.getItem(EDIT_KEY) || 'null');
+        if (ed && ed.rec && !ed.done && ed.group === 'etc') {
+            editCtx = { group: ed.group, row: ed.row };
+            editRec = ed.rec;
+            // 读取后立即消费，避免刷新/再次进入时被误当作编辑模式
+            try { sessionStorage.removeItem(EDIT_KEY); } catch (e0) { /* ignore */ }
+        }
+    } catch (e) { editCtx = null; editRec = null; }
+    var isEdit = !!editRec;
+
+    // 编辑提交后「返回」应回在途费用页（history.back），而非费用上报枢纽页
+    var backToTransit = isEdit;
+
+    // ==================== 轻提示 ====================
+    var toastTimer = null;
+    var $toast = document.getElementById('toast');
+
+    function showToast(msg) {
+        $toast.textContent = msg;
+        $toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+            $toast.classList.remove('show');
+        }, 2000);
+    }
+
+    // ==================== 费用项选择 ====================
+    var feeItem = '';
+    var $feeItemVal = document.getElementById('feeItemVal');
+    document.getElementById('feeItemRow').addEventListener('click', function () {
+        TmsDrawer.open('feeItem', function (value) {
+            feeItem = value;
+            $feeItemVal.textContent = value;
+            $feeItemVal.classList.remove('placeholder');
+        });
+    });
+
+    // ==================== 凭证占位上传 ====================
+    var voucherUploaded = false;
+    var $voucherBox = document.getElementById('voucherBox');
+    $voucherBox.addEventListener('click', function () {
+        if (voucherUploaded) {
+            voucherUploaded = false;
+            $voucherBox.textContent = '+';
+            $voucherBox.classList.remove('filled');
+        } else {
+            voucherUploaded = true;
+            $voucherBox.textContent = EMOJI[Math.floor(Math.random() * EMOJI.length)];
+            $voucherBox.classList.add('filled');
+        }
+    });
+
+    // ==================== 备注字数 ====================
+    var $remarkArea = document.getElementById('remarkArea');
+    var $remarkCount = document.getElementById('remarkCount');
+    $remarkArea.addEventListener('input', function () {
+        $remarkCount.textContent = this.value.length + '/140';
+    });
+
+    // 编辑模式预填：DOM 变量就绪后回填表单（费用项/金额/备注/凭证）
+    if (isEdit) {
+        document.getElementById('navTitle').textContent = '编辑费用';
+        if (editRec.feeItem) {
+            feeItem = editRec.feeItem;
+            $feeItemVal.textContent = editRec.feeItem;
+            $feeItemVal.classList.remove('placeholder');
+        }
+        document.getElementById('amountInput').value = editRec.amount != null ? editRec.amount : '';
+        $remarkArea.value = editRec.remark || '';
+        $remarkCount.textContent = $remarkArea.value.length + '/140';
+        if (editRec.vouchers && editRec.vouchers.length) {
+            voucherUploaded = true;
+            $voucherBox.textContent = editRec.vouchers[0];
+            $voucherBox.classList.add('filled');
+        }
+    }
+
+    // ==================== 提交 ====================
+    function pad(n) { return (n < 10 ? '0' : '') + n; }
+    document.getElementById('submitBtn').addEventListener('click', function () {
+        // 车辆必填（暂无运单直接上报时需先选择车辆）
+        if (!vehicle) {
+            showToast('请选择车辆');
+            return;
+        }
+        if (!feeItem) {
+            showToast('请选择费用项');
+            return;
+        }
+        var amount = document.getElementById('amountInput').value.trim();
+        if (!amount || Number(amount) <= 0) {
+            showToast('请输入费用金额');
+            return;
+        }
+        if (!voucherUploaded) {
+            showToast('请上传凭证');
+            return;
+        }
+        var d = new Date();
+        var rec = {
+            feeItem: feeItem,
+            amount: Number(amount),
+            status: '待审核',
+            remark: $remarkArea.value.trim(),
+            vouchers: [$voucherBox.textContent],
+            time: d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds())
+        };
+        if (isEdit) {
+            // 编辑提交：不做新增合入，写回待合入标记，由在途费用页按分组+行号原位替换
+            try { sessionStorage.setItem(EDIT_KEY, JSON.stringify({ done: true, group: editCtx.group, row: editCtx.row, rec: rec })); } catch (e1) { /* ignore */ }
+        } else {
+            try {
+                var adds = JSON.parse(sessionStorage.getItem(ADD_KEY) || '{}') || {};
+                var list = adds.etc || [];
+                list.unshift(rec);
+                adds.etc = list;
+                sessionStorage.setItem(ADD_KEY, JSON.stringify(adds));
+            } catch (e) { /* ignore */ }
+        }
+        // 显示「上报成功」完成页
+        document.getElementById('formView').style.display = 'none';
+        document.getElementById('doneView').classList.add('show');
+        // 编辑提交后：完成页仅显示「返回」，回到在途费用页合入修改
+        if (isEdit) {
+            document.getElementById('doneBackBtn').style.display = '';
+            document.getElementById('doneBackBtn').textContent = '返回在途费用';
+            document.getElementById('doneBackBtn').style.flex = '1';
+            document.getElementById('doneBackBtn').style.width = 'auto';
+            document.getElementById('doneAgainBtn').style.display = 'none';
+        } else {
+            // 从运单在途费用进入时不显示「返回」按钮
+            document.getElementById('doneBackBtn').style.display = fromWaybill ? 'none' : '';
+            // 从首页上报链路进入时不显示「继续上报」按钮（仅剩「返回」时撑满按钮行）
+            document.getElementById('doneAgainBtn').style.display = fromReport ? 'none' : '';
+            document.getElementById('doneBackBtn').style.flex = fromReport ? '1' : '';
+            document.getElementById('doneBackBtn').style.width = fromReport ? 'auto' : '';
+        }
+    });
+
+    // ==================== 提交完成页 ====================
+    var $formView = document.getElementById('formView');
+    var $doneView = document.getElementById('doneView');
+
+    // 清空表单回到填写状态
+    function resetForm() {
+        feeItem = '';
+        $feeItemVal.textContent = '请选择费用项';
+        $feeItemVal.classList.add('placeholder');
+        document.getElementById('amountInput').value = '';
+        $remarkArea.value = '';
+        $remarkCount.textContent = '0/140';
+        voucherUploaded = false;
+        $voucherBox.textContent = '+';
+        $voucherBox.classList.remove('filled');
+        $doneView.classList.remove('show');
+        $formView.style.display = '';
+    }
+
+    // 返回：清理上报选择链路的历史（首页→类型→选运单→表单），回退两步直接落回类型选择页，
+    // 避免回退时再穿过选运单页/表单页；非上报链路进入时仍直跳类型选择页
+    document.getElementById('doneBackBtn').addEventListener('click', function () {
+        if (backToTransit) {
+            history.back();
+        } else if (fromReport) {
+            history.go(-2);
+        } else {
+            window.location.href = 'expense-report.html';
+        }
+    });
+    document.getElementById('doneAgainBtn').addEventListener('click', resetForm);
+
+    // 从车辆选择页返回时消费回传车辆；bfcache 恢复且仍停在完成页时重置为表单状态
+    window.addEventListener('pageshow', function (e) {
+        consumePickResult();
+        if (e.persisted && $doneView.classList.contains('show')) {
+            resetForm();
+        }
+    });
+
+    // 返回
+    document.getElementById('backBtn').addEventListener('click', function () {
+        history.back();
+    });
+</script>
+</body>
+</html>

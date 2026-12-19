@@ -1,0 +1,36 @@
+server:
+  address: 0.0.0.0
+  # Nacos 模式由 system.yaml 的 sp.oilcard 决定端口；单机直跑用默认值
+  port: ${sp.oilcard:11017}
+
+spring:
+  application:
+    name: ${sn.oilcard:tms-j7-oilcard}
+  mail:
+    host: smtp.example.com
+    port: 587
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: ${OILCARD_DB_URL:jdbc:mysql://127.0.0.1:13306/zo_tms?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true}
+    username: ${OILCARD_DB_USER:root}
+    password: ${OILCARD_DB_PASSWORD:}
+    type: com.alibaba.druid.pool.DruidDataSource
+  cloud:
+    nacos:
+      # 本地调试默认不注册 Nacos；联调时改为 true 并配置 server-addr
+      discovery:
+        enabled: false
+
+mybatis-plus:
+  mapper-locations: classpath*:mapper/**/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+  global-config:
+    banner: false
+    db-config:
+      logic-delete-field: deletedFlag
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+
+knife4j:
+  enable: true

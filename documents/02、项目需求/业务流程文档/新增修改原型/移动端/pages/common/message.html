@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>零壹TMS · 消息通知</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background: #f5f6f8;
+            overflow-x: hidden;
+        }
+
+        /* 页面容器：始终铺满屏宽 */
+        .page {
+            max-width: 100%;
+            margin: 0 auto;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background: #f5f6f8;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* 顶部导航栏 */
+        .nav-bar {
+            flex-shrink: 0;
+            height: 46px;
+            background: #2d7aff;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            position: relative;
+        }
+
+        .nav-bar .nav-back {
+            width: 46px;
+            height: 46px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+
+        .nav-bar .nav-back svg {
+            width: 22px;
+            height: 22px;
+        }
+
+        .nav-bar .nav-title {
+            position: absolute;
+            left: 0;
+            right: 0;
+            text-align: center;
+            font-size: 17px;
+            font-weight: 600;
+            pointer-events: none;
+        }
+
+        /* 内容滚动区 */
+        .content {
+            flex: 1;
+            overflow-y: auto;
+            overflow-x: hidden;
+            -webkit-overflow-scrolling: touch;
+            padding: 12px;
+        }
+
+        /* ===== 消息卡片 ===== */
+        .msg-card {
+            background: #fff;
+            border-radius: 10px;
+            padding: 16px 16px 14px;
+            margin-bottom: 12px;
+        }
+
+        .msg-card .mc-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .msg-card .mc-type {
+            font-size: 16px;
+            font-weight: 700;
+            color: #222;
+        }
+
+        .msg-card .mc-time {
+            font-size: 13px;
+            color: #999;
+        }
+
+        .msg-card .mc-sub {
+            font-size: 14px;
+            color: #999;
+            margin-top: 10px;
+        }
+
+        .msg-card .mc-content {
+            font-size: 15px;
+            color: #555;
+            margin-top: 8px;
+            line-height: 1.5;
+        }
+
+        .empty {
+            text-align: center;
+            color: #bbb;
+            font-size: 14px;
+            padding: 40px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="page">
+        <!-- 顶部导航栏 -->
+        <div class="nav-bar">
+            <div class="nav-back" id="navBack">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M15 5l-7 7 7 7"/>
+                </svg>
+            </div>
+            <div class="nav-title">消息通知</div>
+        </div>
+
+        <!-- 消息列表 -->
+        <div class="content">
+            <div id="msgList"></div>
+            <div class="empty" id="emptyTip" style="display: none;">暂无消息</div>
+        </div>
+    </div>
+
+    <script>
+        // ==================== 原型说明 ====================
+        // 本页为跨角色公共页原型（pages/common/message.html），平台端/司机端「我的」均可进入
+        // 展示系统通知卡片列表（类型/时间/副标题/正文）
+
+        // ==================== Mock 数据 ====================
+        var msgData = [
+            { type: '系统通知', time: '2026-10-22 20:52:54', sub: '运单审批', content: '【刁壮】发起了一个运单审批，请及时处理' },
+            { type: '系统通知', time: '2026-10-22 20:50:04', sub: '运单审批', content: '【刁壮】通过了您的运单审批' },
+            { type: '系统通知', time: '2026-10-22 11:45:59', sub: '运单审批', content: '【刁壮】发起了一个运单审批，请及时处理' },
+            { type: '系统通知', time: '2026-10-21 11:26:52', sub: '货主发票账单已上传', content: '货主【易运科技有限公司】的发票、账单已上传，请及时查看~' },
+            { type: '系统通知', time: '2026-10-20 22:19:34', sub: '货主发票账单已上传', content: '货主【易运科技有限公司】的发票、账单已上传，请及时查看~' },
+            { type: '系统通知', time: '2026-10-20 20:57:43', sub: '油卡充值审批', content: '【蔡武】通过了您的油卡充值审批' },
+            { type: '系统通知', time: '2026-10-20 14:54:33', sub: '运单审批', content: '【刁壮】通过了您的运单审批' }
+        ];
+
+        // ==================== 列表渲染 ====================
+        function esc(s) {
+            return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        }
+
+        function renderMsgList() {
+            var html = '';
+            for (var i = 0; i < msgData.length; i++) {
+                var d = msgData[i];
+                html += '<div class="msg-card">'
+                    + '<div class="mc-head"><span class="mc-type">' + esc(d.type) + '</span><span class="mc-time">' + esc(d.time) + '</span></div>'
+                    + '<div class="mc-sub">' + esc(d.sub) + '</div>'
+                    + '<div class="mc-content">' + esc(d.content) + '</div>'
+                    + '</div>';
+            }
+            document.getElementById('msgList').innerHTML = html;
+            document.getElementById('emptyTip').style.display = msgData.length ? 'none' : 'block';
+        }
+
+        renderMsgList();
+
+        // ==================== 交互 ====================
+        // 返回上一页（平台端/司机端共用，不写死入口）
+        document.getElementById('navBack').addEventListener('click', function () {
+            history.back();
+        });
+    </script>
+</body>
+</html>

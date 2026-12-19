@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zeroone.star.j8.transitcost.mapper.TWaybillMapper">
+
+    <!-- 提交核算页-运单列表：34 列，含货主/车辆/司机名称 -->
+    <select id="selectWaybillPage" resultType="com.zeroone.star.project.vo.j8.transitcost.WaybillVO">
+        SELECT
+            w.waybill_id                                    AS waybillId,
+            w.waybill_number                                AS waybillNumber,
+            w.container_number                              AS containerNumber,
+            w.shipper_id                                    AS shipperId,
+            s.consignor                                     AS shipperName,
+            s.short_name                                    AS shipperShortName,
+            w.vehicle_id                                    AS vehicleId,
+            veh.vehicle_number                              AS vehicleNumber,
+            veh.vehicle_type                                AS vehicleType,
+            w.driver_id                                     AS driverId,
+            e.actual_name                                   AS driverName,
+            w.fleet_id                                      AS fleetId,
+            w.order_id                                      AS orderId,
+            w.order_type                                    AS orderType,
+            w.waybill_status                                AS waybillStatus,
+            w.audit_status                                  AS auditStatus,
+            w.settle_type                                   AS settleType,
+            w.settle_mode                                   AS settleMode,
+            w.submit_receive_flag                           AS submitReceiveFlag,
+            w.receive_amount                                AS receiveAmount,
+            w.payable_amount                                AS payableAmount,
+            w.salary_amount                                 AS salaryAmount,
+            w.car_cost_amount                               AS carCostAmount,
+            w.paid_amount                                   AS paidAmount,
+            w.profit_amount                                 AS profitAmount,
+            w.payable_cash_amount                           AS payableCashAmount,
+            w.payable_oil_card_amount                       AS payableOilCardAmount,
+            w.pay_status                                    AS payStatus,
+            w.cash_pay_status                               AS cashPayStatus,
+            w.oil_card_pay_status                           AS oilCardPayStatus,
+            w.tax_point                                     AS taxPoint,
+            w.route_name                                    AS routeName,
+            w.distance                                      AS distance,
+            DATE_FORMAT(w.business_date, '%Y-%m-%d')         AS businessDate,
+            DATE_FORMAT(w.load_time, '%Y-%m-%d %H:%i:%s')    AS loadTime,
+            DATE_FORMAT(w.unload_time, '%Y-%m-%d %H:%i:%s')  AS unloadTime,
+            DATE_FORMAT(w.complete_time, '%Y-%m-%d %H:%i:%s') AS completeTime,
+            w.remark                                        AS remark,
+            w.create_user_name                              AS createUserName,
+            DATE_FORMAT(w.create_time, '%Y-%m-%d %H:%i:%s')  AS createTime
+        FROM t_waybill w
+        LEFT JOIN t_shipper s ON s.shipper_id = w.shipper_id
+        LEFT JOIN t_vehicle veh ON veh.vehicle_id = w.vehicle_id
+        LEFT JOIN t_employee e ON e.employee_id = w.driver_id
+        <where>
+            w.enterprise_id = #{enterpriseId}
+            <if test="query.waybillNumber != null and query.waybillNumber != ''">
+                AND w.waybill_number LIKE CONCAT('%', #{query.waybillNumber}, '%')
+            </if>
+            <if test="query.containerNumber != null and query.containerNumber != ''">
+                AND w.container_number LIKE CONCAT('%', #{query.containerNumber}, '%')
+            </if>
+            <if test="query.shipperId != null">
+                AND w.shipper_id = #{query.shipperId}
+            </if>
+            <if test="query.shipperName != null and query.shipperName != ''">
+                AND (s.consignor LIKE CONCAT('%', #{query.shipperName}, '%')
+                     OR s.short_name LIKE CONCAT('%', #{query.shipperName}, '%'))
+            </if>
+            <if test="query.driverId != null">
+                AND w.driver_id = #{query.driverId}
+            </if>
+            <if test="query.driverName != null and query.driverName != ''">
+                AND e.actual_name LIKE CONCAT('%', #{query.driverName}, '%')
+            </if>
+            <if test="query.vehicleId != null">
+                AND w.vehicle_id = #{query.vehicleId}
+            </if>
+            <if test="query.vehicleNumber != null and query.vehicleNumber != ''">
+                AND veh.vehicle_number LIKE CONCAT('%', #{query.vehicleNumber}, '%')
+            </if>
+            <if test="query.waybillStatus != null">
+                AND w.waybill_status = #{query.waybillStatus}
+            </if>
+            <if test="query.auditStatus != null">
+                AND w.audit_status = #{query.auditStatus}
+            </if>
+            <if test="query.submitReceiveFlag != null">
+                AND IFNULL(w.submit_receive_flag, 0) = #{query.submitReceiveFlag}
+            </if>
+            <if test="query.businessDateStart != null and query.businessDateStart != ''">
+                AND w.business_date &gt;= #{query.businessDateStart}
+            </if>
+            <if test="query.businessDateEnd != null and query.businessDateEnd != ''">
+                AND w.business_date &lt; DATE_ADD(#{query.businessDateEnd}, INTERVAL 1 DAY)
+            </if>
+            <if test="query.keywords != null and query.keywords != ''">
+                AND (w.waybill_number LIKE CONCAT('%', #{query.keywords}, '%')
+                     OR w.container_number LIKE CONCAT('%', #{query.keywords}, '%')
+                     OR veh.vehicle_number LIKE CONCAT('%', #{query.keywords}, '%'))
+            </if>
+        </where>
+        ORDER BY w.create_time DESC, w.waybill_id DESC
+    </select>
+
+</mapper>

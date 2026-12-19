@@ -1,0 +1,19 @@
+server:
+  port: ${sp.j1-menu:10203}
+  servlet:
+    context-path: /system-settings
+
+spring:
+  application:
+    name: ${sn.j1-menu:J1-MENU}
+
+management:
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      group:
+        liveness:
+          include: livenessState
+        readiness:
+          include: readinessState

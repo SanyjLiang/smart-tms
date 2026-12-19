@@ -1,0 +1,13 @@
+spring:
+  application:
+    name: tms-j3-costitem-test
+  cloud:
+    nacos:
+      config:
+        enabled: false
+      discovery:
+        enabled: false
+
+springdoc:
+  api-docs:
+    enabled: true

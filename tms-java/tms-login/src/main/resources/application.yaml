@@ -1,0 +1,45 @@
+server:
+  port: ${sp.login:10201}
+  servlet:
+    # 设置上下文路径
+    context-path: /login
+spring:
+  application:
+    name: ${sn.login}
+  cloud:
+    sentinel:
+      transport:
+        # 控制台地址
+        dashboard: ${sentinel.dashboard}
+        port: 8720
+      eager: true
+
+management:
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      group:
+        liveness:
+          include: livenessState
+        readiness:
+          include: readinessState
+
+# 开启sentinel声明式服务熔断
+feign:
+  sentinel:
+    enabled: true
+
+zo:
+  oauth2:
+    # PC 后端专用客户端，与 tms-oauth2 的 pc-client 注册保持一致
+    pc-id: ${TMS_PC_CLIENT_ID:tms-pc}
+    pc-secret: ${TMS_PC_CLIENT_SECRET:tms-pc-local-secret}
+
+login:
+  captcha:
+    # 生产默认开启；可通过内部测试开关或启动参数临时关闭
+    verify-enabled: ${LOGIN_CAPTCHA_VERIFY_ENABLED:true}
+    sms-verify-enabled: ${LOGIN_SMS_CAPTCHA_VERIFY_ENABLED:true}
+    # 短信验证码关闭期间使用的固定测试码
+    test-code: ${LOGIN_CAPTCHA_TEST_CODE:123456}

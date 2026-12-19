@@ -1,0 +1,214 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zeroone.star.j8.transitcost.mapper.CostDailyMapper">
+
+    <!-- ============ 汇总列表（分页查询）结果列，对齐费用日报页面所有列 ============ -->
+    <sql id="Daily_Columns">
+        cbi.basic_info_id                                                 AS costDailyId,
+        veh.vehicle_number                                                AS vehicleNumber,
+        DATE_FORMAT(COALESCE(w.business_date, w.create_time), '%Y-%m-%d') AS dailyDate,
+        w.receive_amount                                                  AS income,
+        w.route_name                                                      AS routeName,
+        w.container_number                                                AS boxNum,
+        drv.actual_name                                                   AS driverName,
+        w.remark                                                          AS remark,
+
+        cbi.high_speed_mileage                                            AS highSpeedMileage,
+        cbi.low_speed_mileage                                             AS lowSpeedMileage,
+        ROUND(IFNULL(cbi.high_speed_mileage, 0) + IFNULL(cbi.low_speed_mileage, 0), 2) AS totalMileage,
+        cbi.oil_consumption                                               AS oilConsumption,
+
+        CASE WHEN IFNULL(cbi.high_speed_mileage, 0) + IFNULL(cbi.low_speed_mileage, 0) > 0
+             THEN ROUND(IFNULL(cbi.oil_consumption, 0) * 100
+                        / (IFNULL(cbi.high_speed_mileage, 0) + IFNULL(cbi.low_speed_mileage, 0)), 2)
+             ELSE 0 END                                                   AS oilConsumptionPer100km,
+        CASE WHEN IFNULL(cbi.high_speed_mileage, 0) + IFNULL(cbi.low_speed_mileage, 0) > 0
+             THEN ROUND(IFNULL(cost.oil_expense, 0)
+                        / (IFNULL(cbi.high_speed_mileage, 0) + IFNULL(cbi.low_speed_mileage, 0)), 2)
+             ELSE 0 END                                                   AS oilCostPerKm,
+        CASE WHEN IFNULL(cbi.high_speed_mileage, 0) + IFNULL(cbi.low_speed_mileage, 0) > 0
+             THEN ROUND(IFNULL(cost.urea_expense, 0)
+                        / (IFNULL(cbi.high_speed_mileage, 0) + IFNULL(cbi.low_speed_mileage, 0)), 2)
+             ELSE 0 END                                                   AS ureaCostPerKm,
+        CASE WHEN IFNULL(cbi.high_speed_mileage, 0) + IFNULL(cbi.low_speed_mileage, 0) > 0
+             THEN ROUND(IFNULL(w.receive_amount, 0)
+                        / (IFNULL(cbi.high_speed_mileage, 0) + IFNULL(cbi.low_speed_mileage, 0)), 2)
+             ELSE 0 END                                                   AS freightPerKm,
+
+        cbi.commission_salary                                             AS commissionSalary,
+        cbi.basic_salary                                                  AS basicSalary,
+        cbi.allowance                                                     AS allowance,
+        cbi.attendance_days                                               AS attendanceDays,
+        cbi.salary_total                                                  AS salaryTotal,
+        cbi.salary_total                                                  AS salary,
+
+        IFNULL(cost.cash_expense, 0)                                      AS cashExpense,
+        IFNULL(cost.oil_expense, 0)                                       AS oilExpense,
+        IFNULL(cost.etc_expense, 0)                                       AS etcExpense,
+        IFNULL(cost.urea_expense, 0)                                      AS ureaExpense,
+        IFNULL(rep.repair_expense, 0)                                     AS repairExpense,
+        IFNULL(mnt.maintenance_expense, 0)                                AS maintenanceExpense,
+        IFNULL(ins.insurance_expense, 0)                                  AS insuranceExpense,
+        IFNULL(rev.review_expense, 0)                                     AS reviewExpense,
+        ROUND(IFNULL(cost.cash_expense, 0) + IFNULL(cost.oil_expense, 0)
+              + IFNULL(cost.etc_expense, 0) + IFNULL(cost.urea_expense, 0)
+              + IFNULL(rep.repair_expense, 0) + IFNULL(mnt.maintenance_expense, 0)
+              + IFNULL(ins.insurance_expense, 0) + IFNULL(rev.review_expense, 0), 2) AS expenseSubtotal,
+        ROUND(IFNULL(cost.cash_expense, 0) + IFNULL(cost.oil_expense, 0)
+              + IFNULL(cost.etc_expense, 0) + IFNULL(cost.urea_expense, 0)
+              + IFNULL(rep.repair_expense, 0) + IFNULL(mnt.maintenance_expense, 0)
+              + IFNULL(ins.insurance_expense, 0) + IFNULL(rev.review_expense, 0), 2) AS expense,
+
+        IFNULL(oil.special_amount, 0)                                     AS specialCardOilAmount,
+        IFNULL(oil.ordinary_amount, 0)                                    AS ordinaryCardOilAmount,
+        ROUND(IFNULL(oil.special_amount, 0) + IFNULL(oil.ordinary_amount, 0), 2) AS oilCardAmount,
+        IFNULL(oc.amount, 0)                                              AS oilCardRecharge,
+        IFNULL(oil.total_amount, 0)                                       AS refuelAmount,
+        IFNULL(oil.cash_amount, 0)                                        AS cashRefuelAmount,
+
+        0                                                                 AS initialBalance,
+        ROUND(0 + IFNULL(oc.amount, 0) - IFNULL(oil.total_amount, 0), 2)  AS oilCardBalance,
+        0                                                                 AS initialCash,
+        IFNULL(cr.amount, 0)                                              AS drawCash,
+        ROUND(0 + IFNULL(cr.amount, 0) - IFNULL(cost.cash_expense, 0)
+              - IFNULL(oil.cash_amount, 0), 2)                            AS cashBalance,
+
+        IFNULL(w.profit_amount, 0)                                        AS freightGrossProfit,
+        cbi.confirm_flag                                                  AS confirmFlag
+    </sql>
+
+    <!-- 联查主体：基本信息 + 运单 + 车辆 + 司机 + 各类费用聚合（子查询避免行放大） -->
+    <sql id="Daily_From">
+        FROM t_car_cost_basic_info cbi
+        INNER JOIN t_waybill w ON cbi.waybill_id = w.waybill_id
+        LEFT JOIN t_vehicle veh ON w.vehicle_id = veh.vehicle_id
+        LEFT JOIN t_employee drv ON drv.employee_id = w.driver_id
+        LEFT JOIN (
+            SELECT waybill_id,
+                   SUM(CASE WHEN module_type = 3 THEN amount ELSE 0 END) AS cash_expense,
+                   SUM(CASE WHEN module_type = 4 THEN amount ELSE 0 END) AS oil_expense,
+                   SUM(CASE WHEN module_type = 5 THEN amount ELSE 0 END) AS etc_expense,
+                   SUM(CASE WHEN module_type = 6 THEN amount ELSE 0 END) AS urea_expense
+            FROM t_car_cost_tabulation
+            WHERE module_type IN (3, 4, 5, 6)
+            GROUP BY waybill_id
+        ) cost ON cbi.waybill_id = cost.waybill_id
+        LEFT JOIN (
+            SELECT r.module_id AS vehicle_id,
+                   DATE_FORMAT(r.repair_date, '%Y-%m-%d') AS cost_date,
+                   SUM(IFNULL(rc.repair_amount, 0)) AS repair_expense
+            FROM t_repair r
+            LEFT JOIN t_repair_content rc ON rc.repair_id = r.repair_id
+            WHERE r.deleted_flag = 0
+            GROUP BY r.module_id, DATE_FORMAT(r.repair_date, '%Y-%m-%d')
+        ) rep ON rep.vehicle_id = w.vehicle_id
+             AND rep.cost_date = DATE_FORMAT(COALESCE(w.business_date, w.create_time), '%Y-%m-%d')
+        LEFT JOIN (
+            SELECT m.vehicle_id AS vehicle_id,
+                   DATE_FORMAT(m.maintenance_date, '%Y-%m-%d') AS cost_date,
+                   SUM(IFNULL(mc.maintenance_amount, 0)) AS maintenance_expense
+            FROM t_maintenance m
+            LEFT JOIN t_maintenance_content mc ON mc.maintenance_id = m.maintenance_id
+            GROUP BY m.vehicle_id, DATE_FORMAT(m.maintenance_date, '%Y-%m-%d')
+        ) mnt ON mnt.vehicle_id = w.vehicle_id
+             AND mnt.cost_date = DATE_FORMAT(COALESCE(w.business_date, w.create_time), '%Y-%m-%d')
+        LEFT JOIN (
+            SELECT i.module_id AS vehicle_id,
+                   DATE_FORMAT(i.create_time, '%Y-%m-%d') AS cost_date,
+                   SUM(IFNULL(i.policy_insurance_amount, 0)) AS insurance_expense
+            FROM t_insurance i
+            WHERE i.deleted_flag = 0
+            GROUP BY i.module_id, DATE_FORMAT(i.create_time, '%Y-%m-%d')
+        ) ins ON ins.vehicle_id = w.vehicle_id
+             AND ins.cost_date = DATE_FORMAT(COALESCE(w.business_date, w.create_time), '%Y-%m-%d')
+        LEFT JOIN (
+            SELECT rv.vehicle_id AS vehicle_id,
+                   DATE_FORMAT(rv.review_date, '%Y-%m-%d') AS cost_date,
+                   SUM(IFNULL(rv.review_amount, 0)) AS review_expense
+            FROM t_review rv
+            WHERE rv.deleted_flag = 0
+            GROUP BY rv.vehicle_id, DATE_FORMAT(rv.review_date, '%Y-%m-%d')
+        ) rev ON rev.vehicle_id = w.vehicle_id
+             AND rev.cost_date = DATE_FORMAT(COALESCE(w.business_date, w.create_time), '%Y-%m-%d')
+        LEFT JOIN (
+            SELECT waybill_id,
+                   SUM(CASE WHEN fuel_type = 1 THEN amount ELSE 0 END) AS special_amount,
+                   SUM(CASE WHEN fuel_type = 2 THEN amount ELSE 0 END) AS ordinary_amount,
+                   SUM(amount) AS total_amount,
+                   SUM(CASE WHEN pay_mode = 1 THEN amount ELSE 0 END) AS cash_amount
+            FROM t_car_cost_oil_pay
+            GROUP BY waybill_id
+        ) oil ON oil.waybill_id = cbi.waybill_id
+        LEFT JOIN (
+            SELECT waybill_id, SUM(amount) AS amount
+            FROM t_car_cost_oil_card_receive
+            GROUP BY waybill_id
+        ) oc ON oc.waybill_id = cbi.waybill_id
+        LEFT JOIN (
+            SELECT waybill_id, SUM(amount) AS amount
+            FROM t_car_cost_cash_receive
+            GROUP BY waybill_id
+        ) cr ON cr.waybill_id = cbi.waybill_id
+    </sql>
+
+    <!-- 查询条件：日期 + 车牌号 -->
+    <sql id="Daily_Where">
+        <where>
+            <if test="query.dailyDate != null and query.dailyDate != ''">
+                AND DATE_FORMAT(COALESCE(w.business_date, w.create_time), '%Y-%m-%d') = #{query.dailyDate}
+            </if>
+            <if test="query.vehicleNumber != null and query.vehicleNumber != ''">
+                AND veh.vehicle_number LIKE CONCAT('%', #{query.vehicleNumber}, '%')
+            </if>
+        </where>
+    </sql>
+
+    <!-- 条件 + 分页查询（日报汇总） -->
+    <select id="queryPage" resultType="com.zeroone.star.project.vo.j8.transitcost.CostDailyVO">
+        SELECT
+        <include refid="Daily_Columns"/>
+        <include refid="Daily_From"/>
+        <include refid="Daily_Where"/>
+        ORDER BY cbi.basic_info_id DESC
+    </select>
+
+    <!-- ============ 导出明细：按 domain 的 CostDailyDetailExportVO 字段逐条输出 ============ -->
+    <!-- 列别名与 CostDailyDetailExportVO 字段一一对应，中文表头由 VO 的 @ExcelProperty 提供 -->
+    <select id="queryList" resultType="com.zeroone.star.project.vo.j8.transitcost.CostDailyDetailExportVO">
+        SELECT
+            cbi.basic_info_id                                            AS costDailyId,
+            veh.vehicle_number                                           AS vehicleNumber,
+            DATE_FORMAT(COALESCE(w.business_date, w.create_time), '%Y-%m-%d') AS dailyDate,
+            tab.driver_id                                                AS driverId,
+            tab.module_type                                              AS moduleType,
+            tab.amount                                                   AS amount,
+            tab.audit_status                                             AS auditStatus,
+            tab.audit_remark                                             AS auditRemark,
+            tab.create_user_type_desc                                    AS createUserName,
+            DATE_FORMAT(tab.create_time, '%Y-%m-%d %H:%i:%s')            AS createTime
+        FROM t_car_cost_tabulation tab
+        INNER JOIN t_waybill w ON tab.waybill_id = w.waybill_id
+        LEFT JOIN t_vehicle veh ON w.vehicle_id = veh.vehicle_id
+        LEFT JOIN t_car_cost_basic_info cbi ON cbi.waybill_id = w.waybill_id
+        <where>
+            <if test="query.dailyDate != null and query.dailyDate != ''">
+                AND DATE_FORMAT(COALESCE(w.business_date, w.create_time), '%Y-%m-%d') = #{query.dailyDate}
+            </if>
+            <if test="query.vehicleNumber != null and query.vehicleNumber != ''">
+                AND veh.vehicle_number LIKE CONCAT('%', #{query.vehicleNumber}, '%')
+            </if>
+        </where>
+        ORDER BY cbi.basic_info_id DESC, tab.tabulation_id DESC
+    </select>
+
+    <!-- 编辑运费：已提交核算的运单不允许修改（submit_receive_flag 必须为 0） -->
+    <update id="updateFreight">
+        UPDATE t_waybill
+        SET receive_amount = #{receiveAmount},
+            update_time    = NOW()
+        WHERE waybill_id = #{waybillId}
+          AND enterprise_id = #{enterpriseId}
+          AND IFNULL(submit_receive_flag, 0) = 0
+    </update>
+
+</mapper>

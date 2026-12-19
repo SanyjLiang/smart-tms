@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zeroone.star.statistics.mapper.CustomerGrossProfitMapper">
+
+    <!-- 一次聚合出所有指标，按货主分组；一行 = 一个客户 -->
+    <sql id="profitColumns">
+        s.shipper_id                                                        as shipper_id,
+        s.consignor                                                         as shipper_name,
+        w.enterprise_id                                                     as enterprise_id,
+        coalesce(sum(w.receive_amount), 0)                                  as total_received,
+        coalesce(sum(w.payable_amount), 0)                                  as total_payed,
+        coalesce(sum(w.salary_amount), 0)                                   as driver_wages,
+        coalesce(sum(inv.invoiced), 0)                                      as total_invoices,
+        coalesce(sum(w.receive_amount), 0) - coalesce(sum(inv.invoiced), 0) as unbilled_invoices,
+        coalesce(sum(case when v.business_mode = 1 then w.receive_amount else 0 end), 0) as owned_received,
+        coalesce(sum(case when v.business_mode = 2 then w.receive_amount else 0 end), 0) as affiliated_received,
+        coalesce(sum(case when v.business_mode = 3 then w.receive_amount else 0 end), 0) as dispatched_received,
+        coalesce(sum(case when v.business_mode = 1 then w.payable_amount else 0 end), 0) as owned_amount,
+        coalesce(sum(case when v.business_mode = 2 then w.payable_amount else 0 end), 0) as affiliated_amount,
+        coalesce(sum(case when v.business_mode = 3 then w.payable_amount else 0 end), 0) as dispatched_amount,
+        count(case when v.business_mode = 1 then 1 end)                     as owned_vehicles,
+        count(case when v.business_mode = 2 then 1 end)                     as affiliated_vehicles,
+        count(case when v.business_mode = 3 then 1 end)                     as dispatched_vehicles,
+        count(*)                                                            as waybill_count,
+        coalesce(sum(tc.transit), 0)                                        as in_transit_expenses,
+        round(coalesce(sum(w.receive_amount / (1 + w.tax_point / 100) * w.tax_point / 100), 0), 4) as tax_amount,
+        coalesce(sum(w.profit_amount), 0)                                   as total_profit,
+        (select group_concat(distinct e.actual_name separator '、')
+           from t_shipper_principal p
+           join t_employee e on e.employee_id = p.employee_id
+          where p.shipper_id = s.shipper_id
+            and p.type = 2)                                                 as manager_name
+    </sql>
+
+    <sql id="profitFromAndWhere">
+        from t_waybill w
+        join t_shipper s on s.shipper_id = w.shipper_id
+        join t_vehicle v on v.vehicle_id = w.vehicle_id
+        <!-- 已开票金额：按运单汇总已开票收款单的金额，避免一单多单导致重复计数 -->
+        left join (
+            select rw.waybill_id,
+                   sum(case when ro.invoice_status in (2, 3) then rw.receive_amount else 0 end) as invoiced
+              from t_receive_order_waybill rw
+              join t_receive_order ro on ro.receive_order_id = rw.receive_order_id
+                                      and ro.deleted_flag = 0
+             group by rw.waybill_id
+        ) inv on inv.waybill_id = w.waybill_id
+        <!-- 在途费用：应付费用中分类为异常费用(10)的部分 -->
+        left join (
+            select waybill_id, sum(cost_amount) as transit
+              from t_waybill_cost
+             where cost_item_category = 10
+             group by waybill_id
+        ) tc on tc.waybill_id = w.waybill_id
+        where w.waybill_status &lt;&gt; #{query.excludeStatus}
+        <if test="query.shipperName != null and query.shipperName != ''">
+            and s.consignor like concat('%', #{query.shipperName}, '%')
+        </if>
+        <if test="query.transportMode != null">
+            and w.transport_mode = #{query.transportMode}
+        </if>
+        <if test="query.managers != null and query.managers != ''">
+            and exists (
+                select 1
+                  from t_shipper_principal p2
+                  join t_employee e2 on e2.employee_id = p2.employee_id
+                 where p2.shipper_id = s.shipper_id
+                   and p2.type = 2
+                   and e2.actual_name = #{query.managers}
+            )
+        </if>
+        <if test="query.startDate != null">
+            and w.business_date &gt;= date_format(#{query.startDate}, '%Y-%m-01')
+        </if>
+        <if test="query.endDate != null">
+            and w.business_date &lt; date_add(date_format(#{query.endDate}, '%Y-%m-01'), interval 1 month)
+        </if>
+        group by s.shipper_id, s.consignor, w.enterprise_id
+    </sql>
+
+    <select id="selectProfitList" resultType="com.zeroone.star.statistics.entity.CustomerGrossProfitDetailsDO">
+        select
+        <include refid="profitColumns"/>
+        <include refid="profitFromAndWhere"/>
+        order by total_received desc
+    </select>
+
+    <select id="selectProfitPage" resultType="com.zeroone.star.statistics.entity.CustomerGrossProfitDetailsDO">
+        select
+        <include refid="profitColumns"/>
+        <include refid="profitFromAndWhere"/>
+        order by total_received desc
+    </select>
+
+</mapper>

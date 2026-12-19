@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zeroone.star.oilcard.mapper.OilCardMapper">
+
+    <select id="selectOilCardPage" resultType="com.zeroone.star.project.vo.j7.oil.oilm.OilCardVO">
+        SELECT
+        oc.oil_card_id AS oilCardId,
+        oc.oil_card_no AS oilCardNo,
+        oc.master_oil_card_id AS masterOilCardId,
+        mo.oil_card_no AS masterOilCardNo,
+        oc.type,
+        CASE oc.type WHEN 1 THEN '主卡' WHEN 2 THEN '副卡' ELSE '' END AS typeName,
+        oc.enterprise_id AS enterpriseId,
+        oe.enterprise_name AS enterpriseName,
+        oc.brand,
+        oc.fixed_point_flag AS fixedPointFlag,
+        oc.fuel_type AS fuelType,
+        CASE oc.fuel_type WHEN 1 THEN '柴油' WHEN 2 THEN '汽油' ELSE '' END AS fuelTypeName,
+        oc.purpose,
+        oc.use_time AS useTime,
+        oc.receive_user_id AS receiveUserId,
+        e.actual_name AS receiveUserName,
+        oc.use_driver_id AS useDriverId,
+        d.driver_name AS driverName,
+        oc.use_vehicle_id AS useVehicleId,
+        v.vehicle_number AS vehicleNumber,
+        oc.begin_balance AS beginBalance,
+        oc.balance,
+        oc.pre_distribution_balance AS preDistributionBalance,
+        IFNULL(rc.recharge_amount, 0) AS rechargeAmount,
+        IFNULL(da.distribute_amount, 0) AS distributeBalance,
+        oc.pre_recharge_amount AS preRechargeAmount,
+        oc.disabled_flag AS disabledFlag,
+        oc.create_user_id AS createUserId,
+        oc.create_user_name AS createUserName,
+        oc.create_time AS createTime
+        FROM t_oil_card oc
+        LEFT JOIN t_oil_card mo ON mo.oil_card_id = oc.master_oil_card_id AND mo.deleted_flag = 0
+        LEFT JOIN t_oa_enterprise oe ON oe.enterprise_id = oc.enterprise_id AND oe.deleted_flag = 0
+        LEFT JOIN t_employee e ON e.employee_id = oc.receive_user_id AND e.deleted_flag = 0
+        LEFT JOIN t_driver d ON d.driver_id = oc.use_driver_id AND d.deleted_flag = 0
+        LEFT JOIN t_vehicle v ON v.vehicle_id = oc.use_vehicle_id AND v.deleted_flag = 0
+        LEFT JOIN (
+        SELECT oil_card_id, SUM(change_balance) AS recharge_amount
+        FROM t_oil_card_balance_record
+        WHERE record_type = 1
+        <if test="q.rechargeTimeBegin != null">
+            AND transaction_time &gt;= #{q.rechargeTimeBegin}
+        </if>
+        <if test="q.rechargeTimeEnd != null">
+            AND transaction_time &lt;= #{q.rechargeTimeEnd}
+        </if>
+        GROUP BY oil_card_id
+        ) rc ON rc.oil_card_id = oc.oil_card_id
+        LEFT JOIN (
+        SELECT oil_card_id, SUM(amount) AS distribute_amount
+        FROM t_waybill_oil_card_recharge_apply
+        WHERE audit_status = 3 AND disabled_flag = 0 AND recharge_flag = 0
+        GROUP BY oil_card_id
+        ) da ON da.oil_card_id = oc.oil_card_id
+        <where>
+            oc.deleted_flag = 0
+            <if test="q.type != null">
+                AND oc.type = #{q.type}
+            </if>
+            <if test="q.masterOilCardId != null">
+                AND oc.master_oil_card_id = #{q.masterOilCardId}
+            </if>
+            <if test="q.enterpriseId != null">
+                AND oc.enterprise_id = #{q.enterpriseId}
+            </if>
+            <if test="q.keyword != null and q.keyword != ''">
+                AND (
+                oc.oil_card_no LIKE CONCAT('%', #{q.keyword}, '%')
+                OR oc.create_user_name LIKE CONCAT('%', #{q.keyword}, '%')
+                OR d.driver_name LIKE CONCAT('%', #{q.keyword}, '%')
+                OR v.vehicle_number LIKE CONCAT('%', #{q.keyword}, '%')
+                )
+            </if>
+            <if test="q.fuelType != null">
+                AND oc.fuel_type = #{q.fuelType}
+            </if>
+            <if test="q.disabledFlag != null">
+                AND oc.disabled_flag = #{q.disabledFlag}
+            </if>
+            <if test="q.createTimeBegin != null">
+                AND oc.create_time &gt;= #{q.createTimeBegin}
+            </if>
+            <if test="q.createTimeEnd != null">
+                AND oc.create_time &lt;= #{q.createTimeEnd}
+            </if>
+        </where>
+        ORDER BY IFNULL(oc.update_time, oc.create_time) DESC, oc.oil_card_id DESC
+    </select>
+
+    <!-- 普通查询油卡核心字段（不加锁） -->
+    <select id="selectDoById" resultType="com.zeroone.star.oilcard.entity.OilCardDO">
+        SELECT oil_card_id, master_oil_card_id, enterprise_id, type, disabled_flag, deleted_flag,
+               pre_recharge_amount, balance
+        FROM t_oil_card
+        WHERE oil_card_id = #{id}
+    </select>
+
+    <!-- 行锁查询油卡（用于计划充值、分配副卡、圈回等并发场景） -->
+    <select id="selectForUpdate" resultType="com.zeroone.star.oilcard.entity.OilCardDO">
+        SELECT oil_card_id, master_oil_card_id, enterprise_id, type, disabled_flag, deleted_flag,
+               pre_recharge_amount, balance
+        FROM t_oil_card
+        WHERE oil_card_id = #{id}
+        FOR UPDATE
+    </select>
+
+    <!-- 更新计划充值金额（绝对值） -->
+    <update id="updatePlanRechargeAmount">
+        UPDATE t_oil_card
+        SET pre_recharge_amount = #{amount}, update_time = NOW()
+        WHERE oil_card_id = #{id} AND deleted_flag = 0
+    </update>
+
+    <!-- 计划充值金额增量更新（在原值基础上累加） -->
+    <update id="updatePlanRechargeAmountByIncrement">
+        UPDATE t_oil_card
+        SET pre_recharge_amount = pre_recharge_amount + #{amount}, update_time = NOW()
+        WHERE oil_card_id = #{id} AND deleted_flag = 0
+    </update>
+
+    <!-- 更新油卡余额（分配/圈回场景使用，值由服务层锁内计算） -->
+    <update id="updateBalance">
+        UPDATE t_oil_card
+        SET balance = #{amount}, update_time = NOW()
+        WHERE oil_card_id = #{id} AND deleted_flag = 0
+    </update>
+
+    <!-- 禁用油卡（挂失圈回时禁用副卡） -->
+    <update id="disableById">
+        UPDATE t_oil_card
+        SET disabled_flag = 1, update_time = NOW()
+        WHERE oil_card_id = #{id} AND deleted_flag = 0
+    </update>
+
+</mapper>

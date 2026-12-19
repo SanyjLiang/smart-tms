@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>零壹TMS</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: #001529;
+            overflow: hidden;
+        }
+
+        /* Logo 渐入 */
+        .logo {
+            width: 72px;
+            height: 72px;
+            background: #2d7aff;
+            border-radius: 18px;
+            font-size: 36px;
+            font-weight: 700;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 8px 32px rgba(45, 122, 255, 0.45);
+            animation: fadeInUp .5s ease-out both;
+        }
+
+        .title {
+            color: #fff;
+            font-size: 24px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            margin-top: 18px;
+            animation: fadeInUp .5s ease-out .15s both;
+        }
+
+        /* 加载进度条：2 秒走完，与跳转时间同步 */
+        .progress-track {
+            width: 240px;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 2px;
+            margin-top: 32px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 100%;
+            background: #2d7aff;
+            border-radius: 2px;
+            transform-origin: left;
+            animation: progress 2s ease-in-out forwards;
+        }
+
+        .tip {
+            color: #a6adb4;
+            font-size: 13px;
+            margin-top: 14px;
+            letter-spacing: 2px;
+            animation: fadeInUp .5s ease-out .3s both;
+        }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(12px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes progress {
+            from { transform: scaleX(0); }
+            to   { transform: scaleX(1); }
+        }
+    </style>
+</head>
+<body>
+    <div class="logo">零</div>
+    <div class="title">零壹TMS</div>
+    <div class="progress-track"><div class="progress-bar"></div></div>
+    <div class="tip">正在进入移动端...</div>
+
+    <script>
+        // 动画播放 2 秒后跳转到 移动端登录页
+        setTimeout(function () {
+            window.location.href = 'pages/login/login.html';
+        }, 2000);
+    </script>
+</body>
+</html>

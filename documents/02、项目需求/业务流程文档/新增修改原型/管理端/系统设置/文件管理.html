@@ -1,0 +1,2023 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>零壹TMS · 文件管理</title>
+    <link rel="stylesheet" href="css/common.css">
+    <style>
+        .content-area {
+            flex: 1;
+            padding: 16px;
+            overflow-y: auto;
+        }
+
+        /* ========== 工具栏 ========== */
+        .toolbar-card {
+            background: #fff;
+            border-radius: 8px;
+            padding: 14px 20px;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .toolbar-left {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .btn-primary {
+            background: #1a68e8;
+            color: #fff;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            transition: all 0.15s;
+            white-space: nowrap;
+        }
+
+        .btn-primary:hover {
+            background: #1557c0;
+        }
+
+        .btn-secondary {
+            background: #fff;
+            color: #4e5969;
+            border: 1px solid #d9d9d9;
+            padding: 8px 16px;
+            border-radius: 4px;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            transition: all 0.15s;
+            white-space: nowrap;
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            border-color: #1a68e8;
+            color: #1a68e8;
+        }
+
+        .filter-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .filter-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .filter-label {
+            font-size: 13px;
+            color: #4e5969;
+            font-weight: 500;
+            white-space: nowrap;
+        }
+
+        .filter-input {
+            padding: 7px 12px;
+            border: 1px solid #d9d9d9;
+            border-radius: 4px;
+            font-size: 13px;
+            outline: none;
+            color: #1f2329;
+            width: 180px;
+            transition: border-color 0.15s;
+        }
+
+        .filter-input:focus {
+            border-color: #1a68e8;
+        }
+
+        .filter-select {
+            padding: 7px 12px;
+            border: 1px solid #d9d9d9;
+            border-radius: 4px;
+            font-size: 13px;
+            outline: none;
+            color: #1f2329;
+            background: #fff;
+            cursor: pointer;
+            min-width: 130px;
+        }
+
+        .filter-select:focus {
+            border-color: #1a68e8;
+        }
+
+        /* ========== 分类下拉选择（宽度收紧） ========== */
+        .folder-select-wrap {
+            position: relative;
+            display: inline-block;
+            /* ⭐ 不再固定最小宽度，由内容撑开 */
+        }
+
+        .folder-select-trigger {
+            display: inline-flex;   /* ⭐ 改为 inline-flex 让宽度随内容 */
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 12px;      /* ⭐ 内边距收窄 */
+            border: 1px solid #1a68e8;
+            border-radius: 4px;
+            font-size: 13px;
+            font-weight: 500;
+            background: #e8f3ff;
+            color: #1a68e8;
+            cursor: pointer;
+            transition: all 0.15s;
+            user-select: none;
+            gap: 12px;              /* ⭐ 左右间隔紧凑 */
+            white-space: nowrap;
+        }
+
+        .folder-select-trigger:hover {
+            background: #d6e7ff;
+        }
+
+        .folder-select-trigger .trigger-left {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            min-width: 0;
+        }
+
+        .folder-select-trigger .arrow-icon {
+            font-size: 10px;
+            transition: transform 0.2s;
+            flex-shrink: 0;
+        }
+
+        .folder-select-trigger.open .arrow-icon {
+            transform: rotate(180deg);
+        }
+
+        .folder-select-dropdown {
+            position: absolute;
+            top: calc(100% + 4px);
+            left: 0;
+            min-width: 320px;
+            background: #fff;
+            border: 1px solid #e8eaec;
+            border-radius: 6px;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
+            max-height: 400px;
+            overflow-y: auto;
+            z-index: 1100;
+            padding: 6px 0;
+            display: none;
+        }
+
+        .folder-select-dropdown.show {
+            display: block;
+            animation: dropdownIn 0.15s ease;
+        }
+
+        @keyframes dropdownIn {
+            from { opacity: 0; transform: translateY(-4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .folder-option {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 14px;
+            font-size: 13px;
+            color: #1f2329;
+            cursor: pointer;
+            transition: background 0.12s;
+            user-select: none;
+        }
+
+        .folder-option:hover {
+            background: #f7f9fc;
+        }
+
+        .folder-option.selected {
+            background: #e8f3ff;
+            color: #1a68e8;
+            font-weight: 500;
+        }
+
+        .folder-option .opt-icon {
+            font-size: 15px;
+            flex-shrink: 0;
+        }
+
+        .folder-option .opt-name {
+            flex: 1;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .folder-option .opt-path {
+            font-family: 'SFMono-Regular', Consolas, monospace;
+            font-size: 11px;
+            color: #86909c;
+            background: #f7f8fa;
+            padding: 1px 6px;
+            border-radius: 3px;
+            flex-shrink: 0;
+        }
+
+        .folder-option.selected .opt-path {
+            background: #d6e7ff;
+            color: #1a68e8;
+        }
+
+        .folder-option .opt-check {
+            color: #1a68e8;
+            font-size: 14px;
+            flex-shrink: 0;
+            visibility: hidden;
+        }
+
+        .folder-option.selected .opt-check {
+            visibility: visible;
+        }
+
+        /* ========== 表格卡片 ========== */
+        .table-card {
+            background: #fff;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .table-card-body {
+            overflow-x: auto;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 1200px;
+            font-size: 13px;
+        }
+
+        .data-table thead th {
+            background: #f7f8fa;
+            color: #4e5969;
+            font-weight: 500;
+            text-align: left;
+            padding: 12px 14px;
+            border-bottom: 1px solid #e8eaec;
+            white-space: nowrap;
+        }
+
+        .data-table tbody td {
+            padding: 12px 14px;
+            border-bottom: 1px solid #f0f2f5;
+            color: #1f2329;
+            vertical-align: middle;
+        }
+
+        .data-table tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        .data-table tbody tr:hover {
+            background: #f7f9fc;
+        }
+
+        /* 文件名称列 */
+        .file-name-cell {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+
+        .file-type-icon {
+            width: 34px;
+            height: 34px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 6px;
+            font-size: 16px;
+            flex-shrink: 0;
+            font-weight: 500;
+        }
+
+        .file-type-icon.pdf { background: #fff1f0; color: #f53f3f; }
+        .file-type-icon.doc { background: #e8f3ff; color: #1a68e8; }
+        .file-type-icon.xls { background: #e8ffea; color: #00b42a; }
+        .file-type-icon.img { background: #fff7e8; color: #ff7d00; }
+        .file-type-icon.zip { background: #f5e8ff; color: #8e44d0; }
+        .file-type-icon.other { background: #f2f3f5; color: #4e5969; }
+
+        .file-name-info {
+            min-width: 0;
+            flex: 1;
+        }
+
+        .file-name-text {
+            font-weight: 500;
+            color: #1f2329;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            display: block;
+            cursor: pointer;
+            transition: color 0.15s;
+        }
+
+        .file-name-text:hover {
+            color: #1a68e8;
+            text-decoration: underline;
+        }
+
+        .file-name-sub {
+            font-size: 11.5px;
+            color: #86909c;
+            margin-top: 2px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        /* 文件 Key */
+        .file-key {
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+            font-size: 11.5px;
+            color: #4e5969;
+            background: #f7f8fa;
+            padding: 3px 8px;
+            border-radius: 3px;
+            display: inline-block;
+            max-width: 280px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            vertical-align: middle;
+            cursor: pointer;
+        }
+
+        .file-key:hover {
+            background: #e8f3ff;
+        }
+
+        /* 类型徽章 */
+        .type-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'SFMono-Regular', Consolas, monospace;
+            font-size: 11px;
+            padding: 2px 8px;
+            border-radius: 3px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+            min-width: 44px;
+        }
+
+        .type-badge.pdf { background: #fff1f0; color: #f53f3f; }
+        .type-badge.doc { background: #e8f3ff; color: #1a68e8; }
+        .type-badge.xls { background: #e8ffea; color: #00b42a; }
+        .type-badge.img { background: #fff7e8; color: #ff7d00; }
+        .type-badge.zip { background: #f5e8ff; color: #8e44d0; }
+        .type-badge.other { background: #f2f3f5; color: #4e5969; }
+
+        /* 分类徽章 */
+        .folder-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            font-size: 11.5px;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-weight: 500;
+            white-space: nowrap;
+            background: #f2f3f5;
+            color: #4e5969;
+        }
+
+        .folder-badge.folder-pub { background: #e8ffea; color: #00b42a; }
+        .folder-badge.folder-pri { background: #e8f3ff; color: #1a68e8; }
+
+        .file-size {
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+            font-size: 12.5px;
+            color: #4e5969;
+        }
+
+        .cell-time {
+            font-size: 12.5px;
+            color: #86909c;
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+            white-space: nowrap;
+        }
+
+        .cell-creator {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .creator-avatar {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #e8f3ff;
+            color: #1a68e8;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            font-weight: 600;
+            flex-shrink: 0;
+        }
+
+        .creator-name {
+            color: #1f2329;
+            font-size: 12.5px;
+        }
+
+        /* 操作按钮 */
+        .action-buttons {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            white-space: nowrap;
+        }
+
+        .action-btn {
+            background: transparent;
+            border: none;
+            font-size: 13px;
+            color: #1a68e8;
+            cursor: pointer;
+            padding: 4px 6px;
+            border-radius: 3px;
+            transition: all 0.15s;
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+        }
+
+        .action-btn:hover:not(:disabled) {
+            background: #e8f3ff;
+        }
+
+        /* ⭐ 更多菜单：fixed 定位 */
+        .more-menu {
+            position: fixed;
+            background: #fff;
+            border: 1px solid #e8eaec;
+            border-radius: 4px;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+            min-width: 130px;
+            z-index: 9999;
+            padding: 4px 0;
+            display: none;
+        }
+
+        .more-menu.show {
+            display: block;
+            animation: dropdownIn 0.15s ease;
+        }
+
+        .more-menu-item {
+            padding: 7px 14px;
+            font-size: 13px;
+            color: #1f2329;
+            cursor: pointer;
+            transition: background 0.12s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            white-space: nowrap;
+        }
+
+        .more-menu-item:hover {
+            background: #f7f9fc;
+        }
+
+        .more-menu-item.danger {
+            color: #f53f3f;
+        }
+
+        .more-menu-item.danger:hover {
+            background: #fff1f0;
+        }
+
+        /* 空状态 */
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 80px 20px;
+            color: #86909c;
+            text-align: center;
+        }
+
+        .empty-state .empty-icon {
+            font-size: 56px;
+            margin-bottom: 14px;
+            opacity: 0.4;
+        }
+
+        .empty-state .empty-text {
+            font-size: 14px;
+            margin-bottom: 4px;
+            color: #4e5969;
+        }
+
+        .empty-state .empty-hint {
+            font-size: 12px;
+            color: #c9cdd4;
+        }
+
+        /* 分页 */
+        .pagination {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 12px;
+            padding: 14px 20px;
+            border-top: 1px solid #f0f2f5;
+            font-size: 13px;
+            color: #4e5969;
+            flex-wrap: wrap;
+        }
+
+        .pagination-controls {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .page-nav-btn {
+            min-width: 30px;
+            height: 30px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid #d9d9d9;
+            border-radius: 4px;
+            background: #fff;
+            cursor: pointer;
+            font-size: 13px;
+            color: #4e5969;
+            padding: 0 8px;
+            transition: all 0.15s;
+            user-select: none;
+        }
+
+        .page-nav-btn:hover:not(:disabled):not(.disabled) {
+            border-color: #1a68e8;
+            color: #1a68e8;
+        }
+
+        .page-nav-btn:disabled,
+        .page-nav-btn.disabled {
+            color: #c9cdd4;
+            background: #f7f8fa;
+            cursor: not-allowed;
+        }
+
+        .page-nav-btn.active {
+            background: #1a68e8;
+            border-color: #1a68e8;
+            color: #fff;
+        }
+
+        .page-size-select {
+            height: 30px;
+            padding: 0 8px;
+            border: 1px solid #d9d9d9;
+            border-radius: 4px;
+            background: #fff;
+            font-size: 13px;
+            color: #4e5969;
+            cursor: pointer;
+            outline: none;
+        }
+
+        .page-size-select:focus {
+            border-color: #1a68e8;
+        }
+
+        /* ========== 弹窗 ========== */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.45);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            padding: 24px;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.2s ease, visibility 0.2s;
+        }
+
+        .modal-overlay.show {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal-card {
+            width: 100%;
+            max-width: 560px;
+            background: #ffffff;
+            border-radius: 8px;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.15);
+            max-height: 90vh;
+            overflow-y: auto;
+            transform: scale(0.96) translateY(10px);
+            transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .modal-overlay.show .modal-card {
+            transform: scale(1) translateY(0);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 24px;
+            border-bottom: 1px solid #e8eaec;
+        }
+
+        .modal-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #1f2329;
+        }
+
+        .modal-close {
+            width: 28px;
+            height: 28px;
+            background: transparent;
+            border: none;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #86909c;
+            font-size: 18px;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .modal-close:hover {
+            background: #f2f3f5;
+            color: #4e5969;
+        }
+
+        .modal-body {
+            padding: 24px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 18px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .form-label {
+            font-size: 13px;
+            font-weight: 500;
+            color: #1f2329;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .required-star {
+            color: #f53f3f;
+            font-size: 14px;
+            line-height: 1;
+        }
+
+        .form-input, .form-select {
+            padding: 8px 12px;
+            border: 1px solid #d9d9d9;
+            border-radius: 4px;
+            font-size: 13px;
+            background: #ffffff;
+            color: #1f2329;
+            outline: none;
+            width: 100%;
+            transition: border-color 0.15s, box-shadow 0.15s;
+        }
+
+        .form-input:focus, .form-select:focus {
+            border-color: #1a68e8;
+            box-shadow: 0 0 0 2px rgba(26, 104, 232, 0.1);
+        }
+
+        .form-input::placeholder {
+            color: #c9cdd4;
+        }
+
+        .form-input.error, .form-select.error {
+            border-color: #f53f3f;
+            box-shadow: 0 0 0 2px rgba(245, 63, 63, 0.1);
+        }
+
+        .form-input[readonly] {
+            background: #f7f8fa;
+            color: #86909c;
+            cursor: not-allowed;
+        }
+
+        .field-hint {
+            font-size: 12px;
+            color: #86909c;
+            margin-top: 2px;
+        }
+
+        /* 上传区域 */
+        .upload-area {
+            border: 2px dashed #d9d9d9;
+            border-radius: 8px;
+            padding: 32px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: #fafbfc;
+        }
+
+        .upload-area:hover {
+            border-color: #1a68e8;
+            background: #f5f9ff;
+        }
+
+        .upload-area.dragover {
+            border-color: #1a68e8;
+            background: #e8f3ff;
+        }
+
+        .upload-icon {
+            font-size: 40px;
+            color: #1a68e8;
+            margin-bottom: 10px;
+            display: block;
+        }
+
+        .upload-title {
+            font-size: 14px;
+            color: #1f2329;
+            font-weight: 500;
+            margin-bottom: 4px;
+        }
+
+        .upload-title .link {
+            color: #1a68e8;
+            text-decoration: underline;
+        }
+
+        .upload-hint {
+            font-size: 12px;
+            color: #86909c;
+        }
+
+        /* 已选文件 */
+        .selected-files-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        .selected-file {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 14px;
+            background: #f7f9fc;
+            border: 1px solid #e8eaec;
+            border-radius: 6px;
+        }
+
+        .selected-file .file-icon-wrap {
+            width: 36px;
+            height: 36px;
+            border-radius: 6px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            flex-shrink: 0;
+            background: #fff;
+            border: 1px solid #e8eaec;
+        }
+
+        .selected-file .file-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .selected-file .file-name {
+            font-size: 13px;
+            font-weight: 500;
+            color: #1f2329;
+            margin-bottom: 2px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .selected-file .file-meta {
+            font-size: 12px;
+            color: #86909c;
+        }
+
+        .selected-file .file-remove {
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            border: none;
+            background: #f2f3f5;
+            color: #4e5969;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            flex-shrink: 0;
+            transition: all 0.15s;
+        }
+
+        .selected-file .file-remove:hover {
+            background: #ffece8;
+            color: #f53f3f;
+        }
+
+        .modal-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            padding: 14px 24px;
+            border-top: 1px solid #e8eaec;
+            background: #fafbfc;
+            border-radius: 0 0 8px 8px;
+        }
+
+        .btn-outline {
+            background: #ffffff;
+            border: 1px solid #d9d9d9;
+            color: #4e5969;
+            padding: 7px 18px;
+            border-radius: 4px;
+            font-weight: 500;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .btn-outline:hover {
+            border-color: #1a68e8;
+            color: #1a68e8;
+        }
+
+        .btn-solid {
+            background: #1a68e8;
+            border: none;
+            color: white;
+            padding: 7px 22px;
+            border-radius: 4px;
+            font-weight: 500;
+            font-size: 13px;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+
+        .btn-solid:hover {
+            background: #1557c0;
+        }
+
+        .btn-solid:disabled {
+            background: #c9cdd4;
+            cursor: not-allowed;
+        }
+
+        /* 删除确认 */
+        .confirm-modal {
+            width: 100%;
+            max-width: 420px;
+            background: #ffffff;
+            border-radius: 8px;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.15);
+            transform: scale(0.96) translateY(10px);
+            transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+            overflow: hidden;
+        }
+
+        .modal-overlay.show .confirm-modal {
+            transform: scale(1) translateY(0);
+        }
+
+        .confirm-body {
+            padding: 28px 28px 20px;
+            display: flex;
+            gap: 16px;
+            align-items: flex-start;
+        }
+
+        .confirm-icon {
+            width: 44px;
+            height: 44px;
+            flex-shrink: 0;
+            border-radius: 50%;
+            background: #fff1f0;
+            color: #f53f3f;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+        }
+
+        .confirm-content {
+            flex: 1;
+            padding-top: 2px;
+        }
+
+        .confirm-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #1f2329;
+            margin-bottom: 8px;
+        }
+
+        .confirm-message {
+            font-size: 13px;
+            color: #4e5969;
+            line-height: 1.6;
+            word-break: break-all;
+        }
+
+        .confirm-message strong {
+            color: #1f2329;
+            font-weight: 600;
+        }
+
+        .confirm-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            padding: 12px 28px 20px;
+        }
+
+        .btn-danger {
+            background: #f53f3f;
+            border: none;
+            color: white;
+            padding: 7px 22px;
+            border-radius: 4px;
+            font-weight: 500;
+            font-size: 13px;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+
+        .btn-danger:hover {
+            background: #cb2634;
+        }
+
+        /* 文件预览弹窗 */
+        .preview-modal {
+            width: 100%;
+            max-width: 900px;
+            background: #1f2329;
+            border-radius: 8px;
+            overflow: hidden;
+            transform: scale(0.96);
+            transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+            display: flex;
+            flex-direction: column;
+            max-height: 90vh;
+        }
+
+        .modal-overlay.show .preview-modal {
+            transform: scale(1);
+        }
+
+        .preview-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 14px 20px;
+            background: #0f1419;
+            border-bottom: 1px solid #2a323b;
+        }
+
+        .preview-title {
+            font-size: 14px;
+            color: #fff;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+        }
+
+        .preview-title .file-name-text {
+            color: #fff;
+            font-weight: 500;
+        }
+
+        .preview-title .file-size-text {
+            font-size: 12px;
+            color: #86909c;
+        }
+
+        .preview-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .preview-actions .preview-btn {
+            background: transparent;
+            border: none;
+            color: #a6adb4;
+            font-size: 14px;
+            cursor: pointer;
+            padding: 6px 10px;
+            border-radius: 4px;
+            transition: all 0.15s;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .preview-actions .preview-btn:hover {
+            background: #2a323b;
+            color: #fff;
+        }
+
+        .preview-body {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: auto;
+            padding: 24px;
+            background: #0f1419;
+            min-height: 400px;
+        }
+
+        .preview-placeholder {
+            text-align: center;
+            color: #86909c;
+        }
+
+        .preview-placeholder .ph-icon {
+            font-size: 72px;
+            margin-bottom: 14px;
+            opacity: 0.6;
+        }
+
+        .preview-placeholder .ph-text {
+            font-size: 14px;
+            margin-bottom: 4px;
+            color: #a6adb4;
+        }
+
+        .preview-placeholder .ph-hint {
+            font-size: 12px;
+            color: #4e5969;
+        }
+    </style>
+</head>
+<body>
+    <aside class="sidebar"></aside>
+
+    <div class="main-wrapper">
+        <header class="top-header"></header>
+
+        <div class="content-area">
+            <div class="toolbar-card">
+                <div class="toolbar-left">
+                    <button class="btn-primary" id="btnUploadFile">+ 上传文件</button>
+
+                    <div class="folder-select-wrap" id="folderSelectWrap">
+                        <div class="folder-select-trigger" id="folderSelectTrigger">
+                            <span class="trigger-left" id="folderTriggerLeft">
+                                <span>📁</span>
+                                <span>全部文件</span>
+                            </span>
+                            <span class="arrow-icon">▼</span>
+                        </div>
+                        <div class="folder-select-dropdown" id="folderSelectDropdown"></div>
+                    </div>
+                </div>
+                <div class="filter-row">
+                    <div class="filter-item">
+                        <span class="filter-label">文件名：</span>
+                        <input type="text" class="filter-input" id="filterName" placeholder="搜索文件名">
+                    </div>
+                    <div class="filter-item">
+                        <span class="filter-label">类型：</span>
+                        <select class="filter-select" id="filterType">
+                            <option value="">全部</option>
+                            <option value="pdf">PDF</option>
+                            <option value="doc">Word</option>
+                            <option value="xls">Excel</option>
+                            <option value="img">图片</option>
+                            <option value="zip">压缩包</option>
+                            <option value="other">其他</option>
+                        </select>
+                    </div>
+                    <button class="btn-secondary" id="btnReset">重置</button>
+                </div>
+            </div>
+
+            <div class="table-card">
+                <div class="table-card-body">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 280px;">文件名称</th>
+                                <th style="width: 130px;">分类</th>
+                                <th style="width: 100px;">类型</th>
+                                <th style="width: 110px;">大小</th>
+                                <th style="width: 340px;">文件Key</th>
+                                <th style="width: 130px;">上传人</th>
+                                <th style="width: 170px;">上传时间</th>
+                                <th style="width: 220px;">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="fileTableBody"></tbody>
+                    </table>
+                </div>
+
+                <div class="pagination">
+                    <div class="pagination-controls">
+                        <button class="page-nav-btn" id="prevBtn">‹</button>
+                        <span id="pageNumbers" style="display:flex; gap:6px;"></span>
+                        <button class="page-nav-btn" id="nextBtn">›</button>
+                        <select class="page-size-select" id="pageSizeSelect">
+                            <option value="10" selected>10 条/页</option>
+                            <option value="20">20 条/页</option>
+                            <option value="50">50 条/页</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 全局更多菜单 -->
+    <div class="more-menu" id="globalMoreMenu">
+        <div class="more-menu-item" data-action="rename">✏️ 重命名</div>
+        <div class="more-menu-item" data-action="move">📁 移动分类</div>
+        <div class="more-menu-item" data-action="copy-key">📋 复制Key</div>
+        <div class="more-menu-item danger" data-action="delete">🗑️ 删除</div>
+    </div>
+
+    <!-- 上传文件弹窗 -->
+    <div class="modal-overlay" id="uploadModal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <div class="modal-title">上传文件</div>
+                <button class="modal-close" id="btnUploadCloseModal">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <div class="form-label"><span class="required-star">*</span> 文件夹分类</div>
+                        <select class="form-select" id="uploadFolderType"></select>
+                        <div class="field-hint" id="uploadPathHint"></div>
+                    </div>
+
+                    <div class="form-group">
+                        <div class="form-label"><span class="required-star">*</span> 选择文件</div>
+                        <div class="upload-area" id="uploadArea">
+                            <span class="upload-icon">📤</span>
+                            <div class="upload-title">点击此处 <span class="link">选择文件</span> 或拖拽到此处</div>
+                            <div class="upload-hint">支持 PDF、Word、Excel、图片、压缩包等，单文件不超过 50MB</div>
+                        </div>
+                        <div class="selected-files-list" id="selectedFilesList"></div>
+                        <input type="file" id="fileInput" style="display: none;" multiple>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-outline" id="btnUploadCancel">取消</button>
+                <button class="btn-solid" id="btnUploadSave" disabled>确认上传</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 重命名弹窗 -->
+    <div class="modal-overlay" id="renameModal">
+        <div class="modal-card" style="max-width: 480px;">
+            <div class="modal-header">
+                <div class="modal-title">重命名文件</div>
+                <button class="modal-close" id="btnRenameCloseModal">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <div class="form-label">当前文件Key</div>
+                        <input class="form-input" id="renameFileKey" type="text" readonly>
+                    </div>
+                    <div class="form-group">
+                        <div class="form-label"><span class="required-star">*</span> 新文件名</div>
+                        <input class="form-input" id="renameFileName" type="text" placeholder="请输入新文件名" maxlength="100">
+                        <div class="field-hint">不含扩展名，扩展名保持不变</div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-outline" id="btnRenameCancel">取消</button>
+                <button class="btn-solid" id="btnRenameSave">确认重命名</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 移动分类弹窗 -->
+    <div class="modal-overlay" id="moveModal">
+        <div class="modal-card" style="max-width: 480px;">
+            <div class="modal-header">
+                <div class="modal-title">移动到分类</div>
+                <button class="modal-close" id="btnMoveCloseModal">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <div class="form-label">文件</div>
+                        <input class="form-input" id="moveFileName" type="text" readonly>
+                    </div>
+                    <div class="form-group">
+                        <div class="form-label">目标文件夹分类</div>
+                        <select class="form-select" id="moveFolderType"></select>
+                        <div class="field-hint" id="moveHint"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-outline" id="btnMoveCancel">取消</button>
+                <button class="btn-solid" id="btnMoveSave">确认移动</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 文件预览弹窗 -->
+    <div class="modal-overlay" id="previewModal">
+        <div class="preview-modal">
+            <div class="preview-header">
+                <div class="preview-title" id="previewTitle"></div>
+                <div class="preview-actions">
+                    <button class="preview-btn" id="btnPreviewDownload">📥 下载</button>
+                    <button class="preview-btn" id="btnPreviewClose">✕</button>
+                </div>
+            </div>
+            <div class="preview-body" id="previewBody"></div>
+        </div>
+    </div>
+
+    <!-- 删除确认弹窗 -->
+    <div class="modal-overlay" id="deleteConfirmModal">
+        <div class="confirm-modal">
+            <div class="confirm-body">
+                <div class="confirm-icon">!</div>
+                <div class="confirm-content">
+                    <div class="confirm-title">确认删除</div>
+                    <div class="confirm-message" id="deleteConfirmMessage">确定要删除吗？</div>
+                </div>
+            </div>
+            <div class="confirm-actions">
+                <button class="btn-outline" id="btnDeleteCancel">取消</button>
+                <button class="btn-danger" id="btnDeleteConfirm">确认删除</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script src="../js/common.js"></script>
+    <script>
+        const FOLDER_TYPES = [
+            { type: 1,  name: '通用',         icon: '📂', path: 'pu/common/',           scope: 'public'  },
+            { type: 2,  name: '货主相关',     icon: '📦', path: 'pr/shipper/',          scope: 'private' },
+            { type: 3,  name: '司机',         icon: '👤', path: 'pr/driver/',           scope: 'private' },
+            { type: 4,  name: '车辆',         icon: '🚛', path: 'pr/vehicle/',          scope: 'private' },
+            { type: 5,  name: '挂车',         icon: '🚋', path: 'pr/bracket/',          scope: 'private' },
+            { type: 6,  name: '车队',         icon: '🚚', path: 'pr/fleet/',            scope: 'private' },
+            { type: 7,  name: '合同',         icon: '📝', path: 'pr/contract/',         scope: 'private' },
+            { type: 8,  name: '通知/公告',    icon: '📢', path: 'pr/notice/',           scope: 'private' },
+            { type: 9,  name: '运单凭证',     icon: '🎫', path: 'pr/waybill-voucher/',  scope: 'private' },
+            { type: 10, name: '付款单',       icon: '💵', path: 'pr/pay-order/',        scope: 'private' },
+            { type: 11, name: '收款单',       icon: '💰', path: 'pr/receive-order/',    scope: 'private' },
+            { type: 12, name: '帮助中心',     icon: '❓', path: 'pr/help-doc/',         scope: 'private' },
+            { type: 13, name: '意见反馈',     icon: '💬', path: 'pr/feedback/',         scope: 'private' },
+            { type: 14, name: '保险',         icon: '🛡️', path: 'pr/insurance/',        scope: 'private' },
+            { type: 15, name: '车辆费用',     icon: '💸', path: 'pr/vehicle-cost/',     scope: 'private' },
+            { type: 16, name: '订单',         icon: '📋', path: 'pr/order/',            scope: 'private' },
+            { type: 17, name: '固定资产',     icon: '🏢', path: 'pr/fixed-asset/',      scope: 'private' },
+            { type: 18, name: '低值易耗品',   icon: '📎', path: 'pr/consumables/',      scope: 'private' },
+            { type: 19, name: '移动APP',      icon: '📱', path: 'pr/mobile_app/',       scope: 'private' },
+            { type: 20, name: '自有车',       icon: '🚗', path: 'pr/car-cost/',         scope: 'private' }
+        ];
+
+        let fileData = [
+            {
+                fileId: 151,
+                folderType: 1,
+                fileName: 'QQ截图20261012170900.png',
+                fileSize: 7257,
+                fileKey: 'pu/common/4d10b6a66c564db18ff9ada0eca73cbd20261012170906.png',
+                fileType: 'png',
+                creatorId: 6,
+                creatorName: '零壹',
+                createTime: '2026-10-12 17:09:06',
+                updateTime: '2026-10-12 17:09:06'
+            },
+            {
+                fileId: 152,
+                folderType: 1,
+                fileName: 'company.jpg',
+                fileSize: 4259,
+                fileKey: 'pu/common/608689c53c7b4258b7999f8b0ae42cfb20261012203400.jpg',
+                fileType: 'jpg',
+                creatorId: 6,
+                creatorName: '零壹',
+                createTime: '2026-10-12 20:34:00',
+                updateTime: '2026-10-12 20:34:00'
+            }
+        ];
+
+        let nextFileId = 153;
+        let activeFolderType = 0;
+        let folderDropdownOpen = false;
+        let deletingFileId = null;
+        let renamingFileId = null;
+        let movingFileId = null;
+        let pendingUploadFiles = [];
+        let currentMoreMenuFileId = null;
+        let currentPage = 1;
+        let pageSize = 10;
+        let filterName = '';
+        let filterType = '';
+
+        const fileTableBody = document.getElementById('fileTableBody');
+        const pageNumbers = document.getElementById('pageNumbers');
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const pageSizeSelect = document.getElementById('pageSizeSelect');
+        const filterNameInput = document.getElementById('filterName');
+        const filterTypeSelect = document.getElementById('filterType');
+        const btnReset = document.getElementById('btnReset');
+        const btnUploadFile = document.getElementById('btnUploadFile');
+        const toast = document.getElementById('toast');
+        const folderSelectWrap = document.getElementById('folderSelectWrap');
+        const folderSelectTrigger = document.getElementById('folderSelectTrigger');
+        const folderTriggerLeft = document.getElementById('folderTriggerLeft');
+        const folderSelectDropdown = document.getElementById('folderSelectDropdown');
+        const globalMoreMenu = document.getElementById('globalMoreMenu');
+
+        function escapeHtml(str) {
+            if (str === null || str === undefined) return '';
+            return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        function showToast(msg, type = 'success') {
+            toast.textContent = (type === 'success' ? '✓ ' : '✕ ') + msg;
+            toast.className = 'toast show ' + type;
+            clearTimeout(toast._timer);
+            toast._timer = setTimeout(() => { toast.className = 'toast'; }, 2000);
+        }
+
+        function formatFileSize(bytes) {
+            if (bytes === null || bytes === undefined) return '—';
+            if (bytes < 1024) return bytes + ' B';
+            if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(2) + ' KB';
+            if (bytes < 1024 * 1024 * 1024) return (bytes / 1024 / 1024).toFixed(2) + ' MB';
+            return (bytes / 1024 / 1024 / 1024).toFixed(2) + ' GB';
+        }
+
+        function getFileIconClass(fileType) {
+            const t = (fileType || '').toLowerCase();
+            if (t === 'pdf') return 'pdf';
+            if (['doc', 'docx'].includes(t)) return 'doc';
+            if (['xls', 'xlsx', 'csv'].includes(t)) return 'xls';
+            if (['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'svg'].includes(t)) return 'img';
+            if (['zip', 'rar', '7z', 'tar', 'gz'].includes(t)) return 'zip';
+            return 'other';
+        }
+
+        function getFileIcon(fileType) {
+            const cls = getFileIconClass(fileType);
+            const map = { pdf: '📕', doc: '📘', xls: '📗', img: '🖼️', zip: '🗜️', other: '📄' };
+            return map[cls] || '📄';
+        }
+
+        function getFolderTypeInfo(type) {
+            return FOLDER_TYPES.find(f => f.type === type) || { type: 0, name: '未知', icon: '📁', path: '', scope: 'private' };
+        }
+
+        function isImage(fileType) {
+            const t = (fileType || '').toLowerCase();
+            return ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'svg'].includes(t);
+        }
+
+        function isPdf(fileType) {
+            return (fileType || '').toLowerCase() === 'pdf';
+        }
+
+        function getFilteredFiles() {
+            let list = fileData.slice();
+            if (activeFolderType !== 0) list = list.filter(f => f.folderType === activeFolderType);
+            if (filterName) {
+                const kw = filterName.toLowerCase();
+                list = list.filter(f => (f.fileName || '').toLowerCase().includes(kw));
+            }
+            if (filterType) {
+                if (filterType === 'other') list = list.filter(f => getFileIconClass(f.fileType) === 'other');
+                else if (filterType === 'img') list = list.filter(f => isImage(f.fileType));
+                else if (filterType === 'doc') list = list.filter(f => ['doc', 'docx'].includes((f.fileType || '').toLowerCase()));
+                else if (filterType === 'xls') list = list.filter(f => ['xls', 'xlsx', 'csv'].includes((f.fileType || '').toLowerCase()));
+                else list = list.filter(f => (f.fileType || '').toLowerCase() === filterType);
+            }
+            list.sort((a, b) => new Date(b.createTime) - new Date(a.createTime));
+            return list;
+        }
+
+        function renderFolderSelect() {
+            if (activeFolderType === 0) {
+                folderTriggerLeft.innerHTML = `<span>📁</span><span>全部文件</span>`;
+            } else {
+                const ft = getFolderTypeInfo(activeFolderType);
+                folderTriggerLeft.innerHTML = `<span>${ft.icon}</span><span>${ft.name}</span>`;
+            }
+
+            let html = `
+                <div class="folder-option ${activeFolderType === 0 ? 'selected' : ''}" data-folder-type="0">
+                    <span class="opt-icon">📁</span>
+                    <span class="opt-name">全部文件</span>
+                    <span class="opt-check">✓</span>
+                </div>
+                <div style="height:1px; background:#f0f2f5; margin: 4px 0;"></div>
+            `;
+            FOLDER_TYPES.forEach(ft => {
+                const isSelected = activeFolderType === ft.type;
+                html += `
+                    <div class="folder-option ${isSelected ? 'selected' : ''}" data-folder-type="${ft.type}">
+                        <span class="opt-icon">${ft.icon}</span>
+                        <span class="opt-name">${ft.name}</span>
+                        <span class="opt-path">${ft.path}</span>
+                        <span class="opt-check">✓</span>
+                    </div>
+                `;
+            });
+            folderSelectDropdown.innerHTML = html;
+        }
+
+        function toggleFolderDropdown(open) {
+            folderDropdownOpen = typeof open === 'boolean' ? open : !folderDropdownOpen;
+            if (folderDropdownOpen) {
+                folderSelectDropdown.classList.add('show');
+                folderSelectTrigger.classList.add('open');
+            } else {
+                folderSelectDropdown.classList.remove('show');
+                folderSelectTrigger.classList.remove('open');
+            }
+        }
+
+        function openMoreMenu(btn, fileId) {
+            currentMoreMenuFileId = fileId;
+            globalMoreMenu.classList.add('show');
+            const rect = btn.getBoundingClientRect();
+            const menuRect = globalMoreMenu.getBoundingClientRect();
+            const menuWidth = menuRect.width || 130;
+            const menuHeight = menuRect.height || 160;
+            const viewportH = window.innerHeight;
+            const viewportW = window.innerWidth;
+            let left = rect.right - menuWidth;
+            if (left < 8) left = 8;
+            if (left + menuWidth > viewportW - 8) left = viewportW - menuWidth - 8;
+            let top = rect.bottom + 4;
+            if (top + menuHeight > viewportH - 8) {
+                top = rect.top - menuHeight - 4;
+                if (top < 8) top = 8;
+            }
+            globalMoreMenu.style.left = left + 'px';
+            globalMoreMenu.style.top = top + 'px';
+        }
+
+        function closeMoreMenu() {
+            globalMoreMenu.classList.remove('show');
+            currentMoreMenuFileId = null;
+        }
+
+        function renderTable() {
+            const allFiles = getFilteredFiles();
+            const total = allFiles.length;
+            const totalPages = Math.max(1, Math.ceil(total / pageSize));
+            if (currentPage > totalPages) currentPage = totalPages;
+            if (currentPage < 1) currentPage = 1;
+            const start = (currentPage - 1) * pageSize;
+            const pageData = allFiles.slice(start, start + pageSize);
+
+            if (total === 0) {
+                const emptyText = filterName || filterType
+                    ? '未找到匹配的文件'
+                    : (activeFolderType === 0 ? '暂无文件' : `「${getFolderTypeInfo(activeFolderType).name}」分类下暂无文件`);
+                fileTableBody.innerHTML = `
+                    <tr>
+                        <td colspan="8">
+                            <div class="empty-state">
+                                <div class="empty-icon">📂</div>
+                                <div class="empty-text">${emptyText}</div>
+                                <div class="empty-hint">点击左上角「上传文件」按钮添加文件</div>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            } else {
+                fileTableBody.innerHTML = pageData.map(f => {
+                    const ft = getFolderTypeInfo(f.folderType);
+                    const iconCls = getFileIconClass(f.fileType);
+                    const icon = getFileIcon(f.fileType);
+                    const creatorInitial = (f.creatorName || '?').charAt(0);
+                    const folderClass = ft.scope === 'public' ? 'folder-pub' : 'folder-pri';
+                    return `
+                        <tr data-id="${f.fileId}">
+                            <td>
+                                <div class="file-name-cell">
+                                    <span class="file-type-icon ${iconCls}">${icon}</span>
+                                    <div class="file-name-info">
+                                        <span class="file-name-text" data-action="preview" data-id="${f.fileId}" title="点击预览">${escapeHtml(f.fileName)}</span>
+                                        <span class="file-name-sub">ID: ${f.fileId}</span>
+                                    </div>
+                                </div>
+                            </td>
+                            <td><span class="folder-badge ${folderClass}">${ft.icon} ${ft.name}</span></td>
+                            <td><span class="type-badge ${iconCls}">${escapeHtml(f.fileType)}</span></td>
+                            <td><span class="file-size">${formatFileSize(f.fileSize)}</span></td>
+                            <td><span class="file-key" title="${escapeHtml(f.fileKey)}" data-action="copy-key" data-id="${f.fileId}">${escapeHtml(f.fileKey)}</span></td>
+                            <td>
+                                <div class="cell-creator">
+                                    <span class="creator-avatar">${escapeHtml(creatorInitial)}</span>
+                                    <span class="creator-name">${escapeHtml(f.creatorName || '—')}</span>
+                                </div>
+                            </td>
+                            <td><span class="cell-time">${escapeHtml(f.createTime)}</span></td>
+                            <td>
+                                <div class="action-buttons">
+                                    <button class="action-btn" data-action="preview" data-id="${f.fileId}">预览</button>
+                                    <button class="action-btn" data-action="download" data-id="${f.fileId}">下载</button>
+                                    <button class="action-btn" data-action="more" data-id="${f.fileId}">更多 ▾</button>
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+            renderPagination(total, totalPages);
+        }
+
+        function renderPagination(total, totalPages) {
+            prevBtn.disabled = currentPage <= 1;
+            nextBtn.disabled = currentPage >= totalPages;
+            const pages = [];
+            const maxVisible = 5;
+            let startPage = Math.max(1, currentPage - Math.floor(maxVisible / 2));
+            let endPage = Math.min(totalPages, startPage + maxVisible - 1);
+            if (endPage - startPage + 1 < maxVisible) startPage = Math.max(1, endPage - maxVisible + 1);
+            if (startPage > 1) { pages.push(1); if (startPage > 2) pages.push('...'); }
+            for (let i = startPage; i <= endPage; i++) pages.push(i);
+            if (endPage < totalPages) { if (endPage < totalPages - 1) pages.push('...'); pages.push(totalPages); }
+            pageNumbers.innerHTML = pages.map(p => {
+                if (p === '...') return `<span style="color:#c9cdd4; padding:0 4px; font-size:13px;">···</span>`;
+                const active = p === currentPage ? 'active' : '';
+                return `<button class="page-nav-btn ${active}" data-page="${p}">${p}</button>`;
+            }).join('');
+        }
+
+        function updateUploadPathHint() {
+            const ft = getFolderTypeInfo(parseInt(document.getElementById('uploadFolderType').value, 10));
+            document.getElementById('uploadPathHint').innerHTML = `
+                存储路径：<code style="font-family:monospace; color:#1a68e8; font-weight:600;">${escapeHtml(ft.path)}</code>
+            `;
+        }
+
+        function openUploadModal() {
+            pendingUploadFiles = [];
+            document.getElementById('uploadFolderType').innerHTML = FOLDER_TYPES.map(ft =>
+                `<option value="${ft.type}">${ft.icon} ${ft.name}（${ft.path}）</option>`
+            ).join('');
+            if (activeFolderType > 0) document.getElementById('uploadFolderType').value = String(activeFolderType);
+            updateUploadPathHint();
+            renderSelectedFiles();
+            document.getElementById('uploadModal').classList.add('show');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeUploadModal() {
+            document.getElementById('uploadModal').classList.remove('show');
+            document.body.style.overflow = '';
+            document.getElementById('fileInput').value = '';
+        }
+
+        function renderSelectedFiles() {
+            const listEl = document.getElementById('selectedFilesList');
+            const uploadArea = document.getElementById('uploadArea');
+            const saveBtn = document.getElementById('btnUploadSave');
+            if (pendingUploadFiles.length === 0) {
+                listEl.innerHTML = '';
+                uploadArea.style.display = 'block';
+                saveBtn.disabled = true;
+                return;
+            }
+            uploadArea.style.display = 'none';
+            saveBtn.disabled = false;
+            listEl.innerHTML = pendingUploadFiles.map((f, idx) => {
+                const iconCls = getFileIconClass(f.type);
+                const icon = getFileIcon(f.type);
+                return `
+                    <div class="selected-file">
+                        <span class="file-icon-wrap ${iconCls}">${icon}</span>
+                        <div class="file-info">
+                            <div class="file-name" title="${escapeHtml(f.name)}">${escapeHtml(f.name)}</div>
+                            <div class="file-meta">${formatFileSize(f.size)} · ${escapeHtml(f.type.toUpperCase())}</div>
+                        </div>
+                        <button class="file-remove" data-index="${idx}" title="移除">✕</button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function handleFilesSelected(files) {
+            if (!files || files.length === 0) return;
+            for (const file of files) {
+                if (file.size > 50 * 1024 * 1024) {
+                    showToast(`文件「${file.name}」超过 50MB，已跳过`, 'error');
+                    continue;
+                }
+                const type = (file.name.split('.').pop() || 'unknown').toLowerCase();
+                pendingUploadFiles.push({ name: file.name, size: file.size, type });
+            }
+            renderSelectedFiles();
+        }
+
+        function saveUpload() {
+            if (pendingUploadFiles.length === 0) { showToast('请选择文件', 'error'); return; }
+            const folderType = parseInt(document.getElementById('uploadFolderType').value, 10);
+            const folderInfo = getFolderTypeInfo(folderType);
+            const now = new Date().toISOString().slice(0, 19).replace('T', ' ');
+            pendingUploadFiles.forEach(f => {
+                const safeName = f.name.replace(/[^a-zA-Z0-9\u4e00-\u9fa5._-]/g, '_');
+                const randomHash = Math.random().toString(16).slice(2, 10) + Math.random().toString(16).slice(2, 10);
+                const timestamp = now.replace(/[-: ]/g, '');
+                const fileKey = `${folderInfo.path}${randomHash}${timestamp}.${f.type}`;
+                fileData.push({
+                    fileId: nextFileId++, folderType, fileName: f.name, fileSize: f.size,
+                    fileKey, fileType: f.type, creatorId: 6, creatorName: '零壹',
+                    createTime: now, updateTime: now
+                });
+            });
+            showToast(`成功上传 ${pendingUploadFiles.length} 个文件`);
+            closeUploadModal();
+            renderFolderSelect();
+            renderTable();
+        }
+
+        function openPreview(fileId) {
+            const f = fileData.find(x => x.fileId === fileId);
+            if (!f) return;
+            const titleEl = document.getElementById('previewTitle');
+            titleEl.innerHTML = `<span>${getFileIcon(f.fileType)}</span><span class="file-name-text">${escapeHtml(f.fileName)}</span><span class="file-size-text">${formatFileSize(f.fileSize)}</span>`;
+            const bodyEl = document.getElementById('previewBody');
+            const downloadBtn = document.getElementById('btnPreviewDownload');
+            downloadBtn.onclick = () => downloadFile(f.fileId);
+            if (isImage(f.fileType)) {
+                bodyEl.innerHTML = `
+                    <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; width:100%; height:100%;">
+                        <div style="background: #2a323b; border-radius: 8px; padding: 40px 60px; text-align: center; color: #a6adb4;">
+                            <div style="font-size: 80px; margin-bottom: 16px;">🖼️</div>
+                            <div style="font-size: 14px; margin-bottom: 6px;">${escapeHtml(f.fileName)}</div>
+                            <div style="font-size: 12px; color: #86909c;">图片预览区域（实际为真实图片）</div>
+                            <div style="font-size: 11px; color: #4e5969; margin-top: 14px; font-family: monospace;">${escapeHtml(f.fileKey)}</div>
+                        </div>
+                    </div>`;
+            } else if (isPdf(f.fileType)) {
+                bodyEl.innerHTML = `<div class="preview-placeholder"><div class="ph-icon">📕</div><div class="ph-text">PDF 文件预览</div><div class="ph-hint">${escapeHtml(f.fileName)} · ${formatFileSize(f.fileSize)}</div></div>`;
+            } else if (['doc', 'docx'].includes((f.fileType || '').toLowerCase())) {
+                bodyEl.innerHTML = `<div class="preview-placeholder"><div class="ph-icon">📘</div><div class="ph-text">Word 文档预览</div><div class="ph-hint">${escapeHtml(f.fileName)} · ${formatFileSize(f.fileSize)}</div></div>`;
+            } else if (['xls', 'xlsx', 'csv'].includes((f.fileType || '').toLowerCase())) {
+                bodyEl.innerHTML = `<div class="preview-placeholder"><div class="ph-icon">📗</div><div class="ph-text">Excel 表格预览</div><div class="ph-hint">${escapeHtml(f.fileName)} · ${formatFileSize(f.fileSize)}</div></div>`;
+            } else {
+                bodyEl.innerHTML = `<div class="preview-placeholder"><div class="ph-icon">${getFileIcon(f.fileType)}</div><div class="ph-text">暂不支持预览此类型文件</div><div class="ph-hint">请下载后查看 · ${escapeHtml(f.fileName)}</div></div>`;
+            }
+            document.getElementById('previewModal').classList.add('show');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closePreview() {
+            document.getElementById('previewModal').classList.remove('show');
+            document.body.style.overflow = '';
+        }
+
+        function downloadFile(fileId) {
+            const f = fileData.find(x => x.fileId === fileId);
+            if (!f) return;
+            showToast(`开始下载：${f.fileName}`);
+        }
+
+        function openRenameModal(fileId) {
+            const f = fileData.find(x => x.fileId === fileId);
+            if (!f) return;
+            renamingFileId = fileId;
+            const lastDot = f.fileName.lastIndexOf('.');
+            const baseName = lastDot > 0 ? f.fileName.substring(0, lastDot) : f.fileName;
+            document.getElementById('renameFileKey').value = f.fileKey;
+            const nameInput = document.getElementById('renameFileName');
+            nameInput.value = baseName;
+            nameInput.classList.remove('error');
+            document.getElementById('renameModal').classList.add('show');
+            document.body.style.overflow = 'hidden';
+            setTimeout(() => nameInput.focus(), 100);
+        }
+
+        function closeRenameModal() {
+            document.getElementById('renameModal').classList.remove('show');
+            document.body.style.overflow = '';
+            renamingFileId = null;
+        }
+
+        function saveRename() {
+            const nameInput = document.getElementById('renameFileName');
+            const newBaseName = nameInput.value.trim();
+            if (!newBaseName) { nameInput.classList.add('error'); showToast('请输入新文件名', 'error'); return; }
+            nameInput.classList.remove('error');
+            const f = fileData.find(x => x.fileId === renamingFileId);
+            if (!f) return;
+            const lastDot = f.fileName.lastIndexOf('.');
+            const ext = lastDot > 0 ? f.fileName.substring(lastDot) : '';
+            f.fileName = newBaseName + ext;
+            f.updateTime = new Date().toISOString().slice(0, 19).replace('T', ' ');
+            showToast('文件名已修改');
+            closeRenameModal();
+            renderTable();
+        }
+
+        function openMoveModal(fileId) {
+            const f = fileData.find(x => x.fileId === fileId);
+            if (!f) return;
+            movingFileId = fileId;
+            const selectEl = document.getElementById('moveFolderType');
+            selectEl.innerHTML = FOLDER_TYPES.map(ft =>
+                `<option value="${ft.type}" ${ft.type === f.folderType ? 'selected' : ''}>${ft.icon} ${ft.name}（${ft.path}）</option>`
+            ).join('');
+            document.getElementById('moveFileName').value = f.fileName;
+            const currentFt = getFolderTypeInfo(f.folderType);
+            document.getElementById('moveHint').innerHTML = `当前分类：${currentFt.icon} ${currentFt.name} · 路径：<code style="font-family:monospace;">${escapeHtml(currentFt.path)}</code>`;
+            document.getElementById('moveModal').classList.add('show');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeMoveModal() {
+            document.getElementById('moveModal').classList.remove('show');
+            document.body.style.overflow = '';
+            movingFileId = null;
+        }
+
+        function saveMove() {
+            if (movingFileId === null) return;
+            const targetFolder = parseInt(document.getElementById('moveFolderType').value, 10);
+            const f = fileData.find(x => x.fileId === movingFileId);
+            if (!f) return;
+            if (f.folderType === targetFolder) { showToast('文件已在目标分类中', 'error'); return; }
+            f.folderType = targetFolder;
+            f.updateTime = new Date().toISOString().slice(0, 19).replace('T', ' ');
+            showToast(`文件已移动到「${getFolderTypeInfo(targetFolder).name}」`);
+            closeMoveModal();
+            renderFolderSelect();
+            renderTable();
+        }
+
+        function copyFileKey(fileId) {
+            const f = fileData.find(x => x.fileId === fileId);
+            if (!f) return;
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(f.fileKey).then(() => showToast('文件Key已复制到剪贴板')).catch(() => showToast('复制失败，请手动复制', 'error'));
+            } else {
+                const textarea = document.createElement('textarea');
+                textarea.value = f.fileKey;
+                document.body.appendChild(textarea);
+                textarea.select();
+                try { document.execCommand('copy'); showToast('文件Key已复制到剪贴板'); }
+                catch (e) { showToast('复制失败，请手动复制', 'error'); }
+                document.body.removeChild(textarea);
+            }
+        }
+
+        function openDeleteConfirm(fileId) {
+            const f = fileData.find(x => x.fileId === fileId);
+            if (!f) return;
+            deletingFileId = fileId;
+            const ft = getFolderTypeInfo(f.folderType);
+            document.getElementById('deleteConfirmMessage').innerHTML = `
+                确定要删除文件 <strong>「${escapeHtml(f.fileName)}」</strong> 吗？<br>
+                <span style="color:#86909c;font-size:12px;">分类：${ft.icon} ${ft.name} · 大小：${formatFileSize(f.fileSize)}</span><br>
+                <span style="color:#f53f3f;font-size:12px;">删除后不可恢复，请谨慎操作。</span>`;
+            document.getElementById('deleteConfirmModal').classList.add('show');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeDeleteConfirm() {
+            document.getElementById('deleteConfirmModal').classList.remove('show');
+            document.body.style.overflow = '';
+            deletingFileId = null;
+        }
+
+        function executeDelete() {
+            if (deletingFileId === null) return;
+            const idx = fileData.findIndex(f => f.fileId === deletingFileId);
+            if (idx > -1) {
+                const name = fileData[idx].fileName;
+                fileData.splice(idx, 1);
+                showToast(`文件「${name}」已删除`);
+            }
+            closeDeleteConfirm();
+            const total = getFilteredFiles().length;
+            const totalPages = Math.max(1, Math.ceil(total / pageSize));
+            if (currentPage > totalPages) currentPage = totalPages;
+            renderFolderSelect();
+            renderTable();
+        }
+
+        // 事件绑定
+        folderSelectTrigger.addEventListener('click', (e) => { e.stopPropagation(); toggleFolderDropdown(); });
+
+        folderSelectDropdown.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const option = e.target.closest('.folder-option');
+            if (!option) return;
+            activeFolderType = parseInt(option.dataset.folderType, 10);
+            currentPage = 1;
+            toggleFolderDropdown(false);
+            renderFolderSelect();
+            renderTable();
+        });
+
+        document.addEventListener('click', (e) => {
+            if (folderDropdownOpen && !e.target.closest('#folderSelectWrap')) toggleFolderDropdown(false);
+        });
+
+        fileTableBody.addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-action]');
+            if (!btn) return;
+            const action = btn.dataset.action;
+            const id = parseInt(btn.dataset.id, 10);
+            if (action === 'preview') openPreview(id);
+            else if (action === 'download') downloadFile(id);
+            else if (action === 'copy-key') copyFileKey(id);
+            else if (action === 'more') {
+                e.stopPropagation();
+                if (globalMoreMenu.classList.contains('show') && currentMoreMenuFileId === id) closeMoreMenu();
+                else { closeMoreMenu(); openMoreMenu(btn, id); }
+            }
+        });
+
+        globalMoreMenu.addEventListener('click', (e) => {
+            const item = e.target.closest('.more-menu-item');
+            if (!item) return;
+            const action = item.dataset.action;
+            const id = currentMoreMenuFileId;
+            closeMoreMenu();
+            if (id === null) return;
+            if (action === 'rename') openRenameModal(id);
+            else if (action === 'move') openMoveModal(id);
+            else if (action === 'copy-key') copyFileKey(id);
+            else if (action === 'delete') openDeleteConfirm(id);
+        });
+
+        document.addEventListener('click', (e) => {
+            if (globalMoreMenu.classList.contains('show') && !e.target.closest('#globalMoreMenu')) closeMoreMenu();
+        });
+
+        window.addEventListener('scroll', () => { if (globalMoreMenu.classList.contains('show')) closeMoreMenu(); }, true);
+        window.addEventListener('resize', () => { if (globalMoreMenu.classList.contains('show')) closeMoreMenu(); });
+
+        prevBtn.addEventListener('click', () => { if (currentPage > 1) { currentPage--; renderTable(); } });
+        nextBtn.addEventListener('click', () => {
+            const total = getFilteredFiles().length;
+            const totalPages = Math.max(1, Math.ceil(total / pageSize));
+            if (currentPage < totalPages) { currentPage++; renderTable(); }
+        });
+        pageNumbers.addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-page]');
+            if (!btn) return;
+            const p = parseInt(btn.dataset.page, 10);
+            if (!isNaN(p) && p !== currentPage) { currentPage = p; renderTable(); }
+        });
+        pageSizeSelect.addEventListener('change', () => { pageSize = parseInt(pageSizeSelect.value, 10) || 10; currentPage = 1; renderTable(); });
+
+        filterNameInput.addEventListener('input', () => { filterName = filterNameInput.value.trim(); currentPage = 1; renderTable(); });
+        filterTypeSelect.addEventListener('change', () => { filterType = filterTypeSelect.value; currentPage = 1; renderTable(); });
+        btnReset.addEventListener('click', () => {
+            filterNameInput.value = '';
+            filterTypeSelect.value = '';
+            filterName = '';
+            filterType = '';
+            activeFolderType = 0;
+            currentPage = 1;
+            renderFolderSelect();
+            renderTable();
+        });
+
+        btnUploadFile.addEventListener('click', openUploadModal);
+        document.getElementById('btnUploadCloseModal').addEventListener('click', closeUploadModal);
+        document.getElementById('btnUploadCancel').addEventListener('click', closeUploadModal);
+        document.getElementById('uploadModal').addEventListener('click', (e) => { if (e.target === document.getElementById('uploadModal')) closeUploadModal(); });
+        document.getElementById('btnUploadSave').addEventListener('click', saveUpload);
+        document.getElementById('uploadFolderType').addEventListener('change', updateUploadPathHint);
+
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        uploadArea.addEventListener('click', () => fileInput.click());
+        fileInput.addEventListener('change', (e) => { handleFilesSelected(e.target.files); fileInput.value = ''; });
+        uploadArea.addEventListener('dragover', (e) => { e.preventDefault(); uploadArea.classList.add('dragover'); });
+        uploadArea.addEventListener('dragleave', () => { uploadArea.classList.remove('dragover'); });
+        uploadArea.addEventListener('drop', (e) => { e.preventDefault(); uploadArea.classList.remove('dragover'); handleFilesSelected(e.dataTransfer.files); });
+
+        document.getElementById('selectedFilesList').addEventListener('click', (e) => {
+            const btn = e.target.closest('.file-remove');
+            if (!btn) return;
+            const idx = parseInt(btn.dataset.index, 10);
+            pendingUploadFiles.splice(idx, 1);
+            renderSelectedFiles();
+        });
+
+        document.getElementById('btnRenameCloseModal').addEventListener('click', closeRenameModal);
+        document.getElementById('btnRenameCancel').addEventListener('click', closeRenameModal);
+        document.getElementById('renameModal').addEventListener('click', (e) => { if (e.target === document.getElementById('renameModal')) closeRenameModal(); });
+        document.getElementById('btnRenameSave').addEventListener('click', saveRename);
+
+        document.getElementById('btnMoveCloseModal').addEventListener('click', closeMoveModal);
+        document.getElementById('btnMoveCancel').addEventListener('click', closeMoveModal);
+        document.getElementById('moveModal').addEventListener('click', (e) => { if (e.target === document.getElementById('moveModal')) closeMoveModal(); });
+        document.getElementById('btnMoveSave').addEventListener('click', saveMove);
+
+        document.getElementById('btnPreviewClose').addEventListener('click', closePreview);
+        document.getElementById('previewModal').addEventListener('click', (e) => { if (e.target === document.getElementById('previewModal')) closePreview(); });
+
+        document.getElementById('btnDeleteCancel').addEventListener('click', closeDeleteConfirm);
+        document.getElementById('btnDeleteConfirm').addEventListener('click', executeDelete);
+        document.getElementById('deleteConfirmModal').addEventListener('click', (e) => { if (e.target === document.getElementById('deleteConfirmModal')) closeDeleteConfirm(); });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key !== 'Escape') return;
+            if (globalMoreMenu.classList.contains('show')) { closeMoreMenu(); return; }
+            if (folderDropdownOpen) { toggleFolderDropdown(false); return; }
+            const modals = ['previewModal', 'deleteConfirmModal', 'moveModal', 'renameModal', 'uploadModal'];
+            for (const id of modals) {
+                const el = document.getElementById(id);
+                if (el && el.classList.contains('show')) {
+                    if (id === 'previewModal') closePreview();
+                    else if (id === 'deleteConfirmModal') closeDeleteConfirm();
+                    else if (id === 'moveModal') closeMoveModal();
+                    else if (id === 'renameModal') closeRenameModal();
+                    else if (id === 'uploadModal') closeUploadModal();
+                    return;
+                }
+            }
+        });
+
+        renderFolderSelect();
+        renderTable();
+    </script>
+    <script>
+        // 动态渲染统一侧边栏与顶部导航（菜单数据统一维护在根目录 js/common.js）
+        renderSidebar({ active: '系统设置/文件管理.html', depth: 1 });
+        renderTopbar({ module: '系统管理', page: '文件管理' });
+    </script>
+</body>
+</html>

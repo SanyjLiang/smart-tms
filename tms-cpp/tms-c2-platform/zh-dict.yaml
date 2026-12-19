@@ -1,0 +1,455 @@
+﻿test: 测试占位
+
+vehicle:
+  tag: 平台车辆
+  query-all:
+    summary: 获取车辆列表
+    field:
+      keywords: 查询关键词
+      vehicleId: 车辆编号
+      vehicleNumber: 车牌号
+      vehicleType: 车辆类型
+      businessMode: 经营方式
+      ownerType: 所有人性质
+      auditStatus: 审核状态
+      disabledFlag: 是否禁用
+      bracketNo: 挂车车牌号
+      driverNames: 关联司机姓名
+  add:
+    summary: 新增车辆
+    description: 平台员工提交车辆资料申请审核。附件先上传，再将文件对象随表单提交。新增后车辆为待审核。
+  modify:
+    summary: 修改车辆
+    description: 平台员工提交车辆编号和有变更的字段。选填字段无默认值，省略时表示保留原值。接口当前返回联调成功示例。
+    success: 修改成功
+    field:
+      vehicle-id: 车辆主键，必填，无默认值，示例为 2001
+      vehicle-number: 车牌号，提交时不能为空
+      business-mode: 经营方式，1 内管车，2 挂靠车，3 外派车
+      shorthand: 速记码，提交时不能为空，最多 100 个字符
+      vehicle-type: 车辆类型字典编码
+    error:
+      user-type: 仅平台员工可修改车辆
+      attachment-id: 挂车或附件文件 ID 不能为负数
+      vehicle-id: 车辆 ID 必须为正整数
+      manager-id: 车辆负责人 ID 不能为负数
+      field-length: 车辆字段长度超出限制
+  example:
+    vehicle-number: 豫A12345
+    bracket-no: 豫A1234挂
+    enterprise-name: 零一物流有限公司
+    manager-name: 李四
+    create-user-name: 王五
+    remark: 示例车辆
+  error:
+    user-type: 仅平台员工可新增车辆
+    body: 请求体须为符合接口定义的 JSON 对象
+    vehicle-number: 请填写车牌号
+    vehicle-number-length: 车牌号最多 100 个字符
+    shorthand: 请填写速记码
+    shorthand-length: 速记码最多 100 个字符
+    business-mode: 经营方式必须为 1、2 或 3
+    bracket-id: 牵引车型需要绑定挂车
+    invalid-bracket-id: 挂车 ID 必须为正整数
+    manager-id: 车辆负责人 ID 必须为正整数
+    driver-id-list: 关联司机 ID 必须均为正整数
+    remark-length: 备注最多 140 个字符
+    mass: 车辆质量须在 0 至 9999999.99 千克之间，且最多有两位小数
+    date: 日期须为有效日期，格式为 YYYY-MM-DD
+    file-key: 证照附件必须提供已上传文件的 fileKey
+    references: 请检查所选挂车、负责人和司机是否有效
+    add-failed: 新增车辆失败
+  remove: 删除所选车辆
+  audit: 审核所选车辆
+  removeDescription: 提交本企业车辆编号数组，单辆也使用数组。重复编号按一次处理。所选车辆全部存在且均无非作废运单时，整批逻辑删除并解除司机绑定。
+  auditDescription: 提交本企业车辆编号数组。仅当所选车辆均待审核时，整批保存审核结果和备注。通过和驳回都可省略备注。
+  management:
+    ids: 车辆编号列表至少需要一个正整数编号
+    audit-status: 审核结果只能为 2（通过）或 3（驳回）
+    audit-remark: 车辆审核备注超过数据库允许的 65535 字节
+    forbidden: 需要使用所属企业有效的平台员工账号
+    not-found: 所选车辆不存在
+    has-waybill: 所选车辆存在有效关联运单，无法删除
+    audit-conflict: 所选记录已不处于待审核状态
+    changed: 所选车辆状态已变化，请刷新后重试
+    server-error: 服务暂时无法处理请求
+  approvalRemark: 证件齐全
+  rejectionRemark: 行驶证副本不清晰，请重新上传
+  detail:
+    summary: 获取车辆详情
+    description: 使用列表行的 vehicleId 获取当前企业的车辆资料、证照附件、关联司机和审核信息。vehicleId 必填，2001 为示例值。车辆不存在时返回 404。
+    field:
+      vehicle-id: 车辆编号
+      vehicle-number: 车牌号
+      shorthand: 速记码
+      business-mode: 经营方式
+      vehicle-plate-color-code: 车牌颜色代码
+      vehicle-type: 车辆类型字典编码
+      bracket-id: 挂车 ID
+      bracket-no: 挂车车牌号
+      driver-names: 关联司机姓名
+      manager-id: 车辆负责人 ID
+      manager-name: 车辆负责人姓名
+      province: 车籍地省级行政区划代码
+      province-name: 车籍地省级行政区名称
+      city: 车籍地市级行政区划代码
+      city-name: 车籍地市级行政区名称
+      district: 车籍地区县行政区划代码
+      district-name: 车籍地区县行政区名称
+      owner: 车辆所有人
+      owner-type: 所有人性质代码
+      vin: 车辆识别代号
+      model: 品牌型号
+      nature: 使用性质
+      engine-number: 发动机号
+      vehicle-energy-type: 车辆能源类型字典编码
+      gross-mass: 总质量，单位 kg
+      vehicle-tonnage: 核定载质量，单位 kg
+      curb-weight: 整备质量，单位 kg
+      traction-weight: 准牵引质量，单位 kg
+      gabarite: 外廓尺寸
+      vehicle-registration-certificate-no: 机动车登记证书编号
+      license-no: 行驶证档案编号
+      issuing-organizations: 发证机关
+      register-date: 行驶证注册日期
+      issue-date: 行驶证发证日期
+      expire-date: 行驶证到期日期
+      driving-license-attachment: 行驶证正本附件
+      driving-license-ectype-attachment: 行驶证副本附件
+      road-transport-certificate-number: 道路运输证号
+      road-transport-business-license-number: 道路运输经营许可证号
+      road-transport-certificate-start-date: 道路运输证有效期开始日期
+      road-transport-certificate-expire-date: 道路运输证到期日期
+      road-transport-certificate-attachment: 道路运输证附件
+      vehicle-audit-expire-date: 车辆审验到期日期
+      rely-enterprise-name: 挂靠企业名称
+      rely-enterprise-expire-date: 挂靠到期日期
+      receive-user-name: 收款人姓名
+      receive-bank-name: 收款银行
+      receive-bank-no: 收款银行账号
+      audit-status: 审核状态
+      audit-remark: 审核备注
+      disabled-flag: 是否禁用
+      remark: 备注
+      create-user-name: 创建人姓名
+      create-time: 创建时间
+      enterprise-name: 所属企业名称
+      rely-enterprise-attachment: 挂靠企业协议附件
+      rely-enterprise-unified-social-credit-code: 挂靠企业统一社会信用代码
+      rely-enterprise-road-transport-business-license-number: 挂靠企业道路运输经营许可证号
+      rely-enterprise-road-transport-business-license-attachment: 挂靠企业道路运输经营许可证附件
+      rely-enterprise-road-transport-business-license-issue-date: 挂靠企业道路运输经营许可证发证日期
+      rely-enterprise-road-transport-business-license-expire-date: 挂靠企业道路运输经营许可证到期日期
+      rely-enterprise-business-license-attachment: 挂靠企业营业执照附件
+      validate-nft-flag: 是否经过 NFT 信息验证
+  field:
+    file-key: 上传接口返回的文件引用
+    file-id: 上传接口返回的文件编号
+    file-name: 文件名称
+    file-url: 文件展示地址
+    file-size: 文件大小，单位字节
+    file-type: 文件类型
+    vehicle-number: 车牌号，必填，最多 100 个字符
+    shorthand: 速记码，必填，最多 100 个字符
+    business-mode: 经营方式，必填。1 内管车，2 挂靠车，3 外派车
+    vehicle-plate-color-code: 车牌颜色代码，可留空。示例值 2 表示黄色
+    vehicle-type: 车辆类型字典编码。编码以 Q 开头的牵引车型必须绑定挂车
+    bracket-id: 挂车 ID，牵引车型必填
+    driver-id-list: 关联司机 ID 列表，默认空数组
+    manager-id: 车辆负责人 ID
+    province: 车籍地省级行政区划代码
+    province-name: 车籍地省级行政区名称
+    city: 车籍地市级行政区划代码
+    city-name: 车籍地市级行政区名称
+    district: 车籍地区县行政区划代码
+    district-name: 车籍地区县行政区名称
+    owner: 车辆所有人
+    owner-type: 所有人性质代码
+    vin: 车辆识别代号
+    model: 品牌型号
+    nature: 使用性质
+    engine-number: 发动机号
+    vehicle-energy-type: 车辆能源类型字典编码
+    gross-mass: 总质量，单位 kg，最多两位小数
+    vehicle-tonnage: 核定载质量，单位 kg，最多两位小数
+    curb-weight: 整备质量，单位 kg，最多两位小数
+    traction-weight: 准牵引质量，单位 kg，最多两位小数
+    gabarite: 外廓尺寸
+    vehicle-registration-certificate-no: 机动车登记证书编号
+    license-no: 行驶证档案编号
+    issuing-organizations: 发证机关
+    register-date: 行驶证注册日期，格式 YYYY-MM-DD
+    issue-date: 行驶证发证日期，格式 YYYY-MM-DD
+    expire-date: 行驶证到期日期，格式 YYYY-MM-DD
+    driving-license-attachment: 行驶证正本附件，默认空数组
+    driving-license-ectype-attachment: 行驶证副本附件，默认空数组
+    road-transport-certificate-number: 道路运输证号
+    road-transport-business-license-number: 道路运输经营许可证号
+    road-transport-certificate-start-date: 道路运输证有效期开始日期，格式 YYYY-MM-DD
+    road-transport-certificate-expire-date: 道路运输证到期日期，格式 YYYY-MM-DD
+    road-transport-certificate-attachment: 道路运输证附件，默认空数组
+    vehicle-audit-expire-date: 车辆审验到期日期，格式 YYYY-MM-DD
+    rely-enterprise-name: 挂靠企业名称
+    rely-enterprise-attachment: 挂靠企业协议附件，默认空数组
+    rely-enterprise-expire-date: 挂靠到期日期，格式 YYYY-MM-DD
+    rely-enterprise-business-license-attachment: 挂靠企业营业执照附件，默认空数组
+    rely-enterprise-unified-social-credit-code: 挂靠企业统一社会信用代码
+    rely-enterprise-road-transport-business-license-number: 挂靠企业道路运输经营许可证号
+    rely-enterprise-road-transport-business-license-attachment: 挂靠企业道路运输经营许可证附件，默认空数组
+    rely-enterprise-road-transport-business-license-issue-date: 挂靠企业道路运输经营许可证发证日期，格式 YYYY-MM-DD
+    rely-enterprise-road-transport-business-license-expire-date: 挂靠企业道路运输经营许可证到期日期，格式 YYYY-MM-DD
+    receive-user-name: 车主信息中的收款人姓名
+    receive-bank-name: 车主信息中的收款银行
+    receive-bank-no: 车主信息中的收款银行账号
+    remark: 车辆备注，可留空，最多 140 个字符（按移动端文本框的 UTF-16 长度计数）
+    vehicleIdList: 所选车辆编号列表，必填，至少一项，无默认值
+    auditStatus: 审核结果，必填，无默认值（2 通过，3 驳回）
+    auditRemark: 审核备注，选填，默认为空字符串，最多 65535 字节
+
+trailer:
+  tag: 平台挂车
+  list: 获取挂车列表
+  detail: 获取挂车详情
+  listDescription: 按页返回本企业挂车、负责人和保险到期日期。页码默认 1，每页默认 10 条。关键词和型号默认为空字符串，经营方式和审核状态默认为 0，均表示忽略该筛选条件。同一险种有多张未删除保单时取最晚到期日。
+  detailDescription: 使用列表行的 bracketId 获取本企业挂车资料、行驶证和保单明细。bracketId 必填，1001 为示例值。挂车不存在时返回 404。
+  management:
+    pagination: 页码和每页条数必须为正整数，且分页偏移不能溢出
+    filters: 筛选条件格式无效，经营方式和审核状态只接受 0 到 3
+    not-found: 挂车不存在
+  remove:
+    summary: 删除挂车
+    description: 提交本企业选中的挂车编号，全部存在且未绑定有效车辆时整批逻辑删除。单辆也使用数组。
+    bracket-id-list: 挂车主键数组，必填，至少一个正整数。编号取自挂车列表的 bracketId。
+  add:
+    summary: 新增挂车
+    description: 平台员工提交挂车资料申请审核。行驶证先上传，再随表单提交文件对象。通过校验后新增挂车资料并提交审核。
+  modify:
+    summary: 修改挂车
+    description: 使用详情返回的 bracketId 定位挂车，并提交编辑页完整表单。附件先上传，再提交文件引用。通过校验后更新本企业挂车资料。
+  audit:
+    summary: 审核挂车
+    description: 提交本企业待审核挂车的编号、审核结果和可选备注。审核结果保存后返回成功，已审核的挂车返回 409。
+  example:
+    bracket-no: 豫A1234挂
+    type: 重型集装箱半挂车
+    audit-remark: 请补充清晰的行驶证照片
+  error:
+    user-type: 仅平台员工可操作挂车
+    body: 请求体须为符合接口定义的 JSON 对象
+    bracket-id: 挂车 ID 必须为正整数
+    audit-status: 请选择审核结果，2 为通过，3 为驳回
+    audit-remark: 审核备注最多 140 个字符
+    shorthand-code: 请填写速记码
+    shorthand-length: 速记码最多 100 个字符
+    business-mode: 经营方式必须为 1、2 或 3
+    bracket-no: 请填写挂车车牌号
+    mass: 重量和载重均不得小于 0
+    file-key: 行驶证附件必须提供已上传文件的 fileKey
+    field-length: 挂车车牌号、使用性质和型号最多 200 个字符，实际所属人和车辆识别代号最多 100 个字符
+    manager-id: 负责人 ID 须为正整数
+    date-format: 注册日期和发证日期须为有效日期，格式为 YYYY-MM-DD
+    mass-range: 重量和载重须在 0 到 9999999.99 kg 之间，最多两位小数
+    attachment: 行驶证正本和副本各可提交一个文件引用，fileKey 不可为空且不得超过对应字段长度
+  field:
+    modify-bracket-id: 挂车 ID，接受十进制字符串或整数。建议传字符串以保留大整数精度
+    bracket-id: 挂车主键，从挂车列表或详情中获取。必填，无默认值，示例为 1001
+    audit-status: 审核结果，2 通过，3 驳回。必填，无默认值
+    audit-remark: 审核备注，选填，最多 140 个字符，默认为空字符串
+    shorthand-code: 速记码，必填，最多 100 个字符
+    business-mode: 经营方式，必填。1 内管车，2 挂靠车，3 外派车
+    bracket-no: 完整的挂车车牌号，必填
+    manager-id: 挂车负责人 ID，可留空
+    owner: 实际所属人
+    nature: 使用性质
+    vin: 车辆识别代号
+    type: 车辆类型名称，对应挂车型号
+    plate-color-code: 车牌颜色代码，可留空。示例值 2 表示黄色
+    weight: 挂车重量，单位 kg，不小于 0，默认 0
+    tonnage: 挂车载重，单位 kg，不小于 0，可留空
+    register-time: 行驶证注册日期，格式 YYYY-MM-DD
+    issue-time: 行驶证发证日期，格式 YYYY-MM-DD
+    driving-license-attachment: 行驶证正本文件对象数组，默认空数组
+    driving-license-ectype-attachment: 行驶证副本文件对象数组，默认空数组
+  query-field:
+    keyWords: 挂车车牌号、速记码或创建人，留空查询全部
+    businessMode: 经营方式（1 内管，2 挂靠，3 外派；查询传 0 表示全部）
+    type: 挂车型号
+    auditStatus: 审核状态（1 待审核，2 通过，3 驳回；查询传 0 表示全部）
+    bracketId: 挂车编号
+    bracketNo: 挂车车牌号
+    shorthandCode: 速记码
+    managerId: 负责人编号
+    managerName: 负责人姓名
+    weight: 重量（kg）
+    tonnage: 载重（kg）
+    commercialExpireTime: 商业险到期日期
+    compulsoryTrafficExpireTime: 交强险到期日期
+    createUserName: 创建人姓名
+    createUserType: 创建人类型（1 员工）
+    createTime: 创建时间
+    fileKey: 文件存储键
+    fileName: 文件名
+    fileUrl: 文件预览地址
+    insuranceId: 保险编号
+    policyNumber: 保单号
+    insuranceType: 险种（1 商业险，2 交强险，3 超赔险，4 雇主责任险）
+    insuranceCompanyName: 保险公司名称
+    insuranceAmount: 保险金额（元）
+    policyInsuranceAmount: 保费（元）
+    effectDate: 投保日期
+    expireDate: 保单到期日期
+    owner: 实际所属人
+    vin: 车辆识别代号
+    plateColorCode: 车牌颜色代码（2 黄色）
+    nature: 使用性质
+    issuingOrganizations: 行驶证发证机关
+    registerTime: 行驶证注册日期
+    issueTime: 行驶证发证日期
+    expireTime: 行驶证到期日期
+    drivingLicensePic: 行驶证正本图片列表
+    drivingLicenseEctypePic: 行驶证副本图片列表
+    drivingLicenseAttachment: 行驶证附件列表
+    drivingLicenseEctypeAttachment: 行驶证副本附件列表
+    insuranceList: 保险明细列表
+    auditRemark: 审核备注
+    remark: 备注
+
+driver:
+  tag: 平台司机
+  list:
+    summary: 获取司机列表
+    description: 按页返回当前企业未删除的司机。页码默认 1，每页默认 10 条，最多 100 条。关键词留空或状态传 0 时忽略对应筛选条件。
+  detail:
+    summary: 获取司机详情
+    description: 使用列表行的 driverId 获取当前企业的司机资料、银行卡、关联车辆和税务登记。driverId 必填，1001 为示例值。司机不存在时返回 404。
+  add:
+    summary: 新增司机
+    description: 平台员工提交司机资料申请审核。同一企业内手机号不能重复。银行卡、车辆绑定和税务登记随司机一并保存。
+    field:
+      bank-list: 银行卡信息列表
+      vehicle-id-list: 车辆 ID 列表
+      tax-register: 税务登记人信息
+  query:
+    field:
+      key-words: 姓名、电话、身份证号或创建人，留空查询全部
+      driver-name: 司机姓名
+      driving-license: 身份证号
+      shorthand-code: 速记码
+      business-mode: 经营方式（1 内管，2 挂靠，3 外派；查询传 0 表示全部）
+      status: 状态（1 启用，2 禁用；查询传 0 表示全部）
+      deleted-flag: 删除标识，省略或传 false 时仅查询未删除司机
+      audit-status: 审核状态（1 待审核，2 通过，3 驳回；查询传 0 表示全部）
+      create-user-type: 创建人类型（1 员工）
+      create-user-name: 创建人姓名
+      create-start-time: 创建时间开始，格式 YYYY-MM-DD
+      create-end-time: 创建时间结束，格式 YYYY-MM-DD
+      id-card-start-time: 身份证到期开始，格式 YYYY-MM-DD
+      id-card-end-time: 身份证到期结束，格式 YYYY-MM-DD
+      birthday-start-time: 出生年月开始，格式 YYYY-MM-DD
+      birthday-end-time: 出生年月结束，格式 YYYY-MM-DD
+  example:
+    driver-name: 张三
+    enterprise-name: 零一物流有限公司
+    manager-name: 李四
+    create-user-name: 王五
+  error:
+    user-type: 仅平台员工可新增司机
+    body: 请求体须为符合接口定义的 JSON 对象
+    driver-name: 请填写司机姓名
+    telephone: 请填写联系电话
+    business-mode: 经营方式必须为 1、2 或 3
+    shorthand-code: 请填写速记码
+    shorthand-length: 速记码最多 100 个字符
+    remark-length: 备注最多 140 个字符
+    driver-id: 司机编号无效
+    audit-status: 审核状态只能为 2 或 3
+    audit-remark: 驳回时必须填写审核备注
+    page-index: 页码必须大于 0
+    page-size: 每页条数必须在 1 到 500 之间
+    vehicle-audit-status: 审核状态只能为 1、2 或 3
+    query: 查询条件不能为空
+    not-exist: 司机不存在或已删除
+    telephone-exists: 该手机号已被其他司机使用
+    audit-state: 司机当前不是待审核状态，请刷新后重试
+    update-failed: 保存失败，请稍后重试
+    has-waybill: 该司机存在未作废运单，不能删除
+    remove-failed: 删除失败，请稍后重试
+  mod-driver:
+    summary: 修改司机
+  del-driver:
+    summary: 删除司机
+  audit-driver:
+    summary: 审核司机
+  tax:
+    name: 纳税人姓名
+    id-card: 纳税人身份证号
+    phone: 纳税人手机号
+    address: 纳税人地址
+    id-card-front-attachment: 纳税人身份证正面附件
+  bank:
+    bank-id: 银行卡编号
+    bank-type: 银行类型
+    bank-branch-name: 支行名称
+    account-name: 开户名
+    bank-account: 银行账号
+    bank-card-front-attachment: 银行卡正面附件
+    taxpayer-flag: 是否为纳税人信息
+    default-flag: 是否默认
+  field:
+    driver-id: 司机编号
+    driver-name: 司机姓名
+    telephone: 联系电话
+    driving-license: 身份证号
+    shorthand-code: 速记码
+    business-mode: 经营方式
+    emergency-contact-name: 紧急联系人姓名
+    emergency-contact-phone: 紧急联系人手机号
+    home-address: 家庭住址
+    photo: 照片
+    national: 民族
+    gender: 性别
+    birthday: 出生日期
+    id-card-front-pic: 身份证国徽面图片
+    id-card-back-pic: 身份证人像面图片
+    issue: 签证机关
+    id-card-endless-flag: 身份证是否长期有效
+    id-card-effective-start-date: 身份证有效期开始日期
+    id-card-effective-end-date: 身份证有效期结束日期
+    driving-license-no: 驾驶证号
+    driving-license-front-pic: 驾驶证正本图
+    driving-license-back-pic: 驾驶证副本图
+    license-first-get-date: 首次驾照签发日期
+    valid-period-from: 驾驶证有效期自
+    valid-period-to: 驾驶证有效期至
+    driving-license-endless-flag: 驾驶证是否长期有效
+    vehicle-class: 驾驶证准驾车型
+    issuing-organizations: 驾驶证发证机关
+    qualification-certificate-pic: 从业资格证图片
+    qualification-certificate: 从业资格证号
+    qualification-certificate-start-date: 从业资格证有效期自
+    qualification-certificate-end-date: 从业资格证有效期到
+    remark: 备注
+    manager-id: 负责人
+    manager-name: 负责人姓名
+    enterprise-name: 所属企业名称
+    audit-status: 审核状态
+    audit-remark: 审核备注
+    status: 启用状态
+    create-user-name: 创建人姓名
+    create-time: 创建时间
+
+platform:
+  employee: 仅允许已登录企业的平台员工操作
+  invalid-id: 编号必须是正整数
+  active-only: 司机列表仅支持查询未删除的司机
+  invalid-form: 司机资料字段取值无效
+  invalid-query: 请检查分页和筛选条件的取值
+  invalid-date: 日期无效或结束日期早于开始日期
+  field-length: 输入内容超过字段长度限制
+  driver-missing: 司机不存在或已删除
+  vehicle-missing: 车辆不存在或已删除
+  invalid-manager: 负责人无效或不属于当前企业
+  invalid-vehicle: 绑定车辆无效、重复或不属于当前企业
+  invalid-bank: 请检查银行卡信息、银行类型及默认卡
+  duplicate-phone: 当前企业已有司机使用该手机号
+  database-error: 数据库操作失败

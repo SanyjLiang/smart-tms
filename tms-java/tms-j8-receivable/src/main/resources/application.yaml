@@ -1,0 +1,8 @@
+server:
+  port: ${sp.j8-receivable}
+  servlet:
+    # 设置应用上下文路径
+    context-path: /receivable
+spring:
+  application:
+    name: ${sn.j8-receivable}

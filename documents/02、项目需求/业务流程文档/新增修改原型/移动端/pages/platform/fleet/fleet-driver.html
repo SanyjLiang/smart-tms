@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>零壹TMS · 车队司机</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background: #f7f7f7;
+            overflow-x: hidden;
+        }
+
+        /* 页面容器：始终铺满屏宽 */
+        .page {
+            max-width: 100%;
+            margin: 0 auto;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background: #f7f7f7;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* 顶部导航栏：返回 + 标题 + 添加 */
+        .nav-bar {
+            flex-shrink: 0;
+            height: 46px;
+            background: #2d7aff;
+            display: flex;
+            align-items: center;
+            padding: 0 10px;
+        }
+
+        .nav-bar .back-btn {
+            flex-shrink: 0;
+            width: 28px;
+            height: 28px;
+            border: none;
+            background: transparent;
+            color: #fff;
+            font-size: 26px;
+            line-height: 1;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .nav-bar .nav-title {
+            flex: 1;
+            text-align: center;
+            color: #fff;
+            font-size: 17px;
+            font-weight: 600;
+            overflow: hidden;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+            padding: 0 6px;
+        }
+
+        .nav-bar .add-btn {
+            flex-shrink: 0;
+            min-width: 52px;
+            height: 30px;
+            padding: 0 12px;
+            border: none;
+            border-radius: 15px;
+            background: #fff;
+            color: #2d7aff;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .nav-bar .add-btn:active {
+            background: #e8f1ff;
+        }
+
+        /* 内容滚动区 */
+        .content {
+            flex: 1;
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding: 12px;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        /* 司机行卡片 */
+        .member-card {
+            background: #fff;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .m-row {
+            display: flex;
+            align-items: center;
+            padding: 14px 16px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .m-row:last-child {
+            border-bottom: none;
+        }
+
+        .m-main {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .m-name {
+            font-size: 16px;
+            font-weight: 700;
+            color: #222;
+        }
+
+        .m-sub {
+            margin-top: 4px;
+            font-size: 13px;
+            color: #999;
+        }
+
+        .m-del {
+            flex-shrink: 0;
+            min-width: 60px;
+            height: 30px;
+            padding: 0 14px;
+            border: none;
+            border-radius: 5px;
+            background: #ef6b6b;
+            color: #fff;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        .m-del:active {
+            background: #e04f4f;
+        }
+
+        /* 空状态 */
+        .empty {
+            text-align: center;
+            color: #999;
+            font-size: 14px;
+            padding: 60px 0;
+        }
+
+        /* ===== 确认弹窗 ===== */
+        .confirm-mask {
+            position: absolute;
+            left: 0;
+            top: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.2s;
+            z-index: 200;
+        }
+
+        .confirm-mask.open {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .confirm-dialog {
+            width: 78%;
+            max-width: 320px;
+            background: #fff;
+            border-radius: 12px;
+            overflow: hidden;
+            transform: scale(0.9);
+            transition: transform 0.2s;
+        }
+
+        .confirm-mask.open .confirm-dialog {
+            transform: scale(1);
+        }
+
+        .confirm-body {
+            padding: 26px 20px 24px;
+            text-align: left;
+        }
+
+        .confirm-text {
+            font-size: 16px;
+            color: #222;
+        }
+
+        .confirm-foot {
+            display: flex;
+            border-top: 1px solid #f0f0f0;
+        }
+
+        .confirm-btn {
+            flex: 1;
+            height: 50px;
+            border: none;
+            background: #fff;
+            font-size: 17px;
+            color: #333;
+            cursor: pointer;
+        }
+
+        .confirm-btn + .confirm-btn {
+            border-left: 1px solid #f0f0f0;
+        }
+
+        .confirm-btn.confirm-ok {
+            color: #2d7aff;
+            font-weight: 600;
+        }
+
+        .confirm-btn:active {
+            background: #f5f6f8;
+        }
+
+        /* 轻提示 */
+        .toast {
+            position: fixed;
+            left: 50%;
+            top: 45%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.75);
+            color: #fff;
+            font-size: 13px;
+            padding: 10px 18px;
+            border-radius: 6px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s;
+            z-index: 999;
+            max-width: 80vw;
+            text-align: center;
+        }
+
+        .toast.show {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+    <div class="page">
+        <!-- 顶部导航栏：返回 + 标题 + 添加 -->
+        <div class="nav-bar">
+            <button class="back-btn" id="backBtn" type="button" title="返回">&lt;</button>
+            <div class="nav-title" id="navTitle">司机管理</div>
+            <button class="add-btn" id="addBtn" type="button">添加</button>
+        </div>
+
+        <!-- 司机列表 -->
+        <div class="content">
+            <div class="member-card" id="memberList"></div>
+            <div class="empty" id="emptyTip" style="display: none;">暂无司机，点击右上角「添加」选择</div>
+        </div>
+
+        <!-- 确认弹窗 -->
+        <div class="confirm-mask" id="confirmMask">
+            <div class="confirm-dialog">
+                <div class="confirm-body">
+                    <div class="confirm-text" id="confirmText">确认移除吗？</div>
+                </div>
+                <div class="confirm-foot">
+                    <button class="confirm-btn" id="confirmCancel" type="button">取消</button>
+                    <button class="confirm-btn confirm-ok" id="confirmOk" type="button">确认</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 轻提示 -->
+        <div class="toast" id="toast"></div>
+    </div>
+
+    <script>
+        // ==================== 原型说明 ====================
+        // 本页为移动端 H5 平台端「车队司机管理」原型（pages/platform/fleet/fleet-driver.html）
+        // 入口：车队列表点「管理司机」→ 写入 sessionStorage['tms_fleet_manage']（车队对象）后跳本页
+        // 功能：列出当前车队包含的司机，支持「移除」与「添加」
+        // 添加：调用司机多选页 ../picker/picker-driver-multi.html
+        //       预选写 'tms_vehicle_driver_pick'={names}，回传读 'tms_vehicle_driver_result'={names}
+        // 保存：更新 'tms_fleet_manage' 并写 'tms_fleet_members_updated'={_targetName,vehicles,drivers} 回写列表
+
+        var MANAGE_KEY = 'tms_fleet_manage';
+        var UPDATED_KEY = 'tms_fleet_members_updated';
+        var PICK_KEY = 'tms_vehicle_driver_pick';
+        var RESULT_KEY = 'tms_vehicle_driver_result';
+
+        // 司机档案目录（姓名 → {phone, license}），用于列表展示副标题
+        var CATALOG = {
+            '张无忌': { phone: '135****0001', license: 'A2' },
+            '张翠山': { phone: '136****0001', license: 'B2' },
+            '成昆': { phone: '126****0001', license: 'A2' },
+            '欧阳锋': { phone: '175****0001', license: 'A2' },
+            '谢逊': { phone: '189****0001', license: 'A2' },
+            '刘正': { phone: '137****0001', license: 'B2' },
+            '韦一笑': { phone: '138****0001', license: 'C1' },
+            '殷梨亭': { phone: '133****0001', license: 'A1' }
+        };
+
+        function loadFleet() {
+            try {
+                var raw = sessionStorage.getItem(MANAGE_KEY);
+                return raw ? JSON.parse(raw) : null;
+            } catch (err) {
+                return null;
+            }
+        }
+
+        var fleet = loadFleet() || {};
+        if (!fleet.vehicles) {
+            fleet.vehicles = [];
+        }
+        if (!fleet.drivers) {
+            fleet.drivers = [];
+        }
+        document.getElementById('navTitle').textContent = (fleet.name ? fleet.name + ' · ' : '') + '司机管理';
+        document.title = '零壹TMS · ' + (fleet.name || '') + '司机';
+
+        var $memberList = document.getElementById('memberList');
+        var $emptyTip = document.getElementById('emptyTip');
+
+        function esc(s) {
+            return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        }
+
+        // 保存：更新管理快照 + 回写列表页
+        function save() {
+            try {
+                sessionStorage.setItem(MANAGE_KEY, JSON.stringify(fleet));
+                sessionStorage.setItem(UPDATED_KEY, JSON.stringify({
+                    _targetName: fleet.name,
+                    vehicles: fleet.vehicles,
+                    drivers: fleet.drivers
+                }));
+            } catch (err) { /* ignore */ }
+        }
+
+        function render() {
+            var html = '';
+            for (var i = 0; i < fleet.drivers.length; i++) {
+                var name = fleet.drivers[i];
+                var info = CATALOG[name];
+                var sub = info ? (info.phone + ' · 准驾 ' + info.license) : '';
+                html += '<div class="m-row">'
+                    + '<div class="m-main">'
+                    + '<div class="m-name">' + esc(name) + '</div>'
+                    + (sub ? '<div class="m-sub">' + esc(sub) + '</div>' : '')
+                    + '</div>'
+                    + '<button class="m-del" data-idx="' + i + '" type="button">移除</button>'
+                    + '</div>';
+            }
+            $memberList.innerHTML = html;
+            $emptyTip.style.display = fleet.drivers.length === 0 ? 'block' : 'none';
+        }
+
+        // 从多选页返回：读取回传的完整姓名集合并覆盖
+        function syncFromPicker() {
+            var raw;
+            try {
+                raw = sessionStorage.getItem(RESULT_KEY);
+            } catch (err) {
+                return;
+            }
+            if (!raw) {
+                return;
+            }
+            try {
+                sessionStorage.removeItem(RESULT_KEY);
+            } catch (err) { /* ignore */ }
+            var o;
+            try {
+                o = JSON.parse(raw);
+            } catch (err) {
+                return;
+            }
+            if (o && o.names) {
+                fleet.drivers = o.names;
+                save();
+                render();
+            }
+        }
+
+        // ==================== 轻提示 ====================
+        var toastTimer = null;
+        var $toast = document.getElementById('toast');
+
+        function showToast(msg) {
+            $toast.textContent = msg;
+            $toast.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(function () {
+                $toast.classList.remove('show');
+            }, 2000);
+        }
+
+        // ==================== 确认弹窗 ====================
+        var $confirmMask = document.getElementById('confirmMask');
+        var $confirmText = document.getElementById('confirmText');
+        var confirmCallback = null;
+
+        function showConfirm(msg, onOk) {
+            $confirmText.textContent = msg;
+            confirmCallback = onOk;
+            $confirmMask.classList.add('open');
+        }
+
+        function closeConfirm() {
+            $confirmMask.classList.remove('open');
+        }
+
+        document.getElementById('confirmCancel').addEventListener('click', function () {
+            closeConfirm();
+            confirmCallback = null;
+        });
+
+        document.getElementById('confirmOk').addEventListener('click', function () {
+            closeConfirm();
+            if (confirmCallback) {
+                var cb = confirmCallback;
+                confirmCallback = null;
+                cb();
+            }
+        });
+
+        $confirmMask.addEventListener('click', function (e) {
+            if (e.target === $confirmMask) {
+                closeConfirm();
+                confirmCallback = null;
+            }
+        });
+
+        // ==================== 交互 ====================
+        document.getElementById('backBtn').addEventListener('click', function () {
+            history.back();
+        });
+
+        // 添加：写入当前已选司机姓名作为预选，跳司机多选页
+        document.getElementById('addBtn').addEventListener('click', function () {
+            try {
+                sessionStorage.setItem(PICK_KEY, JSON.stringify({ names: fleet.drivers.slice() }));
+            } catch (err) { /* ignore */ }
+            window.location.href = '../picker/picker-driver-multi.html';
+        });
+
+        // 移除：确认弹窗
+        $memberList.addEventListener('click', function (e) {
+            var btn = e.target.closest('.m-del');
+            if (!btn) {
+                return;
+            }
+            var idx = Number(btn.getAttribute('data-idx'));
+            var name = fleet.drivers[idx];
+            showConfirm('确认移除司机：' + name, function () {
+                fleet.drivers.splice(idx, 1);
+                save();
+                render();
+                showToast('已移除');
+            });
+        });
+
+        // ==================== 初始化 ====================
+        syncFromPicker();
+        render();
+
+        // 从多选页返回（含 bfcache）时同步回传结果
+        window.addEventListener('pageshow', function (e) {
+            if (e.persisted) {
+                syncFromPicker();
+                render();
+            }
+        });
+    </script>
+</body>
+</html>

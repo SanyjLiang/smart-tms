@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zeroone.star.oauth2.mapper.PermissionMapper">
+    <!-- 按钮权限直接以 t_menu 的功能点记录为准，归属菜单取功能点的 parent_id。 -->
+    <select id="selectByUserId" resultType="com.zeroone.star.oauth2.entity.Permission">
+      SELECT DISTINCT m.menu_id AS id,
+                      m.perms_identifier AS code,
+                      m.menu_name AS `name`,
+                      m.parent_id AS menuId
+      FROM t_menu m
+      WHERE m.menu_type = 3
+        AND m.disabled_flag = 0
+        AND m.deleted_flag = 0
+        AND m.perms_identifier IS NOT NULL
+        AND m.perms_identifier &lt;&gt; ''
+        AND (
+          EXISTS (
+            SELECT 1
+            FROM t_role_menu rm
+            INNER JOIN t_role_employee re ON re.role_id = rm.role_id
+            INNER JOIN t_role r ON r.role_id = re.role_id
+            INNER JOIN t_employee e
+                    ON e.employee_id = re.employee_id
+                   AND e.enterprise_id = r.enterprise_id
+            WHERE rm.menu_id = m.menu_id
+              AND re.employee_id = #{userId}
+              AND e.deleted_flag = 0
+              AND e.leave_flag = 0
+          )
+          OR EXISTS (
+            SELECT 1
+            FROM t_employee e
+            INNER JOIN t_role r ON r.enterprise_id = e.enterprise_id
+            INNER JOIN t_role_menu rm ON rm.role_id = r.role_id
+            WHERE e.employee_id = #{userId}
+              AND e.administrator_flag = 1
+              AND e.deleted_flag = 0
+              AND e.leave_flag = 0
+              AND rm.menu_id = m.menu_id
+          )
+        )
+      ORDER BY m.menu_id
+    </select>
+</mapper>

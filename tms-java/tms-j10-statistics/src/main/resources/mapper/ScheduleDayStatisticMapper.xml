@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+  PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 原版分步批量查询，保留 J10 企业隔离与调度角色。@author RecursiveEcho -->
+<mapper
+  namespace="com.zeroone.star.statistics.mapper.ScheduleDayStatisticMapper">
+  <!-- 1. 查有效调度员：过滤企业、未删除，并通过系统配置表里的 'customer_service_role_code 锁定调度角色 -->
+  <select id="queryEmployeeList"
+    resultType="com.zeroone.star.project.dto.j10.sale.EmployeeDTO">
+    SELECT e.employee_id, e.actual_name AS employee_name, e.department_id,
+    d.name AS department_name
+    FROM t_employee e
+    LEFT JOIN t_department d ON d.department_id = e.department_id AND
+    d.enterprise_id = #{enterpriseId}
+    WHERE e.enterprise_id = #{enterpriseId} AND e.deleted_flag = 0
+    AND EXISTS (SELECT 1 FROM t_role_employee re JOIN t_role r ON r.role_id =
+    re.role_id
+    WHERE re.employee_id = e.employee_id AND r.enterprise_id = #{enterpriseId}
+    AND r.role_code = (SELECT config_value FROM t_system_config WHERE config_key
+    = 'customer_service_role_code' LIMIT 1))
+    <if test="departmentId != null">AND e.department_id = #{departmentId}</if>
+    ORDER BY e.department_id, e.employee_id
+  </select>
+
+  <!-- 2. 查异常订单：schedule_flag=0（未调度）且 status!=70（未取消），日期用半开区间 [startDate, endDate+1) -->
+  <select id="selectOrderBySchedule"
+    resultType="com.zeroone.star.project.dto.j10.statistics.EmployeeScheduleOrderDTO">
+    SELECT order_id, schedule_id FROM t_order
+    WHERE enterprise_id = #{enterpriseId} AND schedule_flag = 0 AND status != 70
+    AND create_time &gt;= #{startDate} AND create_time &lt; DATE_ADD(#{endDate},
+    INTERVAL 1 DAY)
+    AND schedule_id IN
+    <foreach collection="employeeIdList" item="id" open="(" separator=","
+      close=")">#{id}</foreach>
+  </select>
+
+  <!-- 3. 查有效运单：waybill_status!=50 排除已取消运单，关联订单表拿到调度员 schedule_id -->
+  <select id="selectWaybillBySchedule"
+    resultType="com.zeroone.star.project.dto.j10.statistics.EmployeeScheduleWaybillDTO">
+    SELECT w.waybill_id, w.enterprise_id, w.payable_amount, o.schedule_id,
+    ent.enterprise_name
+    FROM t_waybill w
+    JOIN t_order o ON o.order_id = w.order_id AND o.enterprise_id =
+    #{enterpriseId}
+    LEFT JOIN t_oa_enterprise ent ON ent.enterprise_id = w.enterprise_id
+    WHERE w.enterprise_id = #{enterpriseId} AND w.waybill_status != 50
+    AND w.create_time &gt;= #{startDate} AND w.create_time &lt;
+    DATE_ADD(#{endDate}, INTERVAL 1 DAY)
+    AND o.schedule_id IN
+    <foreach collection="employeeIdList" item="id" open="(" separator=","
+      close=")">#{id}</foreach>
+  </select>
+
+  <!-- 4. 批量查运单应付费用：关联 t_waybill 确保只取当前企业的数据 -->
+  <select id="selectCostByWaybillIdList"
+    resultType="com.zeroone.star.project.dto.j10.statistics.WaybillCostDTO">
+    SELECT c.waybill_id, c.cost_item_id, c.cost_item_category, c.cost_amount
+    FROM t_waybill_cost c JOIN t_waybill w ON w.waybill_id = c.waybill_id
+    WHERE w.enterprise_id = #{enterpriseId} AND c.waybill_id IN
+    <foreach collection="waybillIdList" item="id" open="(" separator=","
+      close=")">#{id}</foreach>
+  </select>
+
+  <!-- 5. 批量查部门负责人：用于在每个部门明细末尾生成“负责人_合计”行 -->
+  <select id="selectDepartmentManagers"
+    resultType="com.zeroone.star.project.dto.j10.sale.DepartmentManagerDTO">
+    SELECT d.department_id, d.manager_id, m.actual_name AS manager_name
+    FROM t_department d
+    LEFT JOIN t_employee m ON m.employee_id = d.manager_id AND m.enterprise_id =
+    #{enterpriseId}
+    WHERE d.enterprise_id = #{enterpriseId} AND d.department_id IN
+    <foreach collection="departmentIdList" item="id" open="(" separator=","
+      close=")">#{id}</foreach>
+  </select>
+</mapper>

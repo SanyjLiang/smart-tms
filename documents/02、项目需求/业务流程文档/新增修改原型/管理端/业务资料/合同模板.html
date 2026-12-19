@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>零壹TMS · 合同模板</title>
+    <link rel="stylesheet" href="css/common.css">
+    <style>
+        .template-name-cell {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+
+        .template-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            background: #e8f3ff;
+            color: #1a68e8;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            flex-shrink: 0;
+        }
+
+        .template-name-text {
+            font-weight: 500;
+            color: #1f2329;
+            font-size: 13.5px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 320px;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            font-size: 11.5px;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-weight: 500;
+            white-space: nowrap;
+        }
+
+        .badge-enabled { background: #e8ffea; color: #00b42a; }
+        .badge-disabled { background: #fff1f0; color: #f53f3f; }
+
+        .cell-time {
+            font-size: 12.5px;
+            color: #86909c;
+            font-family: 'SFMono-Regular', Consolas, monospace;
+            white-space: nowrap;
+        }
+
+        /* 表单覆盖（单列布局，无 form-grid） */
+        .form-group { margin-bottom: 18px; }
+
+        .modal-card { max-width: 720px; }
+
+        .form-textarea {
+            min-height: 240px;
+            line-height: 1.6;
+            font-family: 'SFMono-Regular', Consolas, monospace;
+            font-size: 12.5px;
+        }
+
+        .form-textarea.tall {
+            min-height: 360px;
+        }
+
+        /* 开关 */
+        .switch-group {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding-top: 4px;
+        }
+
+        .switch {
+            width: 40px;
+            height: 22px;
+            background: #c9cdd4;
+            border-radius: 40px;
+            position: relative;
+            cursor: pointer;
+            transition: background 0.2s;
+            border: none;
+            padding: 0;
+        }
+
+        .switch.active { background: #1a68e8; }
+
+        .switch::after {
+            content: "";
+            width: 18px;
+            height: 18px;
+            background: white;
+            border-radius: 50%;
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+            transition: left 0.2s;
+        }
+
+        .switch.active::after { left: 20px; }
+
+        .switch-hint {
+            font-size: 12.5px;
+            color: #4e5969;
+        }
+
+        /* 详情/预览弹窗 */
+        .view-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.45);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1200;
+            padding: 24px;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.2s ease, visibility 0.2s;
+        }
+
+        .view-overlay.show { opacity: 1; visibility: visible; }
+
+        .view-card {
+            width: 100%;
+            max-width: 720px;
+            background: #ffffff;
+            border-radius: 8px;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.15);
+            max-height: 90vh;
+            overflow-y: auto;
+            transform: scale(0.96) translateY(10px);
+            transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .view-overlay.show .view-card { transform: scale(1) translateY(0); }
+
+    </style>
+</head>
+<body>
+    <aside class="sidebar"></aside>
+
+    <div class="main-wrapper">
+        <header class="top-header"></header>
+
+        <div class="content-area">
+            <div class="filter-card">
+                <div class="filter-left">
+                    <div class="filter-item">
+                        <span class="filter-label">模板名称：</span>
+                        <input type="text" class="filter-input" id="filterName" placeholder="请输入模板名称">
+                    </div>
+                </div>
+                <div class="filter-right">
+                    <button class="btn-secondary" id="btnReset">重置</button>
+                    <button class="btn-primary" id="btnAdd">+ 新增模板</button>
+                </div>
+            </div>
+
+            <div class="table-card">
+                <div class="table-card-body">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 280px;">模板名称</th>
+                                <th style="width: 100px;">状态</th>
+                                <th style="width: 170px;">更新时间</th>
+                                <th style="width: 180px;">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="templateTableBody"></tbody>
+                    </table>
+                </div>
+
+                <div class="pagination">
+                    <div class="pagination-controls">
+                        <button class="page-nav-btn" id="prevBtn">‹</button>
+                        <span id="pageNumbers" style="display:flex; gap:6px;"></span>
+                        <button class="page-nav-btn" id="nextBtn">›</button>
+                        <select class="page-size-select" id="pageSizeSelect">
+                            <option value="10" selected>10 条/页</option>
+                            <option value="20">20 条/页</option>
+                            <option value="50">50 条/页</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 新增/编辑模板弹窗 -->
+    <div class="modal-overlay" id="templateModal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <div class="modal-title" id="modalTitle">新增合同模板</div>
+                <button class="modal-close" id="btnCloseModal">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <div class="form-label"><span class="required-star">*</span> 模板名称</div>
+                    <input class="form-input" id="fieldName" type="text" placeholder="请输入模板名称" maxlength="100">
+                </div>
+                <div class="form-group">
+                    <div class="form-label"><span class="required-star">*</span> 模板内容</div>
+                    <textarea class="form-textarea tall" id="fieldContent" placeholder="请输入模板内容，支持 HTML 格式"></textarea>
+                    <div class="field-hint">支持 HTML 标签，如 &lt;h3&gt;标题&lt;/h3&gt;、&lt;p&gt;段落&lt;/p&gt; 等</div>
+                </div>
+                <div class="form-group">
+                    <div class="form-label">是否禁用</div>
+                    <div class="switch-group">
+                        <button class="switch" id="fieldDisable"></button>
+                        <span class="switch-hint" id="disableHint">正常</span>
+                    </div>
+                    <div class="field-hint">禁用后，新增合同类型时无法选择此模板</div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-outline" id="btnCancel">取消</button>
+                <button class="btn-solid" id="btnSave">确认保存</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 模板内容查看弹窗 -->
+    <div class="view-overlay" id="viewModal">
+        <div class="view-card">
+            <div class="modal-header">
+                <div class="modal-title" id="viewTitle">模板内容</div>
+                <button class="modal-close" id="btnCloseView">✕</button>
+            </div>
+            <div class="modal-body" id="viewBody"></div>
+            <div class="modal-footer">
+                <button class="btn-outline" id="btnViewClose">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 删除确认弹窗 -->
+    <div class="modal-overlay" id="deleteConfirmModal">
+        <div class="confirm-modal">
+            <div class="confirm-body">
+                <div class="confirm-icon">!</div>
+                <div class="confirm-content">
+                    <div class="confirm-title">确认删除</div>
+                    <div class="confirm-message" id="deleteConfirmMessage">确定要删除吗？</div>
+                </div>
+            </div>
+            <div class="confirm-actions">
+                <button class="btn-outline" id="btnDeleteCancel">取消</button>
+                <button class="btn-danger" id="btnDeleteConfirm">确认删除</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script src="../js/common.js"></script>
+    <script>
+        // 动态渲染统一侧边栏与顶部导航（菜单数据统一维护在根目录 js/common.js）
+        renderSidebar({ active: '业务资料/合同模板.html', depth: 1 });
+        renderTopbar({ module: '业务资料', page: '合同模板', showNewOrder: false });
+    </script>
+    <script>
+        // ========== 模板数据（与合同类型页面共享） ==========
+        let templateData = [
+            { templateId: 1, templateName: '标准运输合同模板', templateContent: '<h3>运输合同</h3><p>甲方（托运人）：___________</p><p>乙方（承运人）：___________</p><p>根据《中华人民共和国民法典》及相关法律法规，甲乙双方本着平等、自愿、诚实信用的原则，就货物运输事宜达成如下协议：</p><p>一、运输标的</p><p>货物名称：___________，重量：___________，体积：___________</p><p>二、运输路线</p><p>起点：___________，终点：___________</p><p>三、运输费用</p><p>运输费用总额：人民币___________元</p>', disableFlag: 0, createTime: '2025-01-01 10:00:00', updateTime: '2025-01-01 10:00:00' },
+            { templateId: 2, templateName: '长期货主合作协议', templateContent: '<h3>长期货主合作协议</h3><p>甲方（承运方）：___________</p><p>乙方（货主）：___________</p><p>为建立长期稳定的合作关系，双方经友好协商，就乙方长期委托甲方承运货物事宜达成如下协议：</p><p>一、合作期限</p><p>自___________年___________月___________日至___________年___________月___________日</p>', disableFlag: 0, createTime: '2025-01-05 14:20:00', updateTime: '2025-01-05 14:20:00' },
+            { templateId: 3, templateName: '司机劳务合同模板', templateContent: '<h3>司机劳务合同</h3><p>甲方（用人单位）：___________</p><p>乙方（司机）：___________</p><p>根据《中华人民共和国劳动法》及相关法律法规，甲乙双方就司机劳务合作事宜达成如下协议：</p>', disableFlag: 0, createTime: '2025-01-10 09:30:00', updateTime: '2025-01-10 09:30:00' },
+            { templateId: 4, templateName: '危险品运输合同', templateContent: '<h3>危险品运输合同</h3><p>甲方：___________</p><p>乙方：___________</p><p>根据《危险化学品安全管理条例》等法律法规，双方就危险品运输事宜达成如下协议：</p>', disableFlag: 1, createTime: '2024-06-01 10:00:00', updateTime: '2024-12-01 16:00:00' },
+            { templateId: 5, templateName: '冷链运输合同模板', templateContent: '<h3>冷链运输合同</h3><p>甲方（托运人）：___________</p><p>乙方（承运人）：___________</p><p>根据《中华人民共和国民法典》及相关法律法规，甲乙双方就冷藏/冷冻货物运输事宜达成如下协议：</p><p>一、温控要求</p><p>全程运输温度区间：___________℃ 至 ___________℃</p>', disableFlag: 0, createTime: '2025-02-25 10:00:00', updateTime: '2025-02-25 10:00:00' },
+            { templateId: 6, templateName: '大件货物运输合同模板', templateContent: '<h3>大件货物运输合同</h3><p>甲方（托运人）：___________</p><p>乙方（承运人）：___________</p><p>根据《中华人民共和国民法典》及相关法律法规，甲乙双方就超尺寸/超重货物运输事宜达成如下协议：</p><p>一、货物规格</p><p>尺寸：长___________m × 宽___________m × 高___________m，重量：___________吨</p>', disableFlag: 0, createTime: '2025-03-04 10:00:00', updateTime: '2025-03-04 10:00:00' },
+            { templateId: 7, templateName: '车辆租赁合同模板', templateContent: '<h3>车辆租赁合同</h3><p>甲方（出租方）：___________</p><p>乙方（承租方）：___________</p><p>根据《中华人民共和国民法典》及相关法律法规，甲乙双方就车辆租赁事宜达成如下协议：</p><p>一、租赁车辆</p><p>车牌号：___________，车型：___________，租赁期限：___________至___________</p>', disableFlag: 0, createTime: '2025-03-09 10:00:00', updateTime: '2025-03-09 10:00:00' },
+            { templateId: 8, templateName: '仓储服务合同模板', templateContent: '<h3>仓储服务合同</h3><p>甲方（存货方）：___________</p><p>乙方（仓储方）：___________</p><p>根据《中华人民共和国民法典》及相关法律法规，甲乙双方就货物仓储保管事宜达成如下协议：</p><p>一、仓储货物</p><p>货物名称：___________，数量：___________，仓储期限：___________至___________</p>', disableFlag: 0, createTime: '2025-03-11 10:00:00', updateTime: '2025-03-11 10:00:00' }
+        ];
+
+        let nextTemplateId = 9;
+        let currentPage = 1;
+        let pageSize = 10;
+        let filterName = '';
+        let editingTemplateId = null;
+        let deletingTemplateId = null;
+        let formDisableFlag = 0;
+
+        const templateTableBody = document.getElementById('templateTableBody');
+        const pageNumbers = document.getElementById('pageNumbers');
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const pageSizeSelect = document.getElementById('pageSizeSelect');
+        const filterNameInput = document.getElementById('filterName');
+        const btnReset = document.getElementById('btnReset');
+        const btnAdd = document.getElementById('btnAdd');
+
+        const templateModal = document.getElementById('templateModal');
+        const modalTitle = document.getElementById('modalTitle');
+        const btnCloseModal = document.getElementById('btnCloseModal');
+        const btnCancel = document.getElementById('btnCancel');
+        const btnSave = document.getElementById('btnSave');
+        const fieldDisable = document.getElementById('fieldDisable');
+        const disableHint = document.getElementById('disableHint');
+
+        const viewModal = document.getElementById('viewModal');
+        const viewTitle = document.getElementById('viewTitle');
+        const viewBody = document.getElementById('viewBody');
+        const btnCloseView = document.getElementById('btnCloseView');
+        const btnViewClose = document.getElementById('btnViewClose');
+
+        const deleteConfirmModal = document.getElementById('deleteConfirmModal');
+        const deleteConfirmMessage = document.getElementById('deleteConfirmMessage');
+        const btnDeleteCancel = document.getElementById('btnDeleteCancel');
+        const btnDeleteConfirm = document.getElementById('btnDeleteConfirm');
+
+        function getFilteredList() {
+            return templateData
+                .filter(t => {
+                    if (filterName && !t.templateName.toLowerCase().includes(filterName.toLowerCase())) return false;
+                    return true;
+                })
+                .sort((a, b) => b.templateId - a.templateId);
+        }
+
+        function renderTable() {
+            const all = getFilteredList();
+            const total = all.length;
+            const totalPages = Math.max(1, Math.ceil(total / pageSize));
+            if (currentPage > totalPages) currentPage = totalPages;
+            if (currentPage < 1) currentPage = 1;
+            const start = (currentPage - 1) * pageSize;
+            const pageData = all.slice(start, start + pageSize);
+
+            if (total === 0) {
+                templateTableBody.innerHTML = `
+                    <tr>
+                        <td colspan="4">
+                            <div class="empty-state">
+                                <div class="empty-icon">📋</div>
+                                <div class="empty-text">暂无合同模板</div>
+                                <div class="empty-hint">点击右上角「+ 新增模板」按钮添加</div>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            } else {
+                templateTableBody.innerHTML = pageData.map(t => {
+                    const isDisabled = t.disableFlag === 1;
+                    return `
+                        <tr data-id="${t.templateId}">
+                            <td>
+                                <div class="template-name-cell">
+                                    <div class="template-icon">📄</div>
+                                    <div class="template-name-text" title="${escapeHtml(t.templateName)}">${escapeHtml(t.templateName)}</div>
+                                </div>
+                            </td>
+                            <td>
+                                ${isDisabled
+                                    ? '<span class="badge badge-disabled">🚫 已禁用</span>'
+                                    : '<span class="badge badge-enabled">✅ 正常</span>'}
+                            </td>
+                            <td><span class="cell-time">${escapeHtml((t.updateTime || '').substring(0, 16))}</span></td>
+                            <td>
+                                <div class="action-buttons">
+                                    <button class="action-btn" data-action="view" data-id="${t.templateId}">查看</button>
+                                    <button class="action-btn" data-action="edit" data-id="${t.templateId}">编辑</button>
+                                    <button class="action-btn danger" data-action="delete" data-id="${t.templateId}">删除</button>
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            renderPagination(total, totalPages);
+        }
+
+        function updateDisableSwitch() {
+            fieldDisable.classList.toggle('active', formDisableFlag === 1);
+            disableHint.textContent = formDisableFlag === 1 ? '已禁用' : '正常';
+        }
+
+        function openModal(mode, id) {
+            editingTemplateId = null;
+            document.getElementById('fieldName').value = '';
+            document.getElementById('fieldName').classList.remove('error');
+            document.getElementById('fieldContent').value = '';
+            document.getElementById('fieldContent').classList.remove('error');
+            formDisableFlag = 0;
+            updateDisableSwitch();
+
+            if (mode === 'edit' && id) {
+                const t = templateData.find(x => x.templateId === id);
+                if (!t) return;
+                editingTemplateId = id;
+                modalTitle.textContent = '编辑合同模板';
+                document.getElementById('fieldName').value = t.templateName;
+                document.getElementById('fieldContent').value = t.templateContent;
+                formDisableFlag = t.disableFlag;
+                updateDisableSwitch();
+            } else {
+                modalTitle.textContent = '新增合同模板';
+            }
+
+            templateModal.classList.add('show');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeModal() {
+            templateModal.classList.remove('show');
+            document.body.style.overflow = '';
+        }
+
+        function saveTemplate() {
+            const name = document.getElementById('fieldName').value.trim();
+            const content = document.getElementById('fieldContent').value.trim();
+
+            let hasError = false;
+            if (!name) { document.getElementById('fieldName').classList.add('error'); hasError = true; }
+            else document.getElementById('fieldName').classList.remove('error');
+            if (!content) { document.getElementById('fieldContent').classList.add('error'); hasError = true; }
+            else document.getElementById('fieldContent').classList.remove('error');
+
+            if (hasError) { showToast('请填写所有必填项', 'error'); return; }
+
+            if (templateData.some(t => t.templateId !== editingTemplateId && t.templateName === name)) {
+                document.getElementById('fieldName').classList.add('error');
+                showToast('模板名称已存在', 'error');
+                return;
+            }
+
+            const now = new Date().toISOString().slice(0, 19).replace('T', ' ');
+
+            if (editingTemplateId !== null) {
+                const idx = templateData.findIndex(t => t.templateId === editingTemplateId);
+                if (idx > -1) {
+                    templateData[idx] = {
+                        ...templateData[idx],
+                        templateName: name,
+                        templateContent: content,
+                        disableFlag: formDisableFlag,
+                        updateTime: now
+                    };
+                }
+                showToast('模板更新成功');
+            } else {
+                templateData.push({
+                    templateId: nextTemplateId++,
+                    templateName: name,
+                    templateContent: content,
+                    disableFlag: formDisableFlag,
+                    createTime: now,
+                    updateTime: now
+                });
+                showToast('模板新增成功');
+            }
+
+            closeModal();
+            renderTable();
+        }
+
+        function openView(id) {
+            const t = templateData.find(x => x.templateId === id);
+            if (!t) return;
+            viewTitle.textContent = t.templateName;
+            viewBody.innerHTML = `
+                <div style="background: #fff; border: 1px solid #e8eaec; border-radius: 6px; padding: 20px; line-height: 1.8; max-height: 60vh; overflow-y: auto; color: #1f2329;">
+                    ${t.templateContent || '<p style="color:#86909c;">暂无内容</p>'}
+                </div>
+                <div style="margin-top: 14px; display: flex; gap: 16px; font-size: 12px; color: #86909c;">
+                    <span>模板ID：${t.templateId}</span>
+                    <span>状态：${t.disableFlag === 1 ? '已禁用' : '正常'}</span>
+                    <span>更新时间：${escapeHtml((t.updateTime || '').substring(0, 16))}</span>
+                </div>
+            `;
+            viewModal.classList.add('show');
+        }
+
+        function closeView() {
+            viewModal.classList.remove('show');
+        }
+
+        function openDeleteConfirm(id) {
+            const t = templateData.find(x => x.templateId === id);
+            if (!t) return;
+            deletingTemplateId = id;
+            deleteConfirmMessage.innerHTML = `
+                确定要删除合同模板 <strong>「${escapeHtml(t.templateName)}」</strong> 吗？<br>
+                <span style="color:#f53f3f;font-size:12px;">删除后不可恢复，请谨慎操作。</span>
+            `;
+            deleteConfirmModal.classList.add('show');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeDeleteConfirm() {
+            deleteConfirmModal.classList.remove('show');
+            document.body.style.overflow = '';
+            deletingTemplateId = null;
+        }
+
+        function executeDelete() {
+            if (deletingTemplateId === null) return;
+            const idx = templateData.findIndex(t => t.templateId === deletingTemplateId);
+            if (idx > -1) {
+                const name = templateData[idx].templateName;
+                templateData.splice(idx, 1);
+                showToast(`模板「${name}」已删除`);
+            }
+            closeDeleteConfirm();
+            const total = getFilteredList().length;
+            const totalPages = Math.max(1, Math.ceil(total / pageSize));
+            if (currentPage > totalPages) currentPage = totalPages;
+            renderTable();
+        }
+
+        // 事件
+        templateTableBody.addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-action]');
+            if (!btn) return;
+            const action = btn.dataset.action;
+            const id = parseInt(btn.dataset.id, 10);
+            if (action === 'view') openView(id);
+            else if (action === 'edit') openModal('edit', id);
+            else if (action === 'delete') openDeleteConfirm(id);
+        });
+
+        prevBtn.addEventListener('click', () => { if (currentPage > 1) { currentPage--; renderTable(); } });
+        nextBtn.addEventListener('click', () => {
+            const total = getFilteredList().length;
+            const totalPages = Math.max(1, Math.ceil(total / pageSize));
+            if (currentPage < totalPages) { currentPage++; renderTable(); }
+        });
+        pageNumbers.addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-page]');
+            if (!btn) return;
+            const p = parseInt(btn.dataset.page, 10);
+            if (!isNaN(p) && p !== currentPage) { currentPage = p; renderTable(); }
+        });
+        pageSizeSelect.addEventListener('change', () => {
+            pageSize = parseInt(pageSizeSelect.value, 10) || 10;
+            currentPage = 1;
+            renderTable();
+        });
+
+        filterNameInput.addEventListener('input', () => { filterName = filterNameInput.value.trim(); currentPage = 1; renderTable(); });
+        btnReset.addEventListener('click', () => {
+            filterNameInput.value = '';
+            filterName = '';
+            currentPage = 1;
+            renderTable();
+        });
+
+        btnAdd.addEventListener('click', () => openModal('add'));
+
+        btnCloseModal.addEventListener('click', closeModal);
+        btnCancel.addEventListener('click', closeModal);
+        templateModal.addEventListener('click', (e) => { if (e.target === templateModal) closeModal(); });
+        btnSave.addEventListener('click', saveTemplate);
+
+        fieldDisable.addEventListener('click', () => {
+            formDisableFlag = formDisableFlag === 1 ? 0 : 1;
+            updateDisableSwitch();
+        });
+
+        btnCloseView.addEventListener('click', closeView);
+        btnViewClose.addEventListener('click', closeView);
+        viewModal.addEventListener('click', (e) => { if (e.target === viewModal) closeView(); });
+
+        btnDeleteCancel.addEventListener('click', closeDeleteConfirm);
+        btnDeleteConfirm.addEventListener('click', executeDelete);
+        deleteConfirmModal.addEventListener('click', (e) => { if (e.target === deleteConfirmModal) closeDeleteConfirm(); });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key !== 'Escape') return;
+            if (viewModal.classList.contains('show')) { closeView(); return; }
+            if (deleteConfirmModal.classList.contains('show')) { closeDeleteConfirm(); return; }
+            if (templateModal.classList.contains('show')) { closeModal(); return; }
+        });
+
+        renderTable();
+    </script>
+</body>
+</html>

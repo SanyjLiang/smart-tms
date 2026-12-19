@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zeroone.star.j7.maintain.mapper.MaintenanceMapper">
+
+    <select id="selectMaintenancePage" resultType="com.zeroone.star.project.vo.j7.maintain.MaintenanceVO">
+        SELECT m.maintenance_id,
+        m.vehicle_id,
+        v.vehicle_number,
+        m.enterprise_id,
+        m.maintenance_person,
+        m.maintenance_plant,
+        m.remark,
+        m.mileage,
+        m.maintenance_date,
+        m.next_maintenance_date,
+        m.next_maintenance_mileage,
+        m.create_user_id,
+        m.create_user_name,
+        m.update_user_id,
+        m.update_user_name,
+        m.create_time,
+        m.update_time,
+        (SELECT GROUP_CONCAT(mc.maintenance_content SEPARATOR '、')
+        FROM t_maintenance_content mc
+        WHERE mc.maintenance_id = m.maintenance_id) AS maintenance_content
+        FROM t_maintenance m
+        LEFT JOIN t_vehicle v ON v.vehicle_id = m.vehicle_id
+        <where>
+            m.deleted_flag = 0
+            <if test="query.vehicleNumber != null and query.vehicleNumber != ''">
+                AND v.vehicle_number LIKE CONCAT('%', #{query.vehicleNumber}, '%')
+            </if>
+            <if test="query.maintenancePerson != null and query.maintenancePerson != ''">
+                AND m.maintenance_person LIKE CONCAT('%', #{query.maintenancePerson}, '%')
+            </if>
+            <if test="query.maintenancePlant != null and query.maintenancePlant != ''">
+                AND m.maintenance_plant LIKE CONCAT('%', #{query.maintenancePlant}, '%')
+            </if>
+            <if test="query.remark != null and query.remark != ''">
+                AND m.remark LIKE CONCAT('%', #{query.remark}, '%')
+            </if>
+            <if test="query.createUserName != null and query.createUserName != ''">
+                AND m.create_user_name LIKE CONCAT('%', #{query.createUserName}, '%')
+            </if>
+            <if test="query.maintenanceDateStart != null">
+                AND m.maintenance_date &gt;= #{query.maintenanceDateStart}
+            </if>
+            <if test="query.maintenanceDateEnd != null">
+                AND m.maintenance_date &lt;= #{query.maintenanceDateEnd}
+            </if>
+            <if test="query.nextMaintenanceDateStart != null">
+                AND m.next_maintenance_date &gt;= #{query.nextMaintenanceDateStart}
+            </if>
+            <if test="query.nextMaintenanceDateEnd != null">
+                AND m.next_maintenance_date &lt;= #{query.nextMaintenanceDateEnd}
+            </if>
+            <if test="query.mileageStart != null">
+                AND m.mileage &gt;= #{query.mileageStart}
+            </if>
+            <if test="query.mileageEnd != null">
+                AND m.mileage &lt;= #{query.mileageEnd}
+            </if>
+            <if test="query.nextMaintenanceMileageStart != null">
+                AND m.next_maintenance_mileage &gt;= #{query.nextMaintenanceMileageStart}
+            </if>
+            <if test="query.nextMaintenanceMileageEnd != null">
+                AND m.next_maintenance_mileage &lt;= #{query.nextMaintenanceMileageEnd}
+            </if>
+            <if test="query.maintenanceContent != null and query.maintenanceContent != ''">
+                AND EXISTS (SELECT 1 FROM t_maintenance_content mc
+                WHERE mc.maintenance_id = m.maintenance_id
+                AND mc.maintenance_content LIKE CONCAT('%', #{query.maintenanceContent}, '%'))
+            </if>
+            <if test="query.createTimeStart != null">
+                AND m.create_time &gt;= #{query.createTimeStart}
+            </if>
+            <if test="query.createTimeEnd != null">
+                AND m.create_time &lt;= #{query.createTimeEnd}
+            </if>
+        </where>
+        ORDER BY m.maintenance_date DESC, m.maintenance_id DESC
+    </select>
+
+</mapper>

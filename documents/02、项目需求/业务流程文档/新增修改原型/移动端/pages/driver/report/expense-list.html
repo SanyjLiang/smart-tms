@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>零壹TMS · 费用列表</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html { width: 100%; height: 100%; overflow: hidden; }
+        body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; background: #f5f6f8; color: #333; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+
+        .page { height: 100vh; display: flex; flex-direction: column; background: #f5f6f8; position: relative; overflow: hidden; }
+
+        /* 顶部导航栏（蓝色底：返回 + 搜索框 + 筛选） */
+        .nav-bar { display: flex; align-items: center; height: 56px; background: #2d7aff; flex-shrink: 0; padding: 0 6px; gap: 6px; }
+        .nav-btn { width: 40px; height: 44px; background: none; border: none; color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
+        .nav-btn:active { opacity: .75; }
+        .ic-back { width: 11px; height: 11px; border-left: 2px solid #fff; border-bottom: 2px solid #fff; border-radius: 1px; transform: rotate(45deg); }
+        .search-box { flex: 1; display: flex; align-items: center; background: #fff; border-radius: 6px; height: 36px; padding: 0 10px; gap: 6px; min-width: 0; }
+        .search-box svg { width: 16px; height: 16px; flex-shrink: 0; }
+        .search-box input { flex: 1; border: none; outline: none; background: none; font-size: 14px; color: #333; min-width: 0; }
+        .search-box input::placeholder { color: #bbb; }
+
+        .content { flex: 1; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; padding-bottom: 24px; }
+
+        /* 费用卡片 */
+        .exp-card { background: #fff; border-radius: 10px; margin: 12px 12px 0; padding: 0 16px 16px; cursor: pointer; }
+        .exp-card:active { background: #fafafa; }
+        .exp-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 0 12px; border-bottom: 1px solid #f0f0f0; }
+        .exp-type { font-size: 16px; color: #222; }
+        .exp-badge { font-size: 12px; color: #f0a020; border: 1px solid #f0a020; border-radius: 4px; padding: 2px 8px; background: #fff; }
+        .exp-badge.pass { color: #2fbf71; border-color: #2fbf71; }
+        .exp-badge.reject { color: #f56c6c; border-color: #f56c6c; }
+        .exp-row { font-size: 15px; color: #333; margin-top: 13px; }
+
+        /* 空状态 */
+        .empty-tip { text-align: center; color: #999; font-size: 14px; padding: 60px 0; }
+
+        /* ===== 筛选抽屉（左侧滑出，与运单列表页同规范） ===== */
+        .filter-mask { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: rgba(0, 0, 0, 0.4); opacity: 0; visibility: hidden; transition: opacity 0.25s; z-index: 40; }
+        .filter-mask.open { opacity: 1; visibility: visible; }
+        .filter-drawer { position: absolute; left: 0; top: 0; bottom: 0; width: 84%; max-width: 320px; background: #fff; transform: translateX(-100%); transition: transform 0.28s ease; z-index: 50; display: flex; flex-direction: column; }
+        .filter-drawer.open { transform: translateX(0); }
+        .fd-body { flex: 1; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; padding: 22px 16px; }
+        .fd-field { margin-bottom: 24px; }
+        .fd-field:last-child { margin-bottom: 0; }
+        .fd-label { font-size: 17px; font-weight: 700; color: #222; margin-bottom: 12px; }
+        .fd-input { border: 1px solid #ebedf0; border-radius: 6px; padding: 13px 12px; font-size: 15px; color: #222; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .fd-input.placeholder { color: #bbb; }
+        .fd-tags { display: flex; gap: 10px; }
+        .fd-tag { flex: 1; text-align: center; white-space: nowrap; padding: 10px 0; border-radius: 6px; background: #f2f3f5; color: #333; font-size: 15px; cursor: pointer; }
+        .fd-tag.active { background: #2d7aff; color: #fff; }
+        .fd-foot { flex-shrink: 0; display: flex; gap: 12px; padding: 14px 16px; border-top: 1px solid #f0f0f0; }
+        .fd-reset { width: 96px; height: 46px; border: none; border-radius: 23px; background: #f2f3f5; color: #333; font-size: 16px; cursor: pointer; }
+        .fd-confirm { flex: 1; height: 46px; border: none; border-radius: 23px; background: #2d7aff; color: #fff; font-size: 16px; cursor: pointer; }
+
+        /* 轻提示 */
+        .toast { position: fixed; top: 70px; left: 50%; transform: translateX(-50%); background: rgba(0, 0, 0, 0.78); color: #fff; padding: 10px 18px; border-radius: 6px; font-size: 14px; z-index: 999; opacity: 0; pointer-events: none; transition: opacity .3s; white-space: nowrap; max-width: 90%; }
+        .toast.show { opacity: 1; }
+    </style>
+</head>
+<body>
+<div class="page">
+    <!-- 顶部导航栏 -->
+    <div class="nav-bar">
+        <button class="nav-btn" id="backBtn" aria-label="返回"><i class="ic-back"></i></button>
+        <div class="search-box">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#bbb" stroke-width="2" stroke-linecap="round">
+                <circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>
+            </svg>
+            <input id="kwInput" type="text" placeholder="请输入搜索关键词">
+        </div>
+        <button class="nav-btn" id="filterBtn" aria-label="筛选">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 5h16l-6 7v6l-4 2v-8L4 5z"/><path d="M17 15h4M17 19h2.5"/>
+            </svg>
+        </button>
+    </div>
+
+    <div class="content" id="expList"></div>
+
+    <!-- 筛选遮罩 + 抽屉 -->
+    <div class="filter-mask" id="filterMask"></div>
+    <div class="filter-drawer" id="filterDrawer">
+        <div class="fd-body">
+            <div class="fd-field">
+                <div class="fd-label">费用类型</div>
+                <div class="fd-tags" data-group="type">
+                    <span class="fd-tag" data-val="现金">现金</span>
+                    <span class="fd-tag" data-val="油费">油费</span>
+                    <span class="fd-tag" data-val="ETC">ETC</span>
+                    <span class="fd-tag" data-val="尿素">尿素</span>
+                </div>
+            </div>
+            <div class="fd-field">
+                <div class="fd-label">车辆</div>
+                <div class="fd-input placeholder" data-field="vehicle">请选择车辆</div>
+            </div>
+            <div class="fd-field">
+                <div class="fd-label">审核状态</div>
+                <div class="fd-tags" data-group="status">
+                    <span class="fd-tag" data-val="待审核">待审核</span>
+                    <span class="fd-tag" data-val="审核通过">审核通过</span>
+                    <span class="fd-tag" data-val="审核驳回">审核驳回</span>
+                </div>
+            </div>
+        </div>
+        <div class="fd-foot">
+            <button class="fd-reset" id="filterReset" type="button">重置</button>
+            <button class="fd-confirm" id="filterConfirm" type="button">确定</button>
+        </div>
+    </div>
+</div>
+
+<!-- 轻提示 -->
+<div class="toast" id="toast"></div>
+
+<script>
+    // ==================== 原型说明 ====================
+    // 本页为移动端 H5 司机端「费用列表」原型（pages/driver/report/expense-list.html）
+    // 入口：司机端首页「费用列表」标题或「查看更多」
+    // 结构：蓝色导航（返回 + 关键词搜索 + 筛选占位）+ 费用卡片列表（类型 + 审核状态徽标 / 运单号 / 车辆 / 费用）
+    // 数据：mock 列表 + 合入 sessionStorage['tms_transit_added']（上报链路新提交的费用，置于最前）
+    // 字段：type/amount/voucher/remark 通用；油卡充值带 card，现金费用/油卡加油带 feeItem，油卡加油带 liters，ETC/尿素支出带 payMethod（详情页按类型取用）
+    // 交互：关键词过滤（类型/运单号/车辆）；点卡片 → 写 sessionStorage['tms_expense_detail'] 打开费用详情页 expense-detail.html
+    // 筛选：左侧滑出抽屉（与运单列表页同规范）：费用类型/审核状态标签单选，车辆跳选择页回传；
+    //       草稿累积模式，点「确定」才应用筛选，「重置」清空编辑中条件
+
+    var ADD_KEY = 'tms_transit_added';
+    var WAYBILL_KEY = 'tms_waybill_op';
+    var DETAIL_KEY = 'tms_expense_detail';
+
+    // ==================== Mock 费用数据 ====================
+    var EXPENSES = [
+        { type: '尿素支出', status: '待审核', payMethod: '现金支付', amount: 200, waybillNo: 'TYD202610240011', vehicle: '川GS1022', driver: '成昆', voucher: '1607067559372.jpg', remark: '测试尿素', customer: '速运科技', orderNo: 'TDD202610220015', bizTime: '2026-10-01 00:00:00', route: '洛阳市-石家庄市', loadTime: '2026-10-22 20:51:00' },
+        { type: '油卡充值', status: '待审核', card: '27831928293101（专用卡）', amount: 500, waybillNo: 'TYD202610240011', vehicle: '川GS1022', driver: '成昆', voucher: '1607067561028.jpg', remark: '充值油卡', customer: '速运科技', orderNo: 'TDD202610220015', bizTime: '2026-10-01 00:00:00', route: '洛阳市-石家庄市', loadTime: '2026-10-22 20:51:00' },
+        { type: 'ETC支出', status: '待审核', payMethod: 'ETC支付', amount: 50, waybillNo: 'TYD202610170003', vehicle: '川GS1022', driver: '成昆', voucher: '1607023158842.jpg', remark: '高速通行费', customer: '速运科技', orderNo: 'TDD202610170008', bizTime: '2026-10-17 00:00:00', route: '洛阳市-洛阳市', loadTime: '2026-10-17 18:20:05' },
+        { type: '现金申请', status: '待审核', payMethod: '现金支付', amount: 1212, waybillNo: '', vehicle: '川GS1021', driver: '张翠山', voucher: '', remark: '出车备用金', customer: '', orderNo: '', bizTime: '', route: '', loadTime: '' },
+        { type: '现金费用', status: '审核通过', feeItem: '停车费', amount: 35, waybillNo: 'TYD202610170003', vehicle: '川GS1022', driver: '成昆', voucher: '1607023170553.jpg', remark: '西安服务区停车', customer: '速运科技', orderNo: 'TDD202610170008', bizTime: '2026-10-17 00:00:00', route: '洛阳市-洛阳市', loadTime: '2026-10-17 18:20:05' },
+        { type: '油卡加油', status: '审核驳回', feeItem: '油卡加油', amount: 620, liters: 95, waybillNo: 'TYD202610240011', vehicle: '川GS1022', driver: '成昆', voucher: '1607067562990.jpg', remark: '返程补能', customer: '速运科技', orderNo: 'TDD202610220015', bizTime: '2026-10-01 00:00:00', route: '洛阳市-石家庄市', loadTime: '2026-10-22 20:51:00' }
+    ];
+
+    // 上报分组 id → 费用类型名（合入 tms_transit_added 新增记录用）
+    var GROUP_TYPE = { cashApply: '现金申请', cashPay: '现金支出', cardRecharge: '油卡充值', cardFuel: '油卡加油', etc: 'ETC支出', urea: '尿素支出' };
+
+    // 筛选标签 → 费用类型集合（费用类型分组）
+    var TYPE_GROUP = { '现金': ['现金申请', '现金支出'], '油费': ['油卡充值', '油卡加油'], 'ETC': ['ETC支出'], '尿素': ['尿素支出'] };
+
+    var keyword = '';
+    // filterState 为抽屉内编辑中的草稿，appliedFilter 为点「确定」后生效的条件
+    var filterState = { type: '', vehicle: '', status: '' };
+    var appliedFilter = { type: '', vehicle: '', status: '' };
+    var FILTER_KEY = 'tms_expense_filter';
+    var FILTER_REOPEN_KEY = 'tms_expense_filter_reopen';
+    var FIELD_PH = { vehicle: '请选择车辆' };
+    var PICKER_MAP = {
+        vehicle: '../picker/picker-vehicle.html'
+    };
+
+    // ==================== DOM ====================
+    var $expList = document.getElementById('expList');
+    var $toast = document.getElementById('toast');
+
+    function esc(s) {
+        return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    // ==================== 轻提示 ====================
+    var toastTimer = null;
+    function showToast(msg) {
+        $toast.textContent = msg;
+        $toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+            $toast.classList.remove('show');
+        }, 2000);
+    }
+
+    // ==================== 数据组装 ====================
+    // mock 列表 + 新提交费用（tms_transit_added 各分组，置于最前）
+    function buildList() {
+        var list = EXPENSES.slice();
+        var wb = {};
+        try { wb = JSON.parse(sessionStorage.getItem(WAYBILL_KEY) || '{}') || {}; } catch (e) { wb = {}; }
+        var adds = {};
+        try { adds = JSON.parse(sessionStorage.getItem(ADD_KEY) || '{}') || {}; } catch (e) { adds = {}; }
+        var head = [];
+        for (var gid in GROUP_TYPE) {
+            var recs = adds[gid] || [];
+            for (var i = 0; i < recs.length; i++) {
+                var r = recs[i];
+                head.push({
+                    type: GROUP_TYPE[gid],
+                    status: r.status || '待审核',
+                    feeItem: r.feeItem || '',
+                    payMethod: r.feeItem || '',
+                    card: r.card || '',
+                    liters: r.liters || '',
+                    amount: r.amount,
+                    waybillNo: wb.no || '',
+                    vehicle: wb.vehicle || '',
+                    voucher: (r.vouchers && r.vouchers.length) ? r.vouchers[0] : '',
+                    remark: r.remark || '',
+                    driver: wb.driver || '',
+                    customer: '', orderNo: '', bizTime: r.time || '', route: '', loadTime: ''
+                });
+            }
+        }
+        return head.concat(list);
+    }
+
+    // ==================== 渲染 ====================
+    // 抽屉筛选条件匹配（草稿字段为空 = 不限制）
+    function matchFilter(x) {
+        if (appliedFilter.type && (TYPE_GROUP[appliedFilter.type] || []).indexOf(x.type) === -1) {
+            return false;
+        }
+        if (appliedFilter.vehicle && (x.vehicle || '') !== appliedFilter.vehicle) {
+            return false;
+        }
+        if (appliedFilter.status && (x.status || '') !== appliedFilter.status) {
+            return false;
+        }
+        return true;
+    }
+
+    function renderList() {
+        var all = buildList();
+        var html = '';
+        var count = 0;
+        for (var i = 0; i < all.length; i++) {
+            var x = all[i];
+            if ((keyword && (x.type + ' ' + x.waybillNo + ' ' + x.vehicle).indexOf(keyword) === -1) || !matchFilter(x)) {
+                continue;
+            }
+            count++;
+            html += '<div class="exp-card" data-i="' + i + '">' 
+                + '<div class="exp-head"><span class="exp-type">' + esc(x.type) + '</span>'
+                + '<span class="exp-badge' + (x.status === '待审核' ? '' : (x.status === '审核驳回' ? ' reject' : ' pass')) + '">' + esc(x.status) + '</span></div>'
+                + '<div class="exp-row">运单号:' + esc(x.waybillNo) + '</div>'
+                + '<div class="exp-row">车辆：' + esc(x.vehicle) + '</div>'
+                + '<div class="exp-row">费用： ￥' + esc(x.amount) + '</div>'
+                + '</div>';
+        }
+        if (!count) {
+            html = '<div class="empty-tip">暂无符合条件的费用记录</div>';
+        }
+        $expList.innerHTML = html;
+    }
+
+    renderList();
+
+    // 从详情页/选择页返回时重新读取（可能有新上报的费用；同时恢复筛选草稿与消费选择回传）
+    window.addEventListener('pageshow', function () {
+        onFilterPageShow();
+        renderList();
+    });
+
+    // ==================== 交互 ====================
+    // 关键词搜索
+    document.getElementById('kwInput').addEventListener('input', function () {
+        keyword = this.value.trim();
+        renderList();
+    });
+
+    // ==================== 筛选抽屉 ====================
+    var $filterMask = document.getElementById('filterMask');
+    var $filterDrawer = document.getElementById('filterDrawer');
+
+    function openFilter() {
+        renderFilterFields();
+        $filterMask.classList.add('open');
+        $filterDrawer.classList.add('open');
+    }
+
+    function closeFilter() {
+        $filterMask.classList.remove('open');
+        $filterDrawer.classList.remove('open');
+    }
+
+    // 将草稿条件回显到输入框与标签
+    function renderFilterFields() {
+        var inputs = $filterDrawer.querySelectorAll('.fd-input');
+        for (var i = 0; i < inputs.length; i++) {
+            var f = inputs[i].getAttribute('data-field');
+            var val = filterState[f];
+            inputs[i].textContent = val || FIELD_PH[f];
+            inputs[i].classList.toggle('placeholder', !val);
+        }
+        var tags = $filterDrawer.querySelectorAll('.fd-tag');
+        for (var t = 0; t < tags.length; t++) {
+            var g = tags[t].closest('.fd-tags').getAttribute('data-group');
+            tags[t].classList.toggle('active', tags[t].getAttribute('data-val') === filterState[g]);
+        }
+    }
+
+    function saveFilterState() {
+        try { sessionStorage.setItem(FILTER_KEY, JSON.stringify(filterState)); } catch (err) { /* ignore */ }
+    }
+
+    function loadFilterState() {
+        try {
+            var raw = sessionStorage.getItem(FILTER_KEY);
+            if (!raw) {
+                return;
+            }
+            var o = JSON.parse(raw);
+            for (var k in filterState) {
+                if (o.hasOwnProperty(k)) {
+                    filterState[k] = o[k] || '';
+                }
+            }
+        } catch (err) { /* ignore */ }
+    }
+
+    // 从选择页返回：恢复草稿、应用选择结果、必要时重开抽屉
+    function onFilterPageShow() {
+        loadFilterState();
+        var raw;
+        try { raw = sessionStorage.getItem('tms_picker_result'); } catch (err) { return; }
+        if (raw) {
+            try { sessionStorage.removeItem('tms_picker_result'); } catch (err) { /* ignore */ }
+            try {
+                var r = JSON.parse(raw);
+                if (r && r.field && filterState.hasOwnProperty(r.field)) {
+                    filterState[r.field] = r.value;
+                }
+            } catch (err) { /* ignore */ }
+        }
+        var reopen;
+        try { reopen = sessionStorage.getItem(FILTER_REOPEN_KEY); } catch (err) { /* ignore */ }
+        if (reopen) {
+            try { sessionStorage.removeItem(FILTER_REOPEN_KEY); } catch (err) { /* ignore */ }
+            openFilter();
+        }
+    }
+
+    document.getElementById('filterBtn').addEventListener('click', openFilter);
+    $filterMask.addEventListener('click', closeFilter);
+
+    // 抽屉内：标签单选（再点取消）；车辆输入框跳选择页
+    $filterDrawer.addEventListener('click', function (e) {
+        var tag = e.target.closest('.fd-tag');
+        if (tag) {
+            var g = tag.closest('.fd-tags').getAttribute('data-group');
+            var val = tag.getAttribute('data-val');
+            filterState[g] = filterState[g] === val ? '' : val;
+            renderFilterFields();
+            return;
+        }
+        var input = e.target.closest('.fd-input');
+        if (!input) {
+            return;
+        }
+        var field = input.getAttribute('data-field');
+        if (PICKER_MAP[field]) {
+            // 跳走前保存草稿与重开标记，返回后恢复并自动展开抽屉
+            saveFilterState();
+            try { sessionStorage.setItem(FILTER_REOPEN_KEY, '1'); } catch (err) { /* ignore */ }
+            window.location.href = PICKER_MAP[field];
+        }
+    });
+
+    // 重置：清空编辑中的条件（不立即应用，需点确定）
+    document.getElementById('filterReset').addEventListener('click', function () {
+        filterState = { type: '', vehicle: '', status: '' };
+        renderFilterFields();
+    });
+
+    // 确定：应用筛选并关闭
+    document.getElementById('filterConfirm').addEventListener('click', function () {
+        appliedFilter = { type: filterState.type, vehicle: filterState.vehicle, status: filterState.status };
+        saveFilterState();
+        renderList();
+        closeFilter();
+    });
+
+    // 点卡片 → 打开费用详情页
+    $expList.addEventListener('click', function (e) {
+        var card = e.target.closest('.exp-card');
+        if (!card) {
+            return;
+        }
+        var x = buildList()[Number(card.getAttribute('data-i'))];
+        try {
+            sessionStorage.setItem(DETAIL_KEY, JSON.stringify(x));
+        } catch (err) { /* ignore */ }
+        window.location.href = 'expense-detail.html';
+    });
+
+    // 返回
+    document.getElementById('backBtn').addEventListener('click', function () {
+        history.back();
+    });
+</script>
+</body>
+</html>

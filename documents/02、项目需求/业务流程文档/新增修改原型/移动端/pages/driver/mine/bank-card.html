@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>零壹TMS · 我的银行卡</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background: #f5f6f8;
+            overflow-x: hidden;
+        }
+
+        /* 页面容器：始终铺满屏宽 */
+        .page {
+            max-width: 100%;
+            margin: 0 auto;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background: #f5f6f8;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* 顶部导航栏 */
+        .nav-bar {
+            flex-shrink: 0;
+            height: 46px;
+            background: #2d7aff;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            position: relative;
+        }
+
+        .nav-bar .nav-back {
+            width: 46px;
+            height: 46px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+
+        .nav-bar .nav-back svg {
+            width: 22px;
+            height: 22px;
+        }
+
+        .nav-bar .nav-title {
+            position: absolute;
+            left: 0;
+            right: 0;
+            text-align: center;
+            font-size: 17px;
+            font-weight: 600;
+            pointer-events: none;
+        }
+
+        /* 内容滚动区 */
+        .content {
+            flex: 1;
+            overflow-y: auto;
+            overflow-x: hidden;
+            -webkit-overflow-scrolling: touch;
+            padding: 12px 12px 20px;
+        }
+
+        /* ===== 银行卡卡片 ===== */
+        .bank-card {
+            background: #fff;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .bank-card .card-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px;
+            background: linear-gradient(135deg, #e8f1ff, #f8fbff);
+        }
+
+        .card-head .card-title {
+            font-size: 17px;
+            font-weight: 700;
+            color: #222;
+        }
+
+        .card-head .add-btn {
+            border: none;
+            background: transparent;
+            padding: 0;
+            color: #2d7aff;
+            font-size: 15px;
+            cursor: pointer;
+        }
+
+        .bank-card .card-body {
+            padding: 6px 14px;
+        }
+
+        /* 卡与卡之间的分隔（第一张紧跟卡头不加） */
+        .bank-card .card-item + .card-item {
+            border-top: 8px solid #f5f6f8;
+        }
+
+        .b-row {
+            display: flex;
+            align-items: center;
+            min-height: 44px;
+            font-size: 15px;
+        }
+
+        .b-row .b-label {
+            color: #444;
+            flex-shrink: 0;
+        }
+
+        .b-row .b-value {
+            font-weight: 700;
+            color: #222;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .bank-card .card-foot {
+            display: flex;
+            justify-content: flex-end;
+            padding: 12px 14px;
+            border-top: 1px solid #f2f2f2;
+        }
+
+        .card-foot .edit-btn {
+            min-width: 68px;
+            height: 34px;
+            padding: 0 16px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            letter-spacing: 1px;
+            color: #fff;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: filter .15s ease, transform .05s ease;
+            /* 编辑：蓝色渐变（与车辆列表页同规格） */
+            background: linear-gradient(135deg, #4facfe 0%, #2d7aff 100%);
+            box-shadow: 0 3px 8px rgba(45, 122, 255, 0.35);
+        }
+
+        .card-foot .edit-btn:active {
+            filter: brightness(0.94);
+        }
+
+        /* 轻提示 */
+        .toast {
+            position: fixed;
+            left: 50%;
+            top: 45%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.75);
+            color: #fff;
+            font-size: 13px;
+            padding: 10px 18px;
+            border-radius: 6px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s;
+            z-index: 999;
+            max-width: 80vw;
+            text-align: center;
+        }
+
+        .toast.show {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+    <div class="page">
+        <!-- 顶部导航栏 -->
+        <div class="nav-bar">
+            <div class="nav-back" id="navBack">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M15 5l-7 7 7 7"/>
+                </svg>
+            </div>
+            <div class="nav-title">银行卡</div>
+        </div>
+
+        <!-- 银行卡信息 -->
+        <div class="content">
+            <div class="bank-card">
+                <div class="card-head">
+                    <span class="card-title">我的银行卡</span>
+                    <button class="add-btn" id="addBtn" type="button">添加</button>
+                </div>
+                <!-- 卡片列表由 JS 渲染（sessionStorage 数据，编辑页保存后回写） -->
+                <div id="cardList"></div>
+            </div>
+        </div>
+
+        <!-- 轻提示 -->
+        <div class="toast" id="toast"></div>
+    </div>
+
+    <script>
+        // ==================== 原型说明 ====================
+        // 本页为移动端 H5 司机端「我的银行卡」页原型（pages/driver/mine/bank-card.html）
+        // 从司机端首页快捷入口「银行卡」进入，列表展示司机绑定的多张银行卡
+        // 卡片数据存 sessionStorage（首进初始化 mock），编辑页保存后回写：添加追加一张、编辑更新对应卡
+        // 添加打开 bank-edit.html#add；编辑打开 bank-edit.html#edit 并传该卡数据回显
+
+        // ==================== 轻提示 ====================
+        var toastTimer = null;
+        var $toast = document.getElementById('toast');
+
+        function showToast(msg) {
+            $toast.textContent = msg;
+            $toast.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(function () {
+                $toast.classList.remove('show');
+            }, 2000);
+        }
+
+        // ==================== 银行卡数据与列表渲染 ====================
+        var CARDS_KEY = 'tmsBankCards';
+        var DEFAULT_CARDS = [
+            { accountName: '张无忌', bankType: '兴业银行', branchName: '郑州未来路支行', accountNo: '2542155312' },
+            { accountName: '张无忌', bankType: '中国工商银行', branchName: '郑州二七广场支行', accountNo: '6212261701008523647' }
+        ];
+
+        function loadCards() {
+            var cards = null;
+            try {
+                cards = JSON.parse(sessionStorage.getItem(CARDS_KEY) || 'null');
+            } catch (err) { cards = null; }
+            if (!cards || !cards.length) {
+                cards = DEFAULT_CARDS.slice();
+            }
+            try { sessionStorage.setItem(CARDS_KEY, JSON.stringify(cards)); } catch (err) { /* ignore */ }
+            return cards;
+        }
+
+        function esc(s) {
+            return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        }
+
+        function renderCards() {
+            var cards = loadCards();
+            document.getElementById('cardList').innerHTML = cards.map(function (c, idx) {
+                return '<div class="card-item">' +
+                    '<div class="card-body">' +
+                    '<div class="b-row"><span class="b-label">开户名：</span><span class="b-value">' + esc(c.accountName) + '</span></div>' +
+                    '<div class="b-row"><span class="b-label">银行名称：</span><span class="b-value">' + esc(c.bankType) + '</span></div>' +
+                    '<div class="b-row"><span class="b-label">支行名称：</span><span class="b-value">' + esc(c.branchName) + '</span></div>' +
+                    '<div class="b-row"><span class="b-label">银行账号：</span><span class="b-value">' + esc(c.accountNo) + '</span></div>' +
+                    '</div>' +
+                    '<div class="card-foot"><button class="edit-btn" type="button" data-idx="' + idx + '">编辑</button></div>' +
+                    '</div>';
+            }).join('');
+        }
+
+        renderCards();
+        // 编辑页保存后 history.back() 可能命中 bfcache，pageshow 时重新渲染
+        window.addEventListener('pageshow', renderCards);
+
+        document.getElementById('addBtn').addEventListener('click', function () {
+            window.location.href = 'bank-edit.html#add';
+        });
+
+        // 每张卡的编辑按钮：把该卡数据（含索引）存入 sessionStorage 后进入编辑页回显
+        document.getElementById('cardList').addEventListener('click', function (e) {
+            var btn = e.target.closest('.edit-btn');
+            if (!btn) {
+                return;
+            }
+            var idx = +btn.getAttribute('data-idx');
+            var card = loadCards()[idx];
+            if (!card) {
+                return;
+            }
+            try { sessionStorage.setItem('tmsBankEdit', JSON.stringify({ index: idx, card: card })); } catch (err) { /* ignore */ }
+            window.location.href = 'bank-edit.html#edit';
+        });
+
+        // ==================== 返回 ====================
+        document.getElementById('navBack').addEventListener('click', function () {
+            history.back();
+        });
+    </script>
+</body>
+</html>

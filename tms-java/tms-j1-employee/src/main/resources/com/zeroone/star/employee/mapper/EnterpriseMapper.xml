@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zeroone.star.employee.mapper.EnterpriseMapper">
+
+    <resultMap id="BaseResultMap" type="com.zeroone.star.employee.entity.Enterprise">
+            <id property="enterpriseId" column="enterprise_id" />
+            <result property="enterpriseName" column="enterprise_name" />
+            <result property="enterpriseLogo" column="enterprise_logo" />
+            <result property="domainName" column="domain_name" />
+            <result property="platformFlag" column="platform_flag" />
+            <result property="type" column="type" />
+            <result property="accessKey" column="access_key" />
+            <result property="unifiedSocialCreditCode" column="unified_social_credit_code" />
+            <result property="networkFreightTransportCode" column="network_freight_transport_code" />
+            <result property="contact" column="contact" />
+            <result property="contactPhone" column="contact_phone" />
+            <result property="email" column="email" />
+            <result property="province" column="province" />
+            <result property="provinceName" column="province_name" />
+            <result property="city" column="city" />
+            <result property="cityName" column="city_name" />
+            <result property="district" column="district" />
+            <result property="districtName" column="district_name" />
+            <result property="address" column="address" />
+            <result property="businessLicense" column="business_license" />
+            <result property="enterpriseShortName" column="enterprise_short_name" />
+            <result property="websiteName" column="website_name" />
+            <result property="websiteDesc" column="website_desc" />
+            <result property="beiAnNo" column="bei_an_no" />
+            <result property="disabledFlag" column="disabled_flag" />
+            <result property="deletedFlag" column="deleted_flag" />
+            <result property="createUserId" column="create_user_id" />
+            <result property="createUserName" column="create_user_name" />
+            <result property="createTime" column="create_time" />
+            <result property="updateTime" column="update_time" />
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        enterprise_id,enterprise_name,enterprise_logo,domain_name,platform_flag,type,
+        access_key,unified_social_credit_code,network_freight_transport_code,contact,contact_phone,
+        email,province,province_name,city,city_name,
+        district,district_name,address,business_license,enterprise_short_name,
+        website_name,website_desc,bei_an_no,disabled_flag,deleted_flag,
+        create_user_id,create_user_name,create_time,update_time
+    </sql>
+</mapper>

@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>零壹TMS · 待我审批</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html { width: 100%; height: 100%; overflow: hidden; }
+        body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; background: #f5f6f8; color: #333; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+
+        .page { height: 100vh; display: flex; flex-direction: column; background: #f5f6f8; position: relative; overflow: hidden; }
+
+        /* ===== 蓝色导航：返回 + 搜索 + 筛选 ===== */
+        .nav-bar { display: flex; align-items: center; height: 56px; background: linear-gradient(135deg, #2d7aff, #1e6ef0); color: #fff; flex-shrink: 0; padding: 0 6px; }
+        .nav-btn { width: 44px; height: 44px; background: none; border: none; color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+        .nav-btn:active { opacity: .75; }
+        .ic-back { width: 11px; height: 11px; border-left: 2px solid #fff; border-bottom: 2px solid #fff; border-radius: 1px; transform: rotate(45deg); }
+        .search-box { flex: 1; display: flex; align-items: center; height: 36px; background: #fff; border-radius: 18px; padding: 0 12px; margin: 0 4px; }
+        .search-box svg { flex-shrink: 0; }
+        .search-box input { flex: 1; border: none; outline: none; background: none; font-size: 14px; color: #333; margin-left: 8px; min-width: 0; }
+        .search-box input::placeholder { color: #bbb; }
+        .filter-btn { width: 44px; height: 44px; background: none; border: none; color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
+        .filter-btn:active { opacity: .75; }
+
+        .content { flex: 1; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; padding-bottom: 24px; }
+
+        /* ===== 审批卡片 ===== */
+        .ap-card { background: #fff; border-radius: 10px; margin: 12px 12px 0; padding: 0 16px 16px; }
+        .ap-head { display: flex; align-items: flex-start; justify-content: space-between; padding-top: 16px; border-bottom: 1px solid #f0f0f0; padding-bottom: 12px; }
+        .ap-title { font-size: 16px; font-weight: 700; color: #222; }
+        .ap-badge { font-size: 13px; color: #2d7aff; flex-shrink: 0; margin-left: 10px; }
+        .ap-badge.pass { color: #2fbf71; }
+        .ap-badge.reject { color: #f56c6c; }
+        .ap-row { font-size: 15px; color: #333; margin-top: 13px; }
+        .ap-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 14px; padding-top: 12px; border-top: 1px solid #f0f0f0; }
+        .ap-time { font-size: 14px; color: #333; }
+        /* 审核按钮：与车辆列表页 btn-audit 同规格（深蓝渐变） */
+        .audit-btn {
+            min-width: 68px;
+            height: 34px;
+            padding: 0 16px;
+            border-radius: 8px;
+            border: none;
+            font-size: 14px;
+            font-weight: 600;
+            letter-spacing: 1px;
+            color: #fff;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #2d7aff 0%, #1a4fd6 100%);
+            box-shadow: 0 3px 8px rgba(26, 79, 214, 0.42);
+            transition: filter .15s ease, transform .05s ease;
+        }
+
+        .audit-btn:active {
+            filter: brightness(0.94);
+        }
+
+        /* 空状态 */
+        .empty-tip { text-align: center; color: #999; font-size: 14px; padding: 60px 0; }
+
+        /* ===== 筛选抽屉（左侧滑出，与费用列表页同规范） ===== */
+        .filter-mask { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: rgba(0, 0, 0, 0.4); opacity: 0; visibility: hidden; transition: opacity 0.25s; z-index: 40; }
+        .filter-mask.open { opacity: 1; visibility: visible; }
+        .filter-drawer { position: absolute; left: 0; top: 0; bottom: 0; width: 84%; max-width: 320px; background: #fff; z-index: 50; transform: translateX(-102%); transition: transform 0.28s; display: flex; flex-direction: column; }
+        .filter-drawer.open { transform: translateX(0); }
+        .fd-body { flex: 1; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; padding: 18px 16px 0; }
+        .fd-group { margin-bottom: 22px; }
+        .fd-title { font-size: 16px; font-weight: 700; color: #222; margin-bottom: 12px; }
+        .fd-tags { display: flex; flex-wrap: wrap; gap: 10px; }
+        .fd-tag { border: none; background: #f2f3f5; color: #333; font-size: 14px; padding: 11px 16px; border-radius: 6px; cursor: pointer; }
+        .fd-tag.active { background: #2d7aff; color: #fff; }
+        .fd-date { border: 1px solid #e5e6eb; border-radius: 6px; padding: 11px 12px; font-size: 14px; color: #333; cursor: pointer; }
+        .fd-date-ph { color: #bbb; }
+        .fd-foot { display: flex; align-items: center; gap: 12px; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid #f0f0f0; flex-shrink: 0; }
+        .fd-reset { border: none; background: #f2f3f5; color: #333; font-size: 15px; padding: 12px 22px; border-radius: 22px; cursor: pointer; }
+        .fd-confirm { flex: 1; border: none; background: linear-gradient(135deg, #2d7aff, #1e6ef0); color: #fff; font-size: 16px; padding: 12px 0; border-radius: 22px; cursor: pointer; }
+
+        /* ===== 审核弹窗（表单行式：必填审核结果单选 + 备注 0/140） ===== */
+        .audit-mask { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.5); display: none; align-items: center; justify-content: center; z-index: 998; }
+        .audit-mask.show { display: flex; }
+        .audit-box { width: 84%; max-width: 400px; background: #fff; border-radius: 14px; padding: 24px 20px 0; overflow: hidden; box-shadow: 0 10px 36px rgba(0, 0, 0, 0.22); }
+        .audit-title { text-align: center; font-size: 18px; font-weight: 700; color: #222; letter-spacing: 1px; }
+        .audit-form { background: none; margin-top: 10px; padding: 0 4px; }
+        .af-row { display: flex; align-items: flex-start; padding: 15px 0; }
+        .af-row + .af-row { border-top: 1px solid #f0f0f0; }
+        .af-lab { width: 76px; flex-shrink: 0; font-size: 15px; color: #333; line-height: 20px; padding-top: 1px; }
+        .af-lab .req { color: #f56c6c; font-style: normal; margin-right: 2px; }
+        .af-ctrl { flex: 1; min-width: 0; }
+        .af-radios { display: flex; align-items: center; gap: 18px; }
+        .af-radios label { display: flex; align-items: center; gap: 7px; font-size: 15px; color: #333; cursor: pointer; white-space: nowrap; }
+        .af-radios input[type="radio"] { appearance: none; -webkit-appearance: none; width: 18px; height: 18px; flex-shrink: 0; margin: 0; border: 1.5px solid #c9cdd6; border-radius: 50%; background: #fff; position: relative; cursor: pointer; transition: border-color .2s; }
+        .af-radios input[type="radio"]:checked { border-color: #2d7aff; }
+        .af-radios input[type="radio"]:checked::after { content: ''; position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; transform: translate(-50%, -50%); border-radius: 50%; background: #2d7aff; }
+        .af-radios input[type="radio"]:checked + span { color: #2d7aff; }
+        .af-ta { position: relative; }
+        .af-ta textarea { width: 100%; height: 96px; border: 1px solid #e5e6eb; border-radius: 8px; background: #fff; outline: none; resize: none; font-size: 15px; color: #333; padding: 10px 10px 28px; display: block; font-family: inherit; transition: border-color .2s; }
+        .af-ta textarea:focus { border-color: #2d7aff; }
+        .af-ta textarea::placeholder { color: #bbb; }
+        .af-count { position: absolute; right: 10px; bottom: 8px; font-size: 13px; color: #999; }
+        .audit-btns { display: flex; margin: 18px -20px 0; border-top: 1px solid #e5e5e5; }
+        .audit-btns button { flex: 1; height: 52px; border: none; background: transparent; font-size: 16px; color: #333; cursor: pointer; }
+        .audit-btns button + button { border-left: 1px solid #e5e5e5; color: #2d7aff; font-weight: 600; }
+
+        /* 轻提示 */
+        .toast { position: fixed; top: 60px; left: 50%; transform: translateX(-50%); background: rgba(0, 0, 0, 0.78); color: #fff; padding: 10px 18px; border-radius: 6px; font-size: 14px; z-index: 999; opacity: 0; pointer-events: none; transition: opacity .3s; white-space: nowrap; max-width: 90%; }
+        .toast.show { opacity: 1; }
+    </style>
+</head>
+<body>
+<div class="page">
+    <!-- 蓝色导航：返回 + 搜索 + 筛选 -->
+    <div class="nav-bar">
+        <button class="nav-btn" id="backBtn" aria-label="返回"><i class="ic-back"></i></button>
+        <div class="search-box">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#bbb" stroke-width="2">
+                <circle cx="11" cy="11" r="7"/>
+                <path d="M16 16l4.5 4.5" stroke-linecap="round"/>
+            </svg>
+            <input id="kwInput" type="text" placeholder="请输入搜索关键词" autocomplete="off">
+        </div>
+        <button class="nav-btn" id="filterBtn" type="button" aria-label="筛选">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="1.8">
+                <path d="M4 5h16l-6 7v6l-4 2v-8L4 5z" stroke-linejoin="round"/>
+                <path d="M17 12v7M17 22v.5" stroke-linecap="round"/>
+            </svg>
+        </button>
+    </div>
+
+    <!-- 审批卡片列表 -->
+    <div class="content">
+        <div id="apList"></div>
+    </div>
+
+    <!-- 筛选遮罩 + 抽屉 -->
+    <div class="filter-mask" id="filterMask"></div>
+    <div class="filter-drawer" id="filterDrawer">
+        <div class="fd-body">
+            <div class="fd-group">
+                <div class="fd-title">审批类型</div>
+                <div class="fd-tags" data-group="type">
+                    <button class="fd-tag" type="button" data-val="运单调度审核">运单调度审核</button>
+                    <button class="fd-tag" type="button" data-val="油卡充值审核">油卡充值审核</button>
+                    <button class="fd-tag" type="button" data-val="付款审核">付款审核</button>
+                    <button class="fd-tag" type="button" data-val="收款审核">收款审核</button>
+                </div>
+            </div>
+            <div class="fd-group">
+                <div class="fd-title">创建日期</div>
+                <div class="fd-date" id="filterDate"><span class="fd-date-ph">请选择创建日期</span></div>
+            </div>
+        </div>
+        <div class="fd-foot">
+            <button class="fd-reset" id="filterReset" type="button">重置</button>
+            <button class="fd-confirm" id="filterConfirm" type="button">确定</button>
+        </div>
+    </div>
+</div>
+
+<!-- 审核弹窗 -->
+<div class="audit-mask" id="auditMask">
+    <div class="audit-box">
+        <div class="audit-title">审核</div>
+        <div class="audit-form">
+            <div class="af-row">
+                <div class="af-lab"><i class="req">*</i>审核结果</div>
+                <div class="af-ctrl af-radios">
+                    <label><input type="radio" name="auditRes" value="通过"><span>审核通过</span></label>
+                    <label><input type="radio" name="auditRes" value="驳回"><span>审核驳回</span></label>
+                </div>
+            </div>
+            <div class="af-row">
+                <div class="af-lab">备注</div>
+                <div class="af-ctrl af-ta">
+                    <textarea id="auditRemark" maxlength="140" placeholder="请输入备注"></textarea>
+                    <span class="af-count" id="auditCount">0/140</span>
+                </div>
+            </div>
+        </div>
+        <div class="audit-btns">
+            <button id="auditCancel" type="button">取消</button>
+            <button id="auditOk" type="button">确认</button>
+        </div>
+    </div>
+</div>
+
+<!-- 轻提示 -->
+<div class="toast" id="toast"></div>
+
+<link rel="stylesheet" href="../../../css/datepicker.css">
+<script src="../../../js/datepicker.js"></script>
+<script>
+    // ==================== 原型说明 ====================
+    // 本页为移动端 H5 平台端「待我审批」列表原型（pages/platform/approval/approval-list.html）
+    // 入口：平台端首页「待我审批」区块的「查看更多」
+    // 结构：蓝色导航（返回 + 关键词搜索 + 筛选）+ 审批卡片（标题「XX提交的XX审核」+ 审核中徽标 /
+    //       按审批类型显示不同字段行（rows）/ 底栏时间与「审核」按钮）
+    // 字段：运单调度审核=运单号/货主简称/司机/车辆/当前处理人；付款审核=付款金额/司机(含电话)/车辆/当前处理人；
+    //       油卡充值审核=油卡号/运单号/充值金额/司机/车辆/当前处理人；收款审核=收款金额/客户简称/当前处理人
+    // 数据：纯 mock（四种审批类型各一条，状态均为审核中）；本页只展示待审批（审核中）数据，审完即从列表移除
+    // 交互：关键词过滤（标题与全部字段行内容）；点「审核」按钮 → 弹审核框（必填审核结果单选 + 备注 0/140），
+    //       确认后该条移出列表（只展示审核中的数据）；点卡片其余区域 → 原型占位轻提示；
+    //       筛选抽屉（左侧滑出，与费用列表页同规范）：审批类型标签单选 + 创建日期（TmsDatepicker），
+    //       草稿累积模式，点「确定」才应用筛选，「重置」清空编辑中条件
+
+    // ==================== Mock 审批数据 ====================
+    // rows 为卡片字段行列表，不同审批类型字段不同
+    var APPROVALS = [
+        { type: '运单调度审核', status: '审核中', submitBy: '习杜', time: '2026-10-22 11:45:59', rows: [
+            ['运单号', 'TYD202610220005'], ['货主简称', '易运科技'], ['司机', '张翠山'], ['车辆', '川GS1021'], ['当前处理人', '智运']
+        ] },
+        { type: '付款审核', status: '审核中', submitBy: '习杜', time: '2026-10-26 21:50:31', rows: [
+            ['付款金额', '600.00'], ['司机', '成昆/12600000001'], ['车辆', '川GS1022'], ['当前处理人', '蔡武,智运']
+        ] },
+        { type: '油卡充值审核', status: '审核中', submitBy: '习杜', time: '2026-10-26 21:50:47', rows: [
+            ['油卡号', '27831928293101'], ['运单号', 'TYD202610220007'], ['充值金额', '100.00'], ['司机', '张无忌'], ['车辆', '川GS1021'], ['当前处理人', '蔡武,智运']
+        ] },
+        { type: '收款审核', status: '审核中', submitBy: '小红', time: '2026-10-25 10:05:12', rows: [
+            ['收款金额', '8000.00'], ['客户简称', '速运科技'], ['当前处理人', '智运']
+        ] }
+    ];
+
+    var keyword = '';
+    // filterState 为抽屉内编辑中的草稿，appliedFilter 为点「确定」后生效的条件
+    var filterState = { type: '', date: '' };
+    var appliedFilter = { type: '', date: '' };
+
+    // ==================== DOM ====================
+    var $apList = document.getElementById('apList');
+    var $toast = document.getElementById('toast');
+
+    function esc(s) {
+        return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    // ==================== 轻提示 ====================
+    var toastTimer = null;
+    function showToast(msg) {
+        $toast.textContent = msg;
+        $toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+            $toast.classList.remove('show');
+        }, 2000);
+    }
+
+    // ==================== 渲染 ====================
+    // 抽屉筛选条件匹配（草稿字段为空 = 不限制；日期匹配 time 的日期部分）
+    function matchFilter(x) {
+        if (appliedFilter.type && x.type !== appliedFilter.type) {
+            return false;
+        }
+        if (appliedFilter.date && x.time.slice(0, 10) !== appliedFilter.date) {
+            return false;
+        }
+        return true;
+    }
+
+    function renderList() {
+        // 只显示待审批（审核中）的数据，已审完的（通过/驳回）不在本页展示
+        var html = '';
+        var count = 0;
+        for (var i = 0; i < APPROVALS.length; i++) {
+            var x = APPROVALS[i];
+            if (x.status !== '审核中') {
+                continue;
+            }
+            var title = x.submitBy + '提交的' + x.type;
+            // 关键词匹配：标题 + 各字段行内容
+            var search = title + ' ' + x.rows.map(function (r) { return r[0] + ' ' + r[1]; }).join(' ');
+            if (keyword && search.indexOf(keyword) === -1) {
+                continue;
+            }
+            if (!matchFilter(x)) {
+                continue;
+            }
+            count++;
+            var badgeCls = x.status === '审核驳回' ? ' reject' : (x.status === '审核通过' ? ' pass' : '');
+            var rowsHtml = '';
+            for (var r = 0; r < x.rows.length; r++) {
+                rowsHtml += '<div class="ap-row">' + esc(x.rows[r][0]) + '：' + esc(x.rows[r][1]) + '</div>';
+            }
+            html += '<div class="ap-card" data-i="' + i + '">'
+                + '<div class="ap-head"><span class="ap-title">' + esc(title) + '</span>'
+                + '<span class="ap-badge' + badgeCls + '">' + esc(x.status) + '</span></div>'
+                + rowsHtml
+                + '<div class="ap-foot"><span class="ap-time">' + esc(x.time) + '</span>'
+                + (x.status === '审核中' ? '<button class="audit-btn" type="button">审核</button>' : '')
+                + '</div>'
+                + '</div>';
+        }
+        if (!count) {
+            html = '<div class="empty-tip">暂无待我审批的单据</div>';
+        }
+        $apList.innerHTML = html;
+    }
+
+    renderList();
+
+    // ==================== 交互 ====================
+    // 关键词搜索
+    document.getElementById('kwInput').addEventListener('input', function () {
+        keyword = this.value.trim();
+        renderList();
+    });
+
+    // 点审核按钮 → 弹审核框（列表项本身无点击交互）
+    $apList.addEventListener('click', function (e) {
+        if (!e.target.closest('.audit-btn')) {
+            return;
+        }
+        var card = e.target.closest('.ap-card');
+        if (card) {
+            openAudit(Number(card.getAttribute('data-i')));
+        }
+    });
+
+    // ==================== 审核弹窗 ====================
+    var $auditMask = document.getElementById('auditMask');
+    var $auditRemark = document.getElementById('auditRemark');
+    var $auditCount = document.getElementById('auditCount');
+    var auditIdx = -1;
+
+    function openAudit(i) {
+        auditIdx = i;
+        $auditRemark.value = '';
+        $auditCount.textContent = '0/140';
+        var radios = $auditMask.querySelectorAll('input[name="auditRes"]');
+        for (var r = 0; r < radios.length; r++) {
+            radios[r].checked = false;
+        }
+        $auditMask.classList.add('show');
+    }
+
+    function closeAudit() {
+        $auditMask.classList.remove('show');
+    }
+
+    // 备注字数统计
+    $auditRemark.addEventListener('input', function () {
+        $auditCount.textContent = this.value.length + '/140';
+    });
+
+    document.getElementById('auditCancel').addEventListener('click', closeAudit);
+
+    // 确认：未选审核结果时提示；选后更新该条状态并刷新列表（通过→审核通过，驳回→审核驳回）
+    document.getElementById('auditOk').addEventListener('click', function () {
+        var checked = $auditMask.querySelector('input[name="auditRes"]:checked');
+        if (!checked) {
+            showToast('请选择审核结果');
+            return;
+        }
+        if (APPROVALS[auditIdx]) {
+            APPROVALS[auditIdx].status = checked.value === '通过' ? '审核通过' : '审核驳回';
+        }
+        closeAudit();
+        renderList();
+        showToast('审核完成');
+    });
+
+    // 返回
+    document.getElementById('backBtn').addEventListener('click', function () {
+        history.back();
+    });
+
+    // ==================== 筛选抽屉 ====================
+    var $filterMask = document.getElementById('filterMask');
+    var $filterDrawer = document.getElementById('filterDrawer');
+    var $filterDate = document.getElementById('filterDate');
+
+    function openFilter() {
+        renderFilterFields();
+        $filterMask.classList.add('open');
+        $filterDrawer.classList.add('open');
+    }
+
+    function closeFilter() {
+        $filterMask.classList.remove('open');
+        $filterDrawer.classList.remove('open');
+    }
+
+    // 将草稿条件回显到日期与标签
+    function renderFilterFields() {
+        $filterDate.innerHTML = filterState.date
+            ? '<span>' + filterState.date + '</span>'
+            : '<span class="fd-date-ph">请选择创建日期</span>';
+        var tags = $filterDrawer.querySelectorAll('.fd-tag');
+        for (var t = 0; t < tags.length; t++) {
+            var g = tags[t].closest('.fd-tags').getAttribute('data-group');
+            tags[t].classList.toggle('active', tags[t].getAttribute('data-val') === filterState[g]);
+        }
+    }
+
+    document.getElementById('filterBtn').addEventListener('click', openFilter);
+    $filterMask.addEventListener('click', closeFilter);
+
+    // 创建日期：弹日期时间选择器，只取日期部分
+    $filterDate.addEventListener('click', function () {
+        TmsDatepicker.open({
+            title: '选择创建日期',
+            mode: 'date',
+            value: filterState.date || null,
+            onConfirm: function (str) {
+                filterState.date = str.slice(0, 10);
+                renderFilterFields();
+            }
+        });
+    });
+
+    // 抽屉内：审批类型标签单选（再点取消）
+    $filterDrawer.addEventListener('click', function (e) {
+        var tag = e.target.closest('.fd-tag');
+        if (!tag) {
+            return;
+        }
+        var g = tag.closest('.fd-tags').getAttribute('data-group');
+        var val = tag.getAttribute('data-val');
+        filterState[g] = filterState[g] === val ? '' : val;
+        renderFilterFields();
+    });
+
+    // 重置：清空编辑中的条件（不立即应用，需点确定）
+    document.getElementById('filterReset').addEventListener('click', function () {
+        filterState = { type: '', date: '' };
+        renderFilterFields();
+    });
+
+    // 确定：应用筛选并关闭
+    document.getElementById('filterConfirm').addEventListener('click', function () {
+        appliedFilter = { type: filterState.type, date: filterState.date };
+        renderList();
+        closeFilter();
+    });
+</script>
+</body>
+</html>

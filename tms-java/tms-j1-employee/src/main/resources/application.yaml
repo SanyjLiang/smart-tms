@@ -1,0 +1,7 @@
+server:
+  port: ${sp.j1-employee:10202}
+  servlet:
+    context-path: /enterprise-office/organization
+spring:
+  application:
+    name: ${sn.j1-employee:J1-EMPLOYEE}

@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zeroone.star.statistics.mapper.CustomerStatisticsMapper">
+
+    <resultMap id="customerOrderRow" type="com.zeroone.star.project.vo.j10.customer.CustomerOrderRowVO">
+        <id property="shipperId" column="shipper_id"/>
+        <result property="shortName" column="short_name"/>
+        <collection property="monthList" ofType="com.zeroone.star.project.dto.j10.customer.CustomerMonthlyCountDTO"
+                    notNullColumn="month_key">
+            <id property="month" column="month_key"/>
+            <result property="count" column="month_count"/>
+        </collection>
+    </resultMap>
+
+    <sql id="customerOrderShipperFilters">
+        s.enterprise_id = #{enterpriseId}
+        AND s.deleted_flag = 0
+        <if test="keywordPattern != null">
+            AND (s.short_name LIKE #{keywordPattern} ESCAPE '!' OR s.consignor LIKE #{keywordPattern} ESCAPE '!')
+        </if>
+    </sql>
+
+    <sql id="customerActivityInYear">
+        <choose>
+            <when test="statisticType.name() == 'ORDER'">
+                SELECT shipper_id, create_time AS activity_time
+                FROM t_order
+                WHERE enterprise_id = #{enterpriseId}
+                  AND deleted_flag = 0
+                  AND YEAR(create_time) = #{year}
+            </when>
+            <otherwise>
+                <bind name="cancelledWaybillStatus" value="@com.zeroone.star.statistics.enums.WaybillStatusEnum@CANCEL.value"/>
+                SELECT shipper_id, load_time AS activity_time
+                FROM t_waybill
+                WHERE enterprise_id = #{enterpriseId}
+                  AND waybill_status != #{cancelledWaybillStatus}
+                  AND YEAR(load_time) = #{year}
+            </otherwise>
+        </choose>
+    </sql>
+
+    <select id="countNewCustomersByMonth" resultType="com.zeroone.star.project.dto.j10.customer.CustomerMonthlyCountDTO">
+        SELECT DATE_FORMAT(s.create_time, '%Y-%m') AS `month`, COUNT(*) AS `count`
+        FROM t_shipper s
+        WHERE s.enterprise_id = #{enterpriseId}
+          AND s.deleted_flag = 0
+          AND YEAR(s.create_time) = #{year}
+        <if test="managerIds != null and !managerIds.isEmpty()">
+            AND s.manager_id IN
+            <foreach collection="managerIds" item="managerId" open="(" separator="," close=")">
+                #{managerId}
+            </foreach>
+        </if>
+        GROUP BY `month`
+    </select>
+
+    <select id="countCustomerOrderShippers" resultType="long">
+        SELECT COUNT(*) FROM t_shipper s
+        WHERE <include refid="customerOrderShipperFilters"/>
+    </select>
+
+    <sql id="customerOrderMonthColumns">
+        SELECT s.shipper_id, s.short_name, DATE_FORMAT(a.activity_time, '%Y-%m') AS month_key,
+               COUNT(a.activity_time) AS month_count
+    </sql>
+
+    <sql id="customerOrderMonthGrouping">
+        GROUP BY s.shipper_id, s.short_name, month_key
+        ORDER BY s.shipper_id, month_key
+    </sql>
+
+    <select id="queryCustomerOrderPage" resultMap="customerOrderRow" resultOrdered="true">
+        <include refid="customerOrderMonthColumns"/>
+        FROM (
+            SELECT s.shipper_id, s.short_name
+            FROM t_shipper s
+            WHERE <include refid="customerOrderShipperFilters"/>
+            ORDER BY s.shipper_id
+            LIMIT #{limit} OFFSET #{offset}
+        ) s
+        LEFT JOIN (<include refid="customerActivityInYear"/>) a ON a.shipper_id = s.shipper_id
+        <include refid="customerOrderMonthGrouping"/>
+    </select>
+
+    <select id="queryCustomerOrderExportRows" resultMap="customerOrderRow" resultOrdered="true">
+        <include refid="customerOrderMonthColumns"/>
+        FROM t_shipper s
+        LEFT JOIN (<include refid="customerActivityInYear"/>) a ON a.shipper_id = s.shipper_id
+        WHERE <include refid="customerOrderShipperFilters"/>
+        <include refid="customerOrderMonthGrouping"/>
+    </select>
+
+    <select id="countCustomerOrderTotals" resultType="com.zeroone.star.project.dto.j10.customer.CustomerMonthlyCountDTO">
+        SELECT DATE_FORMAT(a.activity_time, '%Y-%m') AS `month`, COUNT(*) AS `count`
+        FROM t_shipper s
+        INNER JOIN (<include refid="customerActivityInYear"/>) a ON a.shipper_id = s.shipper_id
+        WHERE <include refid="customerOrderShipperFilters"/>
+        GROUP BY `month`
+    </select>
+</mapper>

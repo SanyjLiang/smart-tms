@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zeroone.star.statistics.mapper.CustomerServiceCostMapper">
+
+    <select id="getRoleIdByEnterpriseIdAndRoleCode" resultType="java.lang.Long">
+        SELECT role_id
+        FROM t_role
+        WHERE enterprise_id = #{enterpriseId}
+          AND role_code = #{roleCode}
+        LIMIT 1
+    </select>
+
+    <sql id="customerServiceCostWaybillPeriodCondition">
+        w.business_date >= DATE_FORMAT(#{query.date}, '%Y-%m-01')
+        AND w.business_date &lt;
+        DATE_ADD(
+        DATE_FORMAT(#{query.date}, '%Y-%m-01'),
+        INTERVAL 1 MONTH
+        )
+        <if test="query.excludeWaybillStatus != null">
+            AND w.waybill_status != #{query.excludeWaybillStatus}
+        </if>
+    </sql>
+
+    <sql id="qualifiedCustomerServiceWaybillCondition">
+        EXISTS (
+        SELECT 1
+        FROM t_order o
+        JOIN t_waybill w ON w.order_id = o.order_id
+        WHERE o.create_user_id = re.employee_id
+        AND <include refid="customerServiceCostWaybillPeriodCondition"/>
+        )
+    </sql>
+
+    <sql id="qualifiedCustomerServiceEmployeeCondition">
+        FROM t_role_employee re
+        WHERE re.role_id = #{roleId}
+        <if test="query.employeeId != null">
+            AND re.employee_id = #{query.employeeId}
+        </if>
+        AND <include refid="qualifiedCustomerServiceWaybillCondition"/>
+    </sql>
+
+    <select id="countCustomerServiceIds" resultType="java.lang.Long">
+        SELECT COUNT(*)
+        <include refid="qualifiedCustomerServiceEmployeeCondition"/>
+    </select>
+
+    <select id="getCustomerServiceIds" resultType="java.lang.Long">
+        <if test="pageIndex != null and pageIndex > 0 and pageSize != null and pageSize > 0">
+            <bind name="offset" value="(pageIndex - 1) * pageSize"/>
+        </if>
+
+        SELECT
+        re.employee_id
+        <include refid="qualifiedCustomerServiceEmployeeCondition"/>
+        ORDER BY re.employee_id ASC
+        <if test="pageIndex != null and pageIndex > 0 and pageSize != null and pageSize > 0">
+            LIMIT #{offset}, #{pageSize}
+        </if>
+    </select>
+
+    <select id="queryCustomerServiceCostByIds"
+            resultType="com.zeroone.star.project.vo.j10.customer_service.cost.CustomerServiceCostVO">
+        SELECT
+        e.employee_id AS employeeId,
+        e.actual_name AS employeeName,
+        IFNULL(SUM(w.receive_amount), 0) AS receiveAmount,
+        IFNULL(SUM(w.payable_amount), 0) AS payableAmount,
+        IFNULL(SUM(w.salary_amount), 0) AS salaryAmount,
+        IFNULL(SUM(w.car_cost_amount), 0) AS carCostAmount,
+        IFNULL(
+        ROUND(
+        SUM(w.receive_amount / (100 + w.tax_point) * w.tax_point),
+        2
+        ),
+        0
+        ) AS taxAmount
+        FROM t_waybill w
+        JOIN t_order o
+        ON o.order_id = w.order_id
+        JOIN t_employee e
+        ON e.employee_id = o.create_user_id
+        <where>
+            <include refid="customerServiceCostWaybillPeriodCondition"/>
+            AND e.employee_id IN
+            <foreach collection="customerServiceIds"
+                     item="employeeId"
+                     open="("
+                     close=")"
+                     separator=",">
+                #{employeeId}
+            </foreach>
+        </where>
+        GROUP BY
+        e.employee_id
+        ORDER BY
+        e.employee_id ASC
+    </select>
+
+</mapper>

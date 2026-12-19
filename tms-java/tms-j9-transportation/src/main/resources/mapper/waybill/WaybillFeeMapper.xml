@@ -1,0 +1,279 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zeroone.star.j9.transport.waybill.mapper.WaybillFeeMapper">
+    <!-- 复用分页筛选条件，对所有命中运单做单行聚合。无匹配记录时各项为零。 -->
+    <select id="countWaybillFeeStatistics"
+            resultType="com.zeroone.star.j9.transport.waybill.mapper.WaybillFeeMapper$FeeStatisticsResult">
+        SELECT COALESCE(SUM(w.receive_amount), 0) AS receiveAmount,
+               COALESCE(SUM(w.salary_amount), 0) AS salaryAmount,
+               COALESCE(SUM(w.car_cost_amount), 0) AS carCostAmount,
+               COALESCE(SUM(w.payable_amount), 0) AS payableAmount,
+               COALESCE(SUM(w.profit_amount), 0) AS profitAmount
+        <include refid="com.zeroone.star.j9.transport.waybill.mapper.WaybillMapper.filterTables"/>
+        <where>
+            <include refid="com.zeroone.star.j9.transport.waybill.mapper.WaybillMapper.filters"/>
+        </where>
+    </select>
+
+    <resultMap id="waybillCostDOMap" type="com.zeroone.star.j9.transport.waybill.entity.WaybillCostDO">
+        <id column="waybill_cost_id" property="waybillCostId"/>
+        <result column="waybill_id" property="waybillId"/>
+        <result column="cost_item_id" property="costItemId"/>
+        <result column="cost_item_type" property="costItemType"/>
+        <result column="cost_item_category" property="costItemCategory"/>
+        <result column="cost_item_name" property="costItemName"/>
+        <result column="cost_amount" property="costAmount"/>
+        <result column="paid_cost_amount" property="paidCostAmount"/>
+        <result column="remark" property="remark"/>
+    </resultMap>
+
+    <!-- 返回应付明细及已付金额，零金额费用项保留在列表中。 -->
+    <select id="selectPayableCostsByWaybillId" resultMap="waybillCostDOMap">
+        SELECT waybill_cost_id,
+               waybill_id,
+               cost_item_id,
+               cost_item_type,
+               cost_item_category,
+               cost_item_name,
+               cost_amount,
+               paid_cost_amount,
+               remark
+        FROM t_waybill_cost
+        WHERE waybill_id = #{waybillId}
+          AND EXISTS (
+              SELECT 1 FROM t_waybill w
+              WHERE w.waybill_id = t_waybill_cost.waybill_id
+                AND w.enterprise_id = #{enterpriseId}
+          )
+        ORDER BY waybill_cost_id
+    </select>
+
+    <resultMap id="waybillReceiveCostDOMap" type="com.zeroone.star.j9.transport.waybill.entity.WaybillReceiveCostDO">
+        <id column="waybill_receive_cost_id" property="waybillReceiveCostId"/>
+        <result column="waybill_id" property="waybillId"/>
+        <result column="cost_item_id" property="costItemId"/>
+        <result column="cost_item_type" property="costItemType"/>
+        <result column="cost_item_category" property="costItemCategory"/>
+        <result column="cost_item_name" property="costItemName"/>
+        <result column="cost_amount" property="costAmount"/>
+        <result column="remark" property="remark"/>
+    </resultMap>
+
+    <!-- 返回应收明细，按明细主键保持稳定顺序。 -->
+    <select id="selectReceiveCostsByWaybillId" resultMap="waybillReceiveCostDOMap">
+        SELECT waybill_receive_cost_id,
+               waybill_id,
+               cost_item_id,
+               cost_item_type,
+               cost_item_category,
+               cost_item_name,
+               cost_amount,
+               remark
+        FROM t_waybill_receive_cost
+        WHERE waybill_id = #{waybillId}
+          AND EXISTS (
+              SELECT 1 FROM t_waybill w
+              WHERE w.waybill_id = t_waybill_receive_cost.waybill_id
+                AND w.enterprise_id = #{enterpriseId}
+          )
+        ORDER BY waybill_receive_cost_id
+    </select>
+
+    <!-- ===== 费用结算申请（运单管理11-13，w）===== -->
+
+    <select id="selectPayNumberRuleForUpdate" resultType="map" flushCache="true" useCache="false">
+        SELECT serial_number_id AS serialNumberId, format, rule_type AS ruleType,
+               init_number AS initNumber, step_random_range AS stepRandomRange,
+               last_number AS lastNumber, last_time AS lastTime
+        FROM t_serial_number WHERE business_name = #{businessName, javaType=String}
+        FOR UPDATE
+    </select>
+
+    <select id="selectPayNumberRecordsForUpdate" resultType="map" flushCache="true" useCache="false">
+        SELECT last_number AS lastNumber FROM t_serial_number_record
+        WHERE serial_number_id = #{serialNumberId} AND record_date = #{recordDate}
+        FOR UPDATE
+    </select>
+
+    <insert id="insertPayNumberRecord">
+        INSERT INTO t_serial_number_record (serial_number_id, record_date, last_number, last_time, `count`)
+        VALUES (#{serialNumberId}, #{recordDate}, #{lastNumber}, #{now}, 1)
+    </insert>
+
+    <update id="updatePayNumberRecord">
+        UPDATE t_serial_number_record SET last_number = #{lastNumber}, last_time = #{now}, `count` = `count` + 1
+        WHERE serial_number_id = #{serialNumberId} AND record_date = #{recordDate}
+    </update>
+
+    <update id="updatePayNumberRule">
+        UPDATE t_serial_number SET last_number = #{lastNumber}, last_time = #{now}
+        WHERE serial_number_id = #{serialNumberId}
+    </update>
+
+    <select id="countPayOrderNumber" resultType="int" flushCache="true" useCache="false">
+        SELECT COUNT(1) FROM t_pay_order WHERE pay_order_number = #{number} FOR UPDATE
+    </select>
+    <sql id="payableQuery">
+        SELECT c.waybill_cost_id AS waybillCostId, c.waybill_id AS waybillId,
+               c.cost_item_id AS costItemId, c.cost_item_type AS costItemType,
+               c.cost_item_category AS costItemCategory, c.cost_item_name AS costItemName,
+               c.cost_amount AS costAmount, c.paid_cost_amount AS paidCostAmount, c.remark,
+               c.create_time AS createTime, c.update_time AS updateTime
+        FROM t_waybill_cost c JOIN t_waybill w ON w.waybill_id = c.waybill_id
+        WHERE w.waybill_id = #{waybillId} AND w.enterprise_id = #{enterpriseId}
+        ORDER BY c.waybill_cost_id
+    </sql>
+    <sql id="receiveQuery">
+        SELECT c.waybill_receive_cost_id AS waybillReceiveCostId, c.waybill_id AS waybillId,
+               c.cost_item_id AS costItemId, c.cost_item_type AS costItemType,
+               c.cost_item_category AS costItemCategory, c.cost_item_name AS costItemName,
+               c.cost_amount AS costAmount, c.remark,
+               c.create_time AS createTime, c.update_time AS updateTime
+        FROM t_waybill_receive_cost c JOIN t_waybill w ON w.waybill_id = c.waybill_id
+        WHERE w.waybill_id = #{waybillId} AND w.enterprise_id = #{enterpriseId}
+        ORDER BY c.waybill_receive_cost_id
+    </sql>
+    <select id="selectPayableCosts" resultType="com.zeroone.star.j9.transport.waybill.entity.WaybillCostDO">
+        <include refid="payableQuery"/>
+    </select>
+    <select id="selectPayableCostsForUpdate" resultType="com.zeroone.star.j9.transport.waybill.entity.WaybillCostDO" flushCache="true" useCache="false">
+        <include refid="payableQuery"/> FOR UPDATE
+    </select>
+    <select id="selectReceiveCosts" resultType="com.zeroone.star.j9.transport.waybill.entity.WaybillReceiveCostDO">
+        <include refid="receiveQuery"/>
+    </select>
+    <select id="selectReceiveCostsForUpdate" resultType="com.zeroone.star.j9.transport.waybill.entity.WaybillReceiveCostDO" flushCache="true" useCache="false">
+        <include refid="receiveQuery"/> FOR UPDATE
+    </select>
+    <update id="updatePayableCosts">
+        UPDATE t_waybill_cost c JOIN t_waybill w ON w.waybill_id = c.waybill_id
+        <choose>
+            <when test="items != null and items.size() > 0">
+                SET c.cost_amount = CASE c.waybill_cost_id
+                <foreach collection="items" item="item">WHEN #{item.waybillCostId} THEN #{item.costAmount}</foreach>
+                ELSE c.cost_amount END,
+                c.remark = CASE c.waybill_cost_id
+                <foreach collection="items" item="item">WHEN #{item.waybillCostId} THEN #{item.remark,jdbcType=VARCHAR}</foreach>
+                ELSE c.remark END, c.update_time = CURRENT_TIMESTAMP
+                WHERE w.waybill_id = #{waybillId} AND w.enterprise_id = #{enterpriseId}
+                  AND w.waybill_status != 50 AND c.waybill_cost_id IN
+                <foreach collection="items" item="item" open="(" close=")" separator=",">#{item.waybillCostId}</foreach>
+            </when>
+            <otherwise>SET c.cost_amount = c.cost_amount WHERE 1 = 0</otherwise>
+        </choose>
+    </update>
+    <update id="updateReceiveCosts">
+        UPDATE t_waybill_receive_cost c JOIN t_waybill w ON w.waybill_id = c.waybill_id
+        <choose>
+            <when test="items != null and items.size() > 0">
+                SET c.cost_amount = CASE c.waybill_receive_cost_id
+                <foreach collection="items" item="item">WHEN #{item.waybillReceiveCostId} THEN #{item.costAmount}</foreach>
+                ELSE c.cost_amount END,
+                c.remark = CASE c.waybill_receive_cost_id
+                <foreach collection="items" item="item">WHEN #{item.waybillReceiveCostId} THEN #{item.remark,jdbcType=VARCHAR}</foreach>
+                ELSE c.remark END, c.update_time = CURRENT_TIMESTAMP
+                WHERE w.waybill_id = #{waybillId} AND w.enterprise_id = #{enterpriseId}
+                  AND w.waybill_status != 50 AND c.waybill_receive_cost_id IN
+                <foreach collection="items" item="item" open="(" close=")" separator=",">#{item.waybillReceiveCostId}</foreach>
+            </when>
+            <otherwise>SET c.cost_amount = c.cost_amount WHERE 1 = 0</otherwise>
+        </choose>
+    </update>
+    <sql id="activeOrders">
+        SELECT p.pay_order_id AS payOrderId, p.pay_order_number AS payOrderNumber,
+               p.waybill_id AS waybillId, p.order_id AS orderId, p.enterprise_id AS enterpriseId,
+               p.pay_order_type AS payOrderType, p.pay_order_status AS payOrderStatus,
+               p.payable_total_amount AS payableTotalAmount, p.paid_total_amount AS paidTotalAmount,
+               p.audit_status AS auditStatus, p.verification_flag AS verificationFlag,
+               p.flow_instance_id AS flowInstanceId
+        FROM t_pay_order p JOIN t_waybill w ON w.waybill_id = p.waybill_id
+        WHERE w.waybill_id = #{waybillId} AND w.enterprise_id = #{enterpriseId}
+          AND p.enterprise_id = #{enterpriseId} AND p.pay_order_status != 50
+    </sql>
+    <select id="selectActivePayOrdersForUpdate" resultType="com.zeroone.star.j9.transport.waybill.entity.PayOrderDO" flushCache="true" useCache="false">
+        <include refid="activeOrders"/> ORDER BY p.pay_order_id FOR UPDATE
+    </select>
+    <sql id="bankColumns">
+        b.bank_type AS receiveBankType, b.bank_name AS receiveBankName,
+        b.bank_branch_name AS receiveBankBranchName, b.account_name AS receiveAccountName,
+        b.bank_account AS receiveBankAccount
+    </sql>
+    <select id="selectDriverBank" resultType="com.zeroone.star.j9.transport.waybill.entity.PayOrderReceiveDO">
+        SELECT <include refid="bankColumns"/>
+        FROM t_driver_bank b JOIN t_waybill w ON w.driver_id = b.driver_id
+        WHERE w.waybill_id = #{waybillId} AND w.enterprise_id = #{enterpriseId}
+          AND w.settle_type = 10 AND b.bank_id = #{bankId} AND b.deleted_flag = 0
+    </select>
+    <select id="selectFleetBank" resultType="com.zeroone.star.j9.transport.waybill.entity.PayOrderReceiveDO">
+        SELECT <include refid="bankColumns"/>
+        FROM t_fleet_bank b JOIN t_waybill w ON w.fleet_id = b.fleet_id
+        WHERE w.waybill_id = #{waybillId} AND w.enterprise_id = #{enterpriseId}
+          AND w.settle_type = 20 AND b.bank_id = #{bankId} AND b.deleted_flag = 0
+    </select>
+    <select id="selectUsableOilCardForUpdate" resultType="java.lang.Long" flushCache="true" useCache="false">
+        SELECT oil_card_id FROM t_oil_card
+        WHERE oil_card_id = #{oilCardId} AND enterprise_id = #{enterpriseId}
+          AND type = 2 AND disabled_flag = 0 AND deleted_flag = 0 FOR UPDATE
+    </select>
+    <insert id="insertPayOrder">
+        INSERT INTO t_pay_order
+            (pay_order_id, pay_order_number, order_id, order_type, nft_enterprise_id,
+             waybill_id, pay_order_type, enterprise_id, shipper_id, driver_id, vehicle_id,
+             fleet_id, oil_card_id, payable_total_amount, paid_total_amount, audit_status,
+             pay_order_status, verification_flag, remark, flow_instance_id, create_user_id, create_user_name)
+        SELECT #{order.payOrderId}, #{order.payOrderNumber}, w.order_id, w.order_type, w.nft_enterprise_id,
+               w.waybill_id, #{order.payOrderType}, w.enterprise_id, w.shipper_id, w.driver_id, w.vehicle_id,
+               w.fleet_id, #{order.oilCardId,jdbcType=BIGINT}, #{order.payableTotalAmount}, 0,
+               #{order.auditStatus}, 10, 0, #{order.remark,jdbcType=VARCHAR},
+               #{order.flowInstanceId,jdbcType=BIGINT}, #{order.createUserId}, #{order.createUserName}
+        FROM t_waybill w
+        WHERE w.waybill_id = #{order.waybillId} AND w.enterprise_id = #{enterpriseId}
+          AND w.waybill_status != 50 AND #{order.payOrderType} IN (0, 10)
+    </insert>
+    <insert id="insertPayOrderCosts">
+        INSERT INTO t_pay_order_cost
+            (pay_order_cost_id, pay_order_id, waybill_id, waybill_cost_id, cost_item_id,
+             cost_item_type, cost_item_category, cost_item_name, remark, cost_amount)
+        SELECT requested.snapshotId, p.pay_order_id, c.waybill_id, c.waybill_cost_id,
+               c.cost_item_id, c.cost_item_type, c.cost_item_category, c.cost_item_name, c.remark, c.cost_amount
+        FROM t_pay_order p JOIN t_waybill w ON w.waybill_id = p.waybill_id
+        JOIN t_waybill_cost c ON c.waybill_id = w.waybill_id
+        JOIN (
+            <choose>
+                <when test="items != null and items.size() > 0">
+                    <foreach collection="items" item="item" separator=" UNION ALL ">
+                        SELECT CAST(#{item.payOrderCostId} AS UNSIGNED) AS snapshotId,
+                               CAST(#{item.waybillCostId} AS UNSIGNED) AS costId
+                    </foreach>
+                </when>
+                <otherwise>SELECT NULL AS snapshotId, NULL AS costId WHERE 1 = 0</otherwise>
+            </choose>
+        ) requested ON requested.costId = c.waybill_cost_id
+        WHERE p.pay_order_id = #{payOrderId}
+          AND w.enterprise_id = #{enterpriseId} AND p.enterprise_id = #{enterpriseId}
+          AND w.waybill_status != 50 AND p.pay_order_status = 10 AND c.cost_amount > 0
+          AND ((p.pay_order_type = 0 AND c.cost_item_category IN (1, 10, 100))
+               OR (p.pay_order_type = 10 AND c.cost_item_category = 15)
+          )
+    </insert>
+    <insert id="insertPayOrderReceive">
+        INSERT INTO t_pay_order_receive
+            (pay_order_receive_id, pay_order_id, receive_bank_type, receive_bank_name,
+             receive_bank_branch_name, receive_account_name, receive_bank_account)
+        SELECT #{receive.payOrderReceiveId}, p.pay_order_id, #{receive.receiveBankType,jdbcType=VARCHAR},
+               #{receive.receiveBankName,jdbcType=VARCHAR}, #{receive.receiveBankBranchName,jdbcType=VARCHAR},
+               #{receive.receiveAccountName,jdbcType=VARCHAR}, #{receive.receiveBankAccount,jdbcType=VARCHAR}
+        FROM t_pay_order p JOIN t_waybill w ON w.waybill_id = p.waybill_id
+        WHERE p.pay_order_id = #{receive.payOrderId} AND p.enterprise_id = #{enterpriseId}
+          AND w.enterprise_id = #{enterpriseId} AND w.waybill_status != 50
+          AND p.pay_order_type = 0 AND p.pay_order_status = 10
+    </insert>
+    <update id="updateFlowInstanceId">
+        UPDATE t_pay_order SET flow_instance_id = #{flowInstanceId}, update_time = CURRENT_TIMESTAMP
+        WHERE pay_order_id = #{payOrderId} AND enterprise_id = #{enterpriseId}
+          AND pay_order_status = 10 AND #{flowInstanceId} > 0
+          AND (flow_instance_id IS NULL OR flow_instance_id = 0 OR flow_instance_id = #{flowInstanceId})
+    </update>
+</mapper>

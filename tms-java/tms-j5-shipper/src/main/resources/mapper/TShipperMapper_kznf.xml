@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zeroone.star.tmsShipper.mapper.TShipperMapper_kznf">
+
+
+    <update id="removeContacts">
+        UPDATE t_shipper_contact
+        SET deleted_flag = 1, update_time = NOW()
+        WHERE deleted_flag = 0
+        AND shipper_id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </update>
+
+    <update id="removeInvoices">
+        UPDATE t_shipper_invoice
+        SET deleted_flag = 1, update_time = NOW()
+        WHERE deleted_flag = 0
+        AND shipper_id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </update>
+
+    <update id="removeMailAddresses">
+        UPDATE t_shipper_mail_address
+        SET deleted_flag = 1, update_time = NOW()
+        WHERE deleted_flag = 0
+        AND shipper_id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </update>
+
+    <update id="removePaymentWays">
+        UPDATE t_shipper_payment_way
+        SET deleted_flag = 1, update_time = NOW()
+        WHERE deleted_flag = 0
+        AND shipper_id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </update>
+
+    <delete id="purgeShipperTypes">
+        DELETE FROM t_shipper_type
+        WHERE shipper_id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </delete>
+
+
+    <select id="selectExportList" resultType="com.zeroone.star.project.vo.j5.shipper.ShipperExportVO">
+        SELECT s.short_name                                                              AS shortName,
+               s.consignor                                                               AS consignor,
+               e.enterprise_name                                                         AS enterpriseName,
+               s.area                                                                    AS area,
+               CASE s.shipper_nature WHEN 0 THEN '企业' WHEN 1 THEN '个人' ELSE '' END    AS shipperNatureDesc,
+               (SELECT c.contact_name FROM t_shipper_contact c
+                 WHERE c.shipper_id = s.shipper_id AND c.deleted_flag = 0
+                 ORDER BY c.default_flag DESC, c.contact_id LIMIT 1)                     AS contactName,
+               (SELECT c.contact_phone FROM t_shipper_contact c
+                 WHERE c.shipper_id = s.shipper_id AND c.deleted_flag = 0
+                 ORDER BY c.default_flag DESC, c.contact_id LIMIT 1)                     AS contactPhone,
+               CASE s.verify_flag WHEN 0 THEN '待校验' WHEN 1 THEN '已校验' ELSE '' END    AS verifyFlag,
+               IFNULL(CAST(s.tag_type AS CHAR), '')                                      AS tagTypeDesc,
+               IFNULL(CAST(s.grade AS CHAR), '')                                          AS gradeDesc,
+               (SELECT GROUP_CONCAT(CASE st.shipper_type WHEN 0 THEN '客户'
+                                                          WHEN 1 THEN '工厂'
+                                                          ELSE CAST(st.shipper_type AS CHAR) END
+                                   ORDER BY st.shipper_type SEPARATOR ',')
+                  FROM t_shipper_type st
+                 WHERE st.shipper_id = s.shipper_id)                                     AS shipperTypeDesc,
+               m.actual_name                                                             AS managerPrincipal,
+               cs.actual_name                                                            AS customerServicePrincipal,
+               (SELECT t.track_content FROM t_shipper_track t
+                 WHERE t.shipper_id = s.shipper_id
+                 ORDER BY t.track_time DESC, t.track_id DESC LIMIT 1)                    AS lastTrackContent,
+               (SELECT DATE_FORMAT(t.track_time, '%Y-%m-%d %H:%i:%s') FROM t_shipper_track t
+                 WHERE t.shipper_id = s.shipper_id
+                 ORDER BY t.track_time DESC, t.track_id DESC LIMIT 1)                    AS lastTrackTime,
+               CASE s.audit_status WHEN 1 THEN '待审核'
+                                   WHEN 2 THEN '审核通过'
+                                   WHEN 3 THEN '审核驳回'
+                                   ELSE '' END                                        AS auditStatus,
+               s.create_user_name                                                        AS createUserName,
+               DATE_FORMAT(s.create_time, '%Y-%m-%d %H:%i:%s')                           AS createTime
+        FROM t_shipper s
+        LEFT JOIN t_oa_enterprise e ON e.enterprise_id = s.enterprise_id
+        LEFT JOIN t_employee m      ON m.employee_id = s.manager_id
+        LEFT JOIN t_employee cs     ON cs.employee_id = s.customer_service_id
+        WHERE s.deleted_flag = 0
+        ORDER BY s.create_time DESC
+    </select>
+
+</mapper>

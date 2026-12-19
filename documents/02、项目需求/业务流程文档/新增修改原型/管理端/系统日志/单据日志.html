@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>零壹TMS · 单据日志</title>
+    <link rel="stylesheet" href="css/common.css">
+    <style>
+        /* 筛选下拉框（与输入框同款风格） */
+        .filter-select {
+            padding: 7px 12px;
+            border: 1px solid #d9d9d9;
+            border-radius: 4px;
+            font-size: 13px;
+            outline: none;
+            color: #1f2329;
+            background: #fff;
+            cursor: pointer;
+            transition: border-color 0.15s;
+        }
+
+        .filter-select:focus {
+            border-color: #1a68e8;
+        }
+
+        .filter-date {
+            padding: 7px 12px;
+            border: 1px solid #d9d9d9;
+            border-radius: 4px;
+            font-size: 13px;
+            outline: none;
+            color: #1f2329;
+            background: #fff;
+            width: 150px;
+            transition: border-color 0.15s;
+        }
+
+        .filter-date:focus {
+            border-color: #1a68e8;
+        }
+
+        .date-sep {
+            font-size: 13px;
+            color: #86909c;
+        }
+
+        /* 单据类型徽标 */
+        .type-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            font-size: 11.5px;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-weight: 500;
+            white-space: nowrap;
+            background: #e8f3ff;
+            color: #1a68e8;
+        }
+
+        /* 操作类型徽标（按操作着色） */
+        .op-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            font-size: 11.5px;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-weight: 500;
+            white-space: nowrap;
+        }
+
+        .op-badge.op-save { background: #e8ffea; color: #00b42a; }
+        .op-badge.op-update { background: #e8f3ff; color: #1a68e8; }
+        .op-badge.op-delete { background: #fff1f0; color: #f53f3f; }
+        .op-badge.op-audit { background: #fff7e8; color: #ff7d00; }
+
+        /* 操作人单元格 */
+        .operator-cell {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .operator-avatar {
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            background: #e8f3ff;
+            color: #1a68e8;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: 600;
+            flex-shrink: 0;
+        }
+
+        .operator-avatar.system {
+            background: #f2f3f5;
+            color: #4e5969;
+        }
+
+        .operator-info {
+            min-width: 0;
+        }
+
+        .operator-name {
+            font-size: 13px;
+            color: #1f2329;
+            white-space: nowrap;
+        }
+
+        .operator-type {
+            font-size: 11.5px;
+            color: #86909c;
+            white-space: nowrap;
+        }
+
+        .mono-cell {
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+            font-size: 12.5px;
+            color: #4e5969;
+            white-space: nowrap;
+        }
+
+        .time-cell {
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+            font-size: 12px;
+            color: #4e5969;
+            white-space: nowrap;
+        }
+
+        /* ========== 详情弹窗 ========== */
+        .detail-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px 24px;
+            margin-bottom: 20px;
+        }
+
+        .detail-item {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            min-width: 0;
+        }
+
+        .detail-item.full {
+            grid-column: 1 / -1;
+        }
+
+        .detail-item .label {
+            font-size: 12px;
+            color: #86909c;
+        }
+
+        .detail-item .value {
+            font-size: 13px;
+            color: #1f2329;
+            word-break: break-all;
+        }
+
+        .detail-item .value.mono {
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+            font-size: 12.5px;
+            color: #4e5969;
+        }
+
+        .detail-block {
+            margin-bottom: 18px;
+        }
+
+        .detail-block:last-child {
+            margin-bottom: 0;
+        }
+
+        .detail-block-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: #1f2329;
+            padding-bottom: 8px;
+            margin-bottom: 10px;
+            border-bottom: 1px solid #f0f2f5;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .detail-block-title::before {
+            content: "";
+            width: 3px;
+            height: 14px;
+            background: #1a68e8;
+            border-radius: 2px;
+        }
+
+        .code-block {
+            background: #f7f8fa;
+            border: 1px solid #e8eaec;
+            border-radius: 6px;
+            padding: 12px 14px;
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+            font-size: 12.5px;
+            line-height: 1.7;
+            white-space: pre-wrap;
+            word-break: break-all;
+            color: #1f2329;
+            max-height: 240px;
+            overflow-y: auto;
+        }
+
+        .code-block.empty {
+            color: #c9cdd4;
+        }
+
+        /* diff 高亮 */
+        .diff-block {
+            background: #f7f8fa;
+            border: 1px solid #e8eaec;
+            border-radius: 6px;
+            padding: 8px 10px;
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+            font-size: 12.5px;
+            line-height: 1.9;
+            max-height: 240px;
+            overflow-y: auto;
+        }
+
+        .diff-line {
+            display: block;
+            padding: 0 6px;
+            border-radius: 3px;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+
+        .diff-line.add {
+            background: #e8ffea;
+            color: #00b42a;
+        }
+
+        .diff-line.remove {
+            background: #fff1f0;
+            color: #f53f3f;
+        }
+
+        .diff-line.context {
+            color: #4e5969;
+        }
+
+        .diff-empty {
+            color: #c9cdd4;
+            font-size: 12.5px;
+            padding: 4px 2px;
+        }
+    </style>
+</head>
+<body>
+    <aside class="sidebar"></aside>
+
+    <div class="main-wrapper">
+        <header class="top-header"></header>
+
+        <div class="content-area">
+            <div class="filter-card">
+                <div class="filter-left">
+                    <div class="filter-item">
+                        <span class="filter-label">单据类型：</span>
+                        <select class="filter-select" id="filterBusinessType">
+                            <option value="">全部类型</option>
+                            <option value="1">货主</option>
+                            <option value="2">车辆</option>
+                            <option value="3">司机</option>
+                            <option value="4">车队</option>
+                            <option value="5">挂车</option>
+                            <option value="6">运单</option>
+                            <option value="7">订单</option>
+                            <option value="8">付款单</option>
+                            <option value="9">收款单</option>
+                            <option value="10">油卡</option>
+                            <option value="11">ETC</option>
+                            <option value="12">合同</option>
+                            <option value="13">资产</option>
+                            <option value="14">资产采购</option>
+                            <option value="15">资产领用</option>
+                            <option value="16">资产退还</option>
+                            <option value="17">资产借用</option>
+                            <option value="18">资产归还</option>
+                            <option value="19">资产调拨</option>
+                            <option value="20">资产转移</option>
+                            <option value="21">资产维修</option>
+                            <option value="22">资产报废</option>
+                            <option value="23">资产盘点</option>
+                            <option value="24">费用申请</option>
+                            <option value="25">车辆费用</option>
+                            <option value="26">折旧</option>
+                            <option value="27">易耗品清单</option>
+                            <option value="28">易耗品采购</option>
+                            <option value="29">易耗品盘点</option>
+                            <option value="30">易耗品领用</option>
+                            <option value="31">挂靠车费用登记</option>
+                            <option value="32">挂靠车费用报表</option>
+                            <option value="33">车辆费用</option>
+                        </select>
+                    </div>
+                    <div class="filter-item">
+                        <span class="filter-label">操作类型：</span>
+                        <select class="filter-select" id="filterOperateType">
+                            <option value="">全部操作</option>
+                            <option value="1">保存</option>
+                            <option value="2">更新</option>
+                            <option value="3">删除</option>
+                            <option value="4">审核</option>
+                        </select>
+                    </div>
+                    <div class="filter-item">
+                        <span class="filter-label">单据ID：</span>
+                        <input type="text" class="filter-input" id="filterBusinessId" placeholder="请输入单据ID" style="width: 150px;">
+                    </div>
+                    <div class="filter-item">
+                        <span class="filter-label">操作人：</span>
+                        <input type="text" class="filter-input" id="filterOperator" placeholder="请输入操作人姓名" style="width: 150px;">
+                    </div>
+                    <div class="filter-item">
+                        <span class="filter-label">操作时间：</span>
+                        <input type="date" class="filter-date" id="filterStartDate">
+                        <span class="date-sep">至</span>
+                        <input type="date" class="filter-date" id="filterEndDate">
+                    </div>
+                </div>
+                <div class="filter-right">
+                    <button class="btn-secondary" id="btnExport">⬇ 导出</button>
+                    <button class="btn-secondary" id="btnReset">重置</button>
+                    <button class="btn-primary" id="btnSearch">🔍 查询</button>
+                </div>
+            </div>
+
+            <div class="table-card">
+                <div class="table-card-body">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 120px;">单据类型</th>
+                                <th style="width: 110px;">单据ID</th>
+                                <th style="width: 100px;">操作类型</th>
+                                <th style="width: 150px;">操作人</th>
+                                <th style="width: 130px;">IP 地址</th>
+                                <th style="width: 160px;">操作时间</th>
+                                <th style="width: 90px;">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="logTableBody"></tbody>
+                    </table>
+                </div>
+
+                <div class="pagination">
+                    <span>共 <strong id="totalCount" style="color:#1a68e8;">0</strong> 条</span>
+                    <div class="pagination-controls">
+                        <button class="page-nav-btn" id="prevBtn">‹</button>
+                        <span id="pageNumbers" style="display:flex; gap:6px;"></span>
+                        <button class="page-nav-btn" id="nextBtn">›</button>
+                        <select class="page-size-select" id="pageSizeSelect">
+                            <option value="10" selected>10 条/页</option>
+                            <option value="20">20 条/页</option>
+                            <option value="50">50 条/页</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== 日志详情弹窗 ========== -->
+    <div class="modal-overlay" id="detailModal">
+        <div class="modal-card" style="max-width: 760px;">
+            <div class="modal-header">
+                <div class="modal-title">单据日志详情</div>
+                <button class="modal-close" id="btnCloseDetail">✕</button>
+            </div>
+            <div class="modal-body" id="detailBody"></div>
+            <div class="modal-footer">
+                <button class="btn-outline" id="btnDetailClose">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script src="../js/common.js"></script>
+    <script>
+        // 动态渲染统一侧边栏与顶部导航（菜单数据统一维护在根目录 js/common.js）
+        renderSidebar({ active: '系统日志/单据日志.html', depth: 1 });
+        renderTopbar({ module: '系统日志', page: '单据日志' });
+    </script>
+
+    <script>
+        // ========== 单据日志数据（对应 t_data_tracer 表结构） ==========
+        let logData = [
+            { dataTracerId: 220, businessId: 4112, businessType: 21, businessTypeDesc: '资产维修', operateType: 2, operateTypeDesc: '更新', operateContent: '更新资产维修单 WX20261014003：追加维修工时费用', diff: `- 维修费用：1200 元
++ 维修费用：1650 元
+- 维修内容：更换轮胎
++ 维修内容：更换轮胎、更换机油滤芯`, operatorId: 1008, operatorName: '刘芳', operatorType: 1, operatorTypeDesc: '员工', extraData: '{"repair_no":"WX20261014003","asset_no":"ZC20260012"}', ip: '192.168.1.108', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36', updateTime: '2026-10-14 11:02:47', createTime: '2026-10-14 11:02:47' },
+            { dataTracerId: 219, businessId: 88251, businessType: 6, businessTypeDesc: '运单', operateType: 2, operateTypeDesc: '更新', operateContent: '调度员修改运单 WB20261014008：调整运费金额与预计到货时间', diff: `- 运费金额：12500 元
++ 运费金额：13200 元
+- 预计到货：2026-10-16 18:00
++ 预计到货：2026-10-17 09:00`, operatorId: 1001, operatorName: '王志强', operatorType: 1, operatorTypeDesc: '员工', extraData: '{"waybill_no":"WB20261014008","route":"郑州-武汉","modify_source":"调度台"}', ip: '192.168.1.101', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36', updateTime: '2026-10-14 10:23:41', createTime: '2026-10-14 10:23:41' },
+            { dataTracerId: 218, businessId: 5120, businessType: 14, businessTypeDesc: '资产采购', operateType: 1, operateTypeDesc: '保存', operateContent: '新增资产采购单：办公电脑一体机 ×5（供应商：郑州科贸有限公司）', diff: null, operatorId: 1008, operatorName: '刘芳', operatorType: 1, operatorTypeDesc: '员工', extraData: '{"purchase_no":"CG20261014002","asset_name":"办公电脑一体机","count":5,"amount":22500}', ip: '192.168.1.108', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36', updateTime: '2026-10-14 09:41:18', createTime: '2026-10-14 09:41:18' },
+            { dataTracerId: 217, businessId: 88244, businessType: 6, businessTypeDesc: '运单', operateType: 2, operateTypeDesc: '更新', operateContent: '司机 APP 上报在途信息：已装货发车', diff: `- 运单状态：待装货
++ 运单状态：在途`, operatorId: 2176, operatorName: '刘国栋', operatorType: 2, operatorTypeDesc: '司机', extraData: '{"waybill_no":"WB20261014007","report_type":"depart","location":"郑州市经开区"}', ip: '36.98.77.25', userAgent: 'ZhYunTMS-App/3.2.1 (Android 13; HUAWEI)', updateTime: '2026-10-14 09:12:36', createTime: '2026-10-14 09:12:36' },
+            { dataTracerId: 216, businessId: 3081, businessType: 12, businessTypeDesc: '合同', operateType: 4, operateTypeDesc: '审核', operateContent: '审核通过合同 HT2026101007（郑州恒通物流年度运输合同），正式生效', diff: null, operatorId: 1002, operatorName: '李敏', operatorType: 1, operatorTypeDesc: '员工', extraData: '{"contract_code":"HT2026101007","audit_result":"pass","audit_remark":"资质齐全，条款无异议"}', ip: '192.168.1.103', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36', updateTime: '2026-10-14 08:45:10', createTime: '2026-10-14 08:45:10' },
+            { dataTracerId: 215, businessId: 702, businessType: 30, businessTypeDesc: '易耗品领用', operateType: 1, operateTypeDesc: '保存', operateContent: '登记易耗品领用：尿素溶液 20 桶（领用车辆：豫A·7K532）', diff: null, operatorId: 1005, operatorName: '张伟', operatorType: 1, operatorTypeDesc: '员工', extraData: '{"requisition_no":"LY20261013006","material_name":"尿素溶液","count":20,"car_no":"豫A·7K532"}', ip: '192.168.1.115', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36', updateTime: '2026-10-13 17:26:39', createTime: '2026-10-13 17:26:39' },
+            { dataTracerId: 214, businessId: 612, businessType: 23, businessTypeDesc: '资产盘点', operateType: 1, operateTypeDesc: '保存', operateContent: '完成 10 月资产盘点：电子设备类盘盈 1 台、盘亏 0', diff: null, operatorId: 1008, operatorName: '刘芳', operatorType: 1, operatorTypeDesc: '员工', extraData: '{"check_no":"PD20261013001","scope":"电子设备","profit":1,"loss":0}', ip: '192.168.1.108', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36', updateTime: '2026-10-13 16:52:04', createTime: '2026-10-13 16:52:04' },
+            { dataTracerId: 213, businessId: 9032, businessType: 9, businessTypeDesc: '收款单', operateType: 1, operateTypeDesc: '保存', operateContent: '登记收款单：郑州恒通物流支付 10 月运费 156000 元', diff: null, operatorId: 1009, operatorName: '王建国', operatorType: 1, operatorTypeDesc: '员工', extraData: '{"receive_no":"SK20261013003","customer":"郑州恒通物流","amount":156000,"channel":"对公转账"}', ip: '192.168.1.109', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36', updateTime: '2026-10-13 15:37:22', createTime: '2026-10-13 15:37:22' },
+            { dataTracerId: 212, businessId: 8201, businessType: 8, businessTypeDesc: '付款单', operateType: 4, operateTypeDesc: '审核', operateContent: '审核通过付款单 FK20261013002：司机运费结算 98000 元', diff: null, operatorId: 1009, operatorName: '王建国', operatorType: 1, operatorTypeDesc: '员工', extraData: '{"pay_no":"FK20261013002","payee":"司机运费结算","amount":98000,"audit_result":"pass"}', ip: '192.168.1.109', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36', updateTime: '2026-10-13 14:18:51', createTime: '2026-10-13 14:18:51' },
+            { dataTracerId: 211, businessId: 5027, businessType: 2, businessTypeDesc: '车辆', operateType: 2, operateTypeDesc: '更新', operateContent: '更新车辆 豫A·7K532 档案：行驶证有效期、年检日期', diff: `- 行驶证有效期：2027-05-20
++ 行驶证有效期：2028-05-20
+- 年检日期：2026-05-15
++ 年检日期：2026-05-20`, operatorId: 1005, operatorName: '张伟', operatorType: 1, operatorTypeDesc: '员工', extraData: '{"car_no":"豫A·7K532","car_type":"重型半挂牵引车"}', ip: '192.168.1.115', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36', updateTime: '2026-10-13 11:09:35', createTime: '2026-10-13 11:09:35' },
+            { dataTracerId: 210, businessId: 2176, businessType: 3, businessTypeDesc: '司机', operateType: 2, operateTypeDesc: '更新', operateContent: '更新司机 刘国栋 档案：驾驶证有效期', diff: `- 驾驶证有效期：2032-03-10
++ 驾驶证有效期：2034-03-10`, operatorId: 1005, operatorName: '张伟', operatorType: 1, operatorTypeDesc: '员工', extraData: '{"driver_no":"D20250918","driver_name":"刘国栋"}', ip: '192.168.1.115', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36', updateTime: '2026-10-13 10:44:27', createTime: '2026-10-13 10:44:27' },
+            { dataTracerId: 209, businessId: 88250, businessType: 6, businessTypeDesc: '运单', operateType: 1, operateTypeDesc: '保存', operateContent: '创建运单：郑州 → 长沙 零担运输（五金配件 12 吨）', diff: null, operatorId: 1001, operatorName: '王志强', operatorType: 1, operatorTypeDesc: '员工', extraData: '{"waybill_no":"WB20261013005","route":"郑州-长沙","cargo":"五金配件","weight":12}', ip: '192.168.1.101', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36', updateTime: '2026-10-13 09:58:13', createTime: '2026-10-13 09:58:13' },
+            { dataTracerId: 208, businessId: 618, businessType: 19, businessTypeDesc: '资产调拨', operateType: 1, operateTypeDesc: '保存', operateContent: '资产调拨：笔记本电脑（ZC20260008）由运营部调拨至财务部', diff: null, operatorId: 1008, operatorName: '刘芳', operatorType: 1, operatorTypeDesc: '员工', extraData: '{"allocation_no":"DB20261012001","asset_no":"ZC20260008","from_dept":"运营部","to_dept":"财务部"}', ip: '192.168.1.108', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36', updateTime: '2026-10-12 18:33:40', createTime: '2026-10-12 18:33:40' },
+            { dataTracerId: 207, businessId: 1008781, businessType: 7, businessTypeDesc: '订单', operateType: 3, operateTypeDesc: '删除', operateContent: '删除订单 DD20261012001：货主重复下单', diff: null, operatorId: 1002, operatorName: '李敏', operatorType: 1, operatorTypeDesc: '员工', extraData: '{"order_no":"DD20261012001","delete_reason":"货主重复下单","delete_source":"订单中心"}', ip: '192.168.1.103', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36', updateTime: '2026-10-12 17:12:08', createTime: '2026-10-12 17:12:08' },
+            { dataTracerId: 206, businessId: 331, businessType: 10, businessTypeDesc: '油卡', operateType: 2, operateTypeDesc: '更新', operateContent: '油卡充值：中石化加油卡 YK2026003 充值 20000 元', diff: `- 卡内余额：8300 元
++ 卡内余额：28300 元`, operatorId: 1008, operatorName: '刘芳', operatorType: 1, operatorTypeDesc: '员工', extraData: '{"oil_card_no":"YK2026003","recharge_amount":20000}', ip: '192.168.1.108', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36', updateTime: '2026-10-12 16:05:55', createTime: '2026-10-12 16:05:55' },
+            { dataTracerId: 205, businessId: 298, businessType: 11, businessTypeDesc: 'ETC', operateType: 1, operateTypeDesc: '保存', operateContent: 'ETC 账户充值：豫A·7K532 高速通行费预存 5000 元', diff: null, operatorId: 1008, operatorName: '刘芳', operatorType: 1, operatorTypeDesc: '员工', extraData: '{"etc_card_no":"ETC20260015","car_no":"豫A·7K532","amount":5000}', ip: '192.168.1.108', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36', updateTime: '2026-10-12 15:26:31', createTime: '2026-10-12 15:26:31' },
+            { dataTracerId: 204, businessId: 625, businessType: 22, businessTypeDesc: '资产报废', operateType: 1, operateTypeDesc: '保存', operateContent: '提交资产报废申请：老旧打印一体机（ZC20250036），设备老化无法修复', diff: null, operatorId: 1005, operatorName: '张伟', operatorType: 1, operatorTypeDesc: '员工', extraData: '{"clear_no":"BF20261012001","asset_no":"ZC20250036","reason":"设备老化无法修复"}', ip: '192.168.1.115', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36', updateTime: '2026-10-12 14:47:12', createTime: '2026-10-12 14:47:12' },
+            { dataTracerId: 203, businessId: 6123, businessType: 1, businessTypeDesc: '货主', operateType: 2, operateTypeDesc: '更新', operateContent: '更新货主 郑州恒通物流 档案：联系人、信用额度', diff: `- 联系人：王经理
++ 联系人：李经理
+- 信用额度：200000 元
++ 信用额度：300000 元`, operatorId: 1002, operatorName: '李敏', operatorType: 1, operatorTypeDesc: '员工', extraData: '{"shipper_no":"KH100023","shipper_name":"郑州恒通物流"}', ip: '192.168.1.103', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36', updateTime: '2026-10-12 13:38:26', createTime: '2026-10-12 13:38:26' },
+            { dataTracerId: 202, businessId: 88248, businessType: 6, businessTypeDesc: '运单', operateType: 4, operateTypeDesc: '审核', operateContent: '系统自动审核运单 WB20261012004：资质校验通过', diff: null, operatorId: 0, operatorName: '系统任务', operatorType: 4, operatorTypeDesc: '系统', extraData: '{"waybill_no":"WB20261012004","audit_result":"auto_pass","rule_code":"QUALIFY_AUTO_CHECK"}', ip: '127.0.0.1', userAgent: 'ZhYunTMS-Task/1.0.0', updateTime: '2026-10-12 11:21:44', createTime: '2026-10-12 11:21:44' },
+            { dataTracerId: 201, businessId: 619, businessType: 15, businessTypeDesc: '资产领用', operateType: 1, operateTypeDesc: '保存', operateContent: '资产领用：笔记本电脑（ZC20260008）由 李敏 领用', diff: null, operatorId: 1008, operatorName: '刘芳', operatorType: 1, operatorTypeDesc: '员工', extraData: '{"requisition_no":"LY20261012003","asset_no":"ZC20260008","user_name":"李敏"}', ip: '192.168.1.108', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36', updateTime: '2026-10-12 10:16:37', createTime: '2026-10-12 10:16:37' },
+            { dataTracerId: 200, businessId: 1450, businessType: 31, businessTypeDesc: '挂靠车费用登记', operateType: 1, operateTypeDesc: '保存', operateContent: '登记挂靠车费用：豫D·3M872 车辆管理费 1200 元', diff: null, operatorId: 1005, operatorName: '张伟', operatorType: 1, operatorTypeDesc: '员工', extraData: '{"car_no":"豫D·3M872","fee_type":"车辆管理费","amount":1200}', ip: '192.168.1.115', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36', updateTime: '2026-10-11 17:52:19', createTime: '2026-10-11 17:52:19' },
+            { dataTracerId: 199, businessId: 3080, businessType: 12, businessTypeDesc: '合同', operateType: 2, operateTypeDesc: '更新', operateContent: '货主线上签署合同 HT2026101006 并调整到期日期', diff: `- 合同到期日期：2026-12-31
++ 合同到期日期：2027-06-30`, operatorId: 3020, operatorName: '河南安捷供应链', operatorType: 3, operatorTypeDesc: '货主', extraData: '{"contract_code":"HT2026101006","sign_type":"线上","sign_channel":"e签宝"}', ip: '223.88.45.101', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36', updateTime: '2026-10-11 16:28:53', createTime: '2026-10-11 16:28:53' },
+            { dataTracerId: 198, businessId: 9021, businessType: 25, businessTypeDesc: '车辆费用', operateType: 1, operateTypeDesc: '保存', operateContent: '登记车辆费用：豫A·7K532 中石化加油 3200 元', diff: null, operatorId: 1008, operatorName: '刘芳', operatorType: 1, operatorTypeDesc: '员工', extraData: '{"cost_no":"FY20261011005","car_no":"豫A·7K532","cost_type":"油费","amount":3200}', ip: '192.168.1.108', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36', updateTime: '2026-10-11 15:07:45', createTime: '2026-10-11 15:07:45' },
+            { dataTracerId: 197, businessId: 701, businessType: 27, businessTypeDesc: '易耗品清单', operateType: 2, operateTypeDesc: '更新', operateContent: '调整易耗品清单：尿素溶液安全库存', diff: `- 安全库存：50 桶
++ 安全库存：60 桶`, operatorId: 1005, operatorName: '张伟', operatorType: 1, operatorTypeDesc: '员工', extraData: '{"material_no":"HC20260001","material_name":"尿素溶液"}', ip: '192.168.1.115', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36', updateTime: '2026-10-11 14:23:16', createTime: '2026-10-11 14:23:16' },
+            { dataTracerId: 196, businessId: 623, businessType: 18, businessTypeDesc: '资产归还', operateType: 1, operateTypeDesc: '保存', operateContent: '资产归还登记：投影仪（ZC20250018）由市场部归还入库', diff: null, operatorId: 1008, operatorName: '刘芳', operatorType: 1, operatorTypeDesc: '员工', extraData: '{"back_no":"GH20261011001","asset_no":"ZC20250018","return_dept":"市场部"}', ip: '192.168.1.108', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36', updateTime: '2026-10-11 11:44:09', createTime: '2026-10-11 11:44:09' },
+            { dataTracerId: 195, businessId: 812, businessType: 26, businessTypeDesc: '折旧', operateType: 1, operateTypeDesc: '保存', operateContent: '系统任务：执行 9 月固定资产折旧计提，共 45 项', diff: null, operatorId: 0, operatorName: '系统任务', operatorType: 4, operatorTypeDesc: '系统', extraData: '{"batch_no":"ZJ20261001","count":45,"total_amount":28600}', ip: '127.0.0.1', userAgent: 'ZhYunTMS-Task/1.0.0', updateTime: '2026-10-11 09:30:02', createTime: '2026-10-11 09:30:02' },
+            { dataTracerId: 194, businessId: 705, businessType: 29, businessTypeDesc: '易耗品盘点', operateType: 1, operateTypeDesc: '保存', operateContent: '完成易耗品月度盘点：尿素溶液盘亏 2 桶', diff: null, operatorId: 1005, operatorName: '张伟', operatorType: 1, operatorTypeDesc: '员工', extraData: '{"check_no":"HCPD20261010","material_name":"尿素溶液","loss":2}', ip: '192.168.1.115', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36', updateTime: '2026-10-10 17:38:24', createTime: '2026-10-10 17:38:24' },
+            { dataTracerId: 193, businessId: 401, businessType: 4, businessTypeDesc: '车队', operateType: 2, operateTypeDesc: '更新', operateContent: '更新车队 郑州一队 档案：负责人调整', diff: `- 负责人：王建军
++ 负责人：李建军`, operatorId: 1002, operatorName: '李敏', operatorType: 1, operatorTypeDesc: '员工', extraData: '{"fleet_no":"FL2026001","fleet_name":"郑州一队"}', ip: '192.168.1.103', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36', updateTime: '2026-10-10 16:12:47', createTime: '2026-10-10 16:12:47' },
+            { dataTracerId: 192, businessId: 205, businessType: 5, businessTypeDesc: '挂车', operateType: 1, operateTypeDesc: '保存', operateContent: '新增挂车档案：豫A·M335挂（13 米低平板挂车）', diff: null, operatorId: 1005, operatorName: '张伟', operatorType: 1, operatorTypeDesc: '员工', extraData: '{"bracket_no":"豫A·M335挂","bracket_type":"低平板挂车","length":13}', ip: '192.168.1.115', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36', updateTime: '2026-10-10 15:34:18', createTime: '2026-10-10 15:34:18' },
+            { dataTracerId: 191, businessId: 620, businessType: 16, businessTypeDesc: '资产退还', operateType: 1, operateTypeDesc: '保存', operateContent: '资产退还：移动硬盘（ZC20260022）由 王志强 退还', diff: null, operatorId: 1008, operatorName: '刘芳', operatorType: 1, operatorTypeDesc: '员工', extraData: '{"revert_no":"TH20261010002","asset_no":"ZC20260022","user_name":"王志强"}', ip: '192.168.1.108', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36', updateTime: '2026-10-10 14:49:36', createTime: '2026-10-10 14:49:36' },
+            { dataTracerId: 190, businessId: 1452, businessType: 32, businessTypeDesc: '挂靠车费用报表', operateType: 4, operateTypeDesc: '审核', operateContent: '审核通过挂靠车费用报表 GB20260901（9 月）', diff: null, operatorId: 1009, operatorName: '王建国', operatorType: 1, operatorTypeDesc: '员工', extraData: '{"report_no":"GB20260901","report_month":"2026-09","audit_result":"pass"}', ip: '192.168.1.109', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36', updateTime: '2026-10-10 11:26:05', createTime: '2026-10-10 11:26:05' },
+            { dataTracerId: 189, businessId: 621, businessType: 17, businessTypeDesc: '资产借用', operateType: 1, operateTypeDesc: '保存', operateContent: '资产借用：对讲机 ×2 由 王志强 借用（预计 10 月 16 日归还）', diff: null, operatorId: 1005, operatorName: '张伟', operatorType: 1, operatorTypeDesc: '员工', extraData: '{"borrow_no":"JY20261009001","asset_name":"对讲机","count":2,"expect_return":"2026-10-16"}', ip: '192.168.1.115', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36', updateTime: '2026-10-09 17:05:29', createTime: '2026-10-09 17:05:29' },
+            { dataTracerId: 188, businessId: 703, businessType: 28, businessTypeDesc: '易耗品采购', operateType: 1, operateTypeDesc: '保存', operateContent: '新增易耗品采购单：尿素溶液 100 桶', diff: null, operatorId: 1005, operatorName: '张伟', operatorType: 1, operatorTypeDesc: '员工', extraData: '{"purchase_no":"HCCG20261009001","material_name":"尿素溶液","count":100,"amount":8000}', ip: '192.168.1.115', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36', updateTime: '2026-10-09 15:42:11', createTime: '2026-10-09 15:42:11' },
+            { dataTracerId: 187, businessId: 622, businessType: 20, businessTypeDesc: '资产转移', operateType: 1, operateTypeDesc: '保存', operateContent: '资产转移：办公电脑（ZC20260011）由运营部转移至调度部', diff: null, operatorId: 1008, operatorName: '刘芳', operatorType: 1, operatorTypeDesc: '员工', extraData: '{"transfer_no":"ZY20261009001","asset_no":"ZC20260011","from_dept":"运营部","to_dept":"调度部"}', ip: '192.168.1.108', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36', updateTime: '2026-10-09 14:13:58', createTime: '2026-10-09 14:13:58' },
+            { dataTracerId: 186, businessId: 8250, businessType: 24, businessTypeDesc: '费用申请', operateType: 4, operateTypeDesc: '审核', operateContent: '审核通过费用申请 OA20261008002：司机驻车补贴 1500 元', diff: null, operatorId: 1009, operatorName: '王建国', operatorType: 1, operatorTypeDesc: '员工', extraData: '{"apply_no":"OA20261008002","apply_type":"司机驻车补贴","amount":1500,"audit_result":"pass"}', ip: '192.168.1.109', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36', updateTime: '2026-10-09 10:58:40', createTime: '2026-10-09 10:58:40' },
+            { dataTracerId: 185, businessId: 9025, businessType: 33, businessTypeDesc: '车辆费用', operateType: 1, operateTypeDesc: '保存', operateContent: '登记车辆费用：豫D·3M872 高速过路费 860 元', diff: null, operatorId: 1008, operatorName: '刘芳', operatorType: 1, operatorTypeDesc: '员工', extraData: '{"cost_no":"FY20261009001","car_no":"豫D·3M872","cost_type":"过路费","amount":860}', ip: '192.168.1.108', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36', updateTime: '2026-10-09 09:47:23', createTime: '2026-10-09 09:47:23' },
+            { dataTracerId: 184, businessId: 3218, businessType: 13, businessTypeDesc: '资产', operateType: 1, operateTypeDesc: '保存', operateContent: '新增资产档案：办公电脑一体机（财务部）', diff: null, operatorId: 1008, operatorName: '刘芳', operatorType: 1, operatorTypeDesc: '员工', extraData: '{"asset_no":"ZC20260015","asset_name":"办公电脑一体机","category":"电子设备","price":4500}', ip: '192.168.1.108', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36', updateTime: '2026-10-08 16:33:44', createTime: '2026-10-08 16:33:44' },
+            { dataTracerId: 183, businessId: 6122, businessType: 1, businessTypeDesc: '货主', operateType: 1, operateTypeDesc: '保存', operateContent: '新增货主档案：洛阳顺达货运有限公司', diff: null, operatorId: 1002, operatorName: '李敏', operatorType: 1, operatorTypeDesc: '员工', extraData: '{"shipper_no":"KH100022","shipper_name":"洛阳顺达货运有限公司","credit_limit":100000}', ip: '192.168.1.103', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36', updateTime: '2026-10-08 15:18:52', createTime: '2026-10-08 15:18:52' }
+        ];
+
+        let currentPage = 1;
+        let pageSize = 10;
+
+        // ========== DOM ==========
+        const tbody = document.getElementById('logTableBody');
+        const totalCountEl = document.getElementById('totalCount');
+        const pageNumbers = document.getElementById('pageNumbers');
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const pageSizeSelect = document.getElementById('pageSizeSelect');
+
+        const filterBusinessType = document.getElementById('filterBusinessType');
+        const filterOperateType = document.getElementById('filterOperateType');
+        const filterBusinessId = document.getElementById('filterBusinessId');
+        const filterOperator = document.getElementById('filterOperator');
+        const filterStartDate = document.getElementById('filterStartDate');
+        const filterEndDate = document.getElementById('filterEndDate');
+        const btnSearch = document.getElementById('btnSearch');
+        const btnReset = document.getElementById('btnReset');
+        const btnExport = document.getElementById('btnExport');
+
+        const detailModal = document.getElementById('detailModal');
+        const detailBody = document.getElementById('detailBody');
+        const btnCloseDetail = document.getElementById('btnCloseDetail');
+        const btnDetailClose = document.getElementById('btnDetailClose');
+
+        // ========== 操作类型配色 ==========
+        const OP_CLASS_MAP = {
+            1: 'op-save',
+            2: 'op-update',
+            3: 'op-delete',
+            4: 'op-audit'
+        };
+
+        function typeBadgeHtml(item) {
+            return `<span class="type-badge">${escapeHtml(item.businessTypeDesc)}</span>`;
+        }
+
+        function opBadgeHtml(item) {
+            const cls = OP_CLASS_MAP[item.operateType] || '';
+            return `<span class="op-badge ${cls}">${escapeHtml(item.operateTypeDesc)}</span>`;
+        }
+
+        function operatorCellHtml(item) {
+            const isSystem = item.operatorType === 4;
+            const avatarCls = isSystem ? 'operator-avatar system' : 'operator-avatar';
+            const avatarText = isSystem ? '系' : escapeHtml(item.operatorName).charAt(0);
+            return `
+                <div class="operator-cell">
+                    <span class="${avatarCls}">${avatarText}</span>
+                    <div class="operator-info">
+                        <div class="operator-name">${escapeHtml(item.operatorName)}</div>
+                        <div class="operator-type">${escapeHtml(item.operatorTypeDesc)}</div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // ========== 数据过滤 ==========
+        function getFilteredList() {
+            const typeVal = filterBusinessType.value;
+            const opVal = filterOperateType.value;
+            const idKw = filterBusinessId.value.trim();
+            const operatorKw = filterOperator.value.trim().toLowerCase();
+            const startDate = filterStartDate.value;
+            const endDate = filterEndDate.value;
+
+            return logData.filter(item => {
+                if (typeVal && String(item.businessType) !== typeVal) return false;
+                if (opVal && String(item.operateType) !== opVal) return false;
+                if (idKw && String(item.businessId).indexOf(idKw) === -1) return false;
+                if (operatorKw && item.operatorName.toLowerCase().indexOf(operatorKw) === -1) return false;
+                if (startDate && item.createTime.slice(0, 10) < startDate) return false;
+                if (endDate && item.createTime.slice(0, 10) > endDate) return false;
+                return true;
+            });
+        }
+
+        // ========== 渲染表格 ==========
+        function renderTable() {
+            const filtered = getFilteredList();
+            const total = filtered.length;
+            const totalPages = Math.max(1, Math.ceil(total / pageSize));
+            if (currentPage > totalPages) currentPage = totalPages;
+            if (currentPage < 1) currentPage = 1;
+            const start = (currentPage - 1) * pageSize;
+            const pageData = filtered.slice(start, start + pageSize);
+
+            tbody.innerHTML = '';
+            totalCountEl.textContent = total;
+
+            if (total === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="7">
+                            <div class="empty-state">
+                                <div class="empty-icon">🔍</div>
+                                <div class="empty-text">暂无符合条件的操作日志</div>
+                                <div class="empty-hint">请调整筛选条件后重试</div>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+                renderPagination(total, totalPages);
+                return;
+            }
+
+            pageData.forEach(item => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${typeBadgeHtml(item)}</td>
+                    <td><span class="mono-cell">${item.businessId}</span></td>
+                    <td>${opBadgeHtml(item)}</td>
+                    <td>${operatorCellHtml(item)}</td>
+                    <td><span class="mono-cell">${escapeHtml(item.ip || '—')}</span></td>
+                    <td><span class="time-cell">${item.createTime}</span></td>
+                    <td>
+                        <div class="action-buttons">
+                            <button class="action-btn" data-action="view" data-id="${item.dataTracerId}">查看详情</button>
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            renderPagination(total, totalPages);
+        }
+
+        // ========== 详情弹窗 ==========
+        function openDetail(id) {
+            const item = logData.find(l => l.dataTracerId === id);
+            if (!item) return;
+
+            let diffHtml;
+            if (!item.diff) {
+                diffHtml = `<div class="diff-empty">本次操作无字段变更</div>`;
+            } else {
+                diffHtml = `<div class="diff-block">` + item.diff.split('\n').map(line => {
+                    const t = line.trim();
+                    let cls = 'context';
+                    if (t.startsWith('+')) cls = 'add';
+                    else if (t.startsWith('-')) cls = 'remove';
+                    return `<span class="diff-line ${cls}">${escapeHtml(line)}</span>`;
+                }).join('') + `</div>`;
+            }
+
+            detailBody.innerHTML = `
+                <div class="detail-grid">
+                    <div class="detail-item">
+                        <span class="label">单据类型</span>
+                        <span class="value">${typeBadgeHtml(item)}</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="label">单据ID</span>
+                        <span class="value mono">${item.businessId}</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="label">操作类型</span>
+                        <span class="value">${opBadgeHtml(item)}</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="label">操作人</span>
+                        <span class="value">${escapeHtml(item.operatorName)}（${escapeHtml(item.operatorTypeDesc)}）</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="label">IP 地址</span>
+                        <span class="value mono">${escapeHtml(item.ip || '—')}</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="label">操作时间</span>
+                        <span class="value mono">${item.createTime}</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="label">更新时间</span>
+                        <span class="value mono">${item.updateTime}</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="label">记录ID</span>
+                        <span class="value mono">${item.dataTracerId}</span>
+                    </div>
+                    <div class="detail-item full">
+                        <span class="label">User-Agent</span>
+                        <span class="value mono">${escapeHtml(item.userAgent || '—')}</span>
+                    </div>
+                </div>
+
+                <div class="detail-block">
+                    <div class="detail-block-title">操作内容</div>
+                    <div class="code-block${item.operateContent ? '' : ' empty'}">${escapeHtml(item.operateContent || '—')}</div>
+                </div>
+
+                <div class="detail-block">
+                    <div class="detail-block-title">变更详情（不同点）</div>
+                    ${diffHtml}
+                </div>
+
+                <div class="detail-block">
+                    <div class="detail-block-title">额外信息</div>
+                    <div class="code-block${item.extraData ? '' : ' empty'}">${escapeHtml(item.extraData || '—')}</div>
+                </div>
+            `;
+
+            detailModal.classList.add('show');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeDetail() {
+            detailModal.classList.remove('show');
+            document.body.style.overflow = '';
+        }
+
+        // ========== 事件绑定 ==========
+        tbody.addEventListener('click', function (e) {
+            const btn = e.target.closest('[data-action="view"]');
+            if (btn) openDetail(Number(btn.getAttribute('data-id')));
+        });
+
+        btnCloseDetail.addEventListener('click', closeDetail);
+        btnDetailClose.addEventListener('click', closeDetail);
+        detailModal.addEventListener('click', function (e) {
+            if (e.target === detailModal) closeDetail();
+        });
+
+        btnSearch.addEventListener('click', function () {
+            if (filterStartDate.value && filterEndDate.value && filterStartDate.value > filterEndDate.value) {
+                showToast('开始日期不能晚于结束日期', 'error');
+                return;
+            }
+            currentPage = 1;
+            renderTable();
+        });
+
+        btnReset.addEventListener('click', function () {
+            filterBusinessType.value = '';
+            filterOperateType.value = '';
+            filterBusinessId.value = '';
+            filterOperator.value = '';
+            filterStartDate.value = '';
+            filterEndDate.value = '';
+            currentPage = 1;
+            renderTable();
+        });
+
+        btnExport.addEventListener('click', function () {
+            const total = getFilteredList().length;
+            if (total === 0) {
+                showToast('当前筛选条件下无数据可导出', 'error');
+                return;
+            }
+            showToast('导出任务已提交，共 ' + total + ' 条，请稍后在文件管理中下载');
+        });
+
+        // 输入框回车触发查询
+        [filterBusinessId, filterOperator].forEach(function (input) {
+            input.addEventListener('keydown', function (e) {
+                if (e.key === 'Enter') btnSearch.click();
+            });
+        });
+
+        prevBtn.addEventListener('click', function () {
+            if (currentPage > 1) { currentPage--; renderTable(); }
+        });
+
+        nextBtn.addEventListener('click', function () {
+            const totalPages = Math.max(1, Math.ceil(getFilteredList().length / pageSize));
+            if (currentPage < totalPages) { currentPage++; renderTable(); }
+        });
+
+        pageNumbers.addEventListener('click', function (e) {
+            const btn = e.target.closest('.page-nav-btn[data-page]');
+            if (btn) {
+                const p = Number(btn.getAttribute('data-page'));
+                if (p !== currentPage) { currentPage = p; renderTable(); }
+            }
+        });
+
+        pageSizeSelect.addEventListener('change', function () {
+            pageSize = Number(pageSizeSelect.value);
+            currentPage = 1;
+            renderTable();
+        });
+
+        // ========== 初始化 ==========
+        renderTable();
+    </script>
+</body>
+</html>

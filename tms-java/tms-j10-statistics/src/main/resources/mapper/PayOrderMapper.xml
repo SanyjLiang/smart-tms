@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zeroone.star.statistics.mapper.PayOrderMapper">
+
+    <sql id="payFlowConditions">
+        WHERE p.enterprise_id = #{enterpriseId}
+          AND p.audit_status != #{excludedAuditStatus}
+        <if test="query.businessStartDate != null">
+            AND p.pay_time &gt;= #{query.businessStartDate}
+        </if>
+        <if test="query.businessEndDate != null">
+            AND p.pay_time &lt; DATE_ADD(#{query.businessEndDate}, INTERVAL 1 DAY)
+        </if>
+        <if test="query.createStartDate != null">
+            AND p.create_time &gt;= #{query.createStartDate}
+        </if>
+        <if test="query.createEndDate != null">
+            AND p.create_time &lt; DATE_ADD(#{query.createEndDate}, INTERVAL 1 DAY)
+        </if>
+    </sql>
+
+    <select id="selectPayFlowPage" resultType="com.zeroone.star.statistics.entity.PayFlowRow">
+        SELECT p.pay_time AS payTime,
+               p.paid_total_amount AS payAmount,
+               p.sequence_code AS sequenceCode,
+               p.pay_order_number AS payOrderNumber,
+               p.remark,
+               p.attachment,
+               p.create_user_name AS createUserName,
+               p.create_time AS createTime
+        FROM t_pay_order p
+        <include refid="payFlowConditions"/>
+        ORDER BY p.pay_time DESC, p.pay_order_id DESC
+    </select>
+
+    <select id="sumVerifiedPayFlowAmount" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(p.paid_total_amount), 0)
+        FROM t_pay_order p
+        <include refid="payFlowConditions"/>
+          AND p.verification_flag = 1
+    </select>
+
+</mapper>

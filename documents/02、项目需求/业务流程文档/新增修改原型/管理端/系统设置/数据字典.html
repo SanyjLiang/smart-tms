@@ -1,0 +1,1639 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>零壹TMS · 数据字典</title>
+    <link rel="stylesheet" href="css/common.css">
+    <style>
+        .content-area {
+            flex: 1;
+            padding: 16px;
+            overflow: hidden;
+            display: flex;
+        }
+
+        /* ========== 数据字典双栏布局 ========== */
+        .dict-layout {
+            flex: 1;
+            display: flex;
+            gap: 12px;
+            min-height: 0;
+        }
+
+        .dict-panel {
+            background: #fff;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        .dict-panel-type {
+            width: 340px;
+            flex-shrink: 0;
+        }
+
+        .dict-panel-item {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .panel-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 16px;
+            border-bottom: 1px solid #e8eaec;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .panel-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: #1f2329;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            min-width: 0;
+        }
+
+        .panel-title .title-text {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .panel-title .count-badge {
+            font-size: 11px;
+            color: #1a68e8;
+            background: #e8f3ff;
+            padding: 1px 8px;
+            border-radius: 10px;
+            font-weight: 500;
+            flex-shrink: 0;
+        }
+
+        .panel-search {
+            padding: 12px 16px 8px;
+            border-bottom: 1px solid #f2f3f5;
+            flex-shrink: 0;
+        }
+
+        .panel-search input {
+            width: 100%;
+            padding: 7px 12px;
+            border: 1px solid #d9d9d9;
+            border-radius: 4px;
+            font-size: 13px;
+            outline: none;
+            color: #1f2329;
+            transition: border-color 0.15s;
+        }
+
+        .panel-search input:focus {
+            border-color: #1a68e8;
+        }
+
+        .panel-search input::placeholder {
+            color: #c9cdd4;
+        }
+
+        .panel-body {
+            flex: 1;
+            overflow-y: auto;
+            padding: 4px 0;
+            min-height: 0;
+        }
+
+        /* ===== 通用分页条 ===== */
+        .panel-pagination {
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 12px;
+            border-top: 1px solid #e8eaec;
+            background: #fafbfc;
+            font-size: 12px;
+            color: #4e5969;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .panel-pagination .page-info {
+            white-space: nowrap;
+            color: #86909c;
+        }
+
+        .panel-pagination .page-controls {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .page-nav-btn {
+            min-width: 24px;
+            height: 24px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid #d9d9d9;
+            border-radius: 3px;
+            background: #fff;
+            cursor: pointer;
+            font-size: 12px;
+            color: #4e5969;
+            padding: 0 6px;
+            transition: all 0.15s;
+            user-select: none;
+        }
+
+        .page-nav-btn:hover:not(:disabled):not(.disabled) {
+            border-color: #1a68e8;
+            color: #1a68e8;
+        }
+
+        .page-nav-btn:disabled,
+        .page-nav-btn.disabled {
+            color: #c9cdd4;
+            background: #f7f8fa;
+            cursor: not-allowed;
+        }
+
+        .page-nav-btn.active {
+            background: #1a68e8;
+            border-color: #1a68e8;
+            color: #fff;
+        }
+
+        .page-size-select {
+            height: 24px;
+            padding: 0 4px;
+            border: 1px solid #d9d9d9;
+            border-radius: 3px;
+            background: #fff;
+            font-size: 12px;
+            color: #4e5969;
+            cursor: pointer;
+            outline: none;
+        }
+
+        .page-size-select:focus {
+            border-color: #1a68e8;
+        }
+
+        /* 字典类型列表项 */
+        .key-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 16px;
+            cursor: pointer;
+            transition: background 0.12s;
+            border-left: 3px solid transparent;
+            gap: 8px;
+        }
+
+        .key-item:hover {
+            background: #f7f9fc;
+        }
+
+        .key-item.active {
+            background: #e8f3ff;
+            border-left-color: #1a68e8;
+        }
+
+        .key-item-content {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .key-item-name {
+            font-size: 13px;
+            font-weight: 500;
+            color: #1f2329;
+            margin-bottom: 3px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .key-item.active .key-item-name {
+            color: #1a68e8;
+        }
+
+        .key-item-code {
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+            font-size: 11.5px;
+            color: #86909c;
+            background: #f7f8fa;
+            padding: 1px 6px;
+            border-radius: 3px;
+            display: inline-block;
+            max-width: 100%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            vertical-align: middle;
+        }
+
+        .key-item-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+            opacity: 0;
+            transition: opacity 0.15s;
+        }
+
+        .key-item:hover .key-item-actions,
+        .key-item.active .key-item-actions {
+            opacity: 1;
+        }
+
+        .icon-btn {
+            width: 24px;
+            height: 24px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: none;
+            background: transparent;
+            border-radius: 4px;
+            cursor: pointer;
+            color: #4e5969;
+            font-size: 13px;
+            transition: all 0.15s;
+        }
+
+        .icon-btn:hover {
+            background: #e5e6eb;
+            color: #1a68e8;
+        }
+
+        .icon-btn.danger:hover {
+            background: #ffece8;
+            color: #f53f3f;
+        }
+
+        /* 表格 */
+        .data-table-wrapper {
+            overflow-x: auto;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        .data-table thead th {
+            background: #f7f8fa;
+            color: #4e5969;
+            font-weight: 500;
+            text-align: left;
+            padding: 10px 14px;
+            border-bottom: 1px solid #e8eaec;
+            white-space: nowrap;
+            position: sticky;
+            top: 0;
+            z-index: 1;
+        }
+
+        .data-table tbody td {
+            padding: 12px 14px;
+            border-bottom: 1px solid #f0f2f5;
+            color: #1f2329;
+            vertical-align: middle;
+        }
+
+        .data-table tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        .data-table tbody tr:hover {
+            background: #f7f9fc;
+        }
+
+        .cell-code {
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+            font-size: 12.5px;
+            color: #4e5969;
+            background: #f7f8fa;
+            padding: 2px 8px;
+            border-radius: 3px;
+            display: inline-block;
+            max-width: 200px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            vertical-align: middle;
+        }
+
+        .cell-remark {
+            color: #86909c;
+            font-size: 12px;
+            max-width: 200px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            display: block;
+        }
+
+        .sort-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 22px;
+            height: 22px;
+            padding: 0 6px;
+            background: #f2f3f5;
+            color: #4e5969;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .action-buttons {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            white-space: nowrap;
+        }
+
+        .action-btn {
+            background: transparent;
+            border: none;
+            font-size: 13px;
+            color: #1a68e8;
+            cursor: pointer;
+            padding: 0;
+            transition: color 0.15s;
+        }
+
+        .action-btn:hover {
+            color: #1557c0;
+        }
+
+        .action-btn.danger {
+            color: #f53f3f;
+        }
+
+        .action-btn.danger:hover {
+            color: #cb2634;
+        }
+
+        /* 空状态 */
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 60px 20px;
+            color: #86909c;
+            text-align: center;
+        }
+
+        .empty-state .empty-icon {
+            font-size: 42px;
+            margin-bottom: 12px;
+            opacity: 0.4;
+        }
+
+        .empty-state .empty-text {
+            font-size: 13px;
+            margin-bottom: 4px;
+        }
+
+        .empty-state .empty-hint {
+            font-size: 12px;
+            color: #c9cdd4;
+        }
+
+        .btn-primary-sm {
+            background: #1a68e8;
+            color: #fff;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 4px;
+            font-size: 12.5px;
+            font-weight: 500;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            transition: background 0.15s;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .btn-primary-sm:hover:not(:disabled) {
+            background: #1557c0;
+        }
+
+        .btn-primary-sm:disabled {
+            background: #c9cdd4;
+            cursor: not-allowed;
+        }
+
+        /* ========== 弹窗 ========== */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.45);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            padding: 24px;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.2s ease, visibility 0.2s;
+        }
+
+        .modal-overlay.show {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal-card {
+            width: 100%;
+            max-width: 560px;
+            background: #ffffff;
+            border-radius: 8px;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.15);
+            max-height: 90vh;
+            overflow-y: auto;
+            transform: scale(0.96) translateY(10px);
+            transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .modal-overlay.show .modal-card {
+            transform: scale(1) translateY(0);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 24px;
+            border-bottom: 1px solid #e8eaec;
+        }
+
+        .modal-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #1f2329;
+        }
+
+        .modal-close {
+            width: 28px;
+            height: 28px;
+            background: transparent;
+            border: none;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #86909c;
+            font-size: 18px;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .modal-close:hover {
+            background: #f2f3f5;
+            color: #4e5969;
+        }
+
+        .modal-body {
+            padding: 24px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 18px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .form-label {
+            font-size: 13px;
+            font-weight: 500;
+            color: #1f2329;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .required-star {
+            color: #f53f3f;
+            font-size: 14px;
+            line-height: 1;
+        }
+
+        .form-input, .form-textarea {
+            padding: 8px 12px;
+            border: 1px solid #d9d9d9;
+            border-radius: 4px;
+            font-size: 13px;
+            background: #ffffff;
+            color: #1f2329;
+            outline: none;
+            width: 100%;
+            transition: border-color 0.15s, box-shadow 0.15s;
+        }
+
+        .form-textarea {
+            resize: vertical;
+            min-height: 70px;
+            line-height: 1.5;
+        }
+
+        .form-input:focus, .form-textarea:focus {
+            border-color: #1a68e8;
+            box-shadow: 0 0 0 2px rgba(26, 104, 232, 0.1);
+        }
+
+        .form-input::placeholder, .form-textarea::placeholder {
+            color: #c9cdd4;
+        }
+
+        .form-input.error, .form-textarea.error {
+            border-color: #f53f3f;
+            box-shadow: 0 0 0 2px rgba(245, 63, 63, 0.1);
+        }
+
+        .form-input[readonly] {
+            background: #f7f8fa;
+            color: #86909c;
+            cursor: not-allowed;
+        }
+
+        .field-hint {
+            font-size: 12px;
+            color: #86909c;
+            margin-top: 2px;
+        }
+
+        .modal-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            padding: 14px 24px;
+            border-top: 1px solid #e8eaec;
+            background: #fafbfc;
+            border-radius: 0 0 8px 8px;
+        }
+
+        .btn-outline {
+            background: #ffffff;
+            border: 1px solid #d9d9d9;
+            color: #4e5969;
+            padding: 7px 18px;
+            border-radius: 4px;
+            font-weight: 500;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .btn-outline:hover {
+            border-color: #1a68e8;
+            color: #1a68e8;
+        }
+
+        .btn-solid {
+            background: #1a68e8;
+            border: none;
+            color: white;
+            padding: 7px 22px;
+            border-radius: 4px;
+            font-weight: 500;
+            font-size: 13px;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+
+        .btn-solid:hover {
+            background: #1557c0;
+        }
+
+        /* 删除确认弹窗 */
+        .confirm-modal {
+            width: 100%;
+            max-width: 420px;
+            background: #ffffff;
+            border-radius: 8px;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.15);
+            transform: scale(0.96) translateY(10px);
+            transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+            overflow: hidden;
+        }
+
+        .modal-overlay.show .confirm-modal {
+            transform: scale(1) translateY(0);
+        }
+
+        .confirm-body {
+            padding: 28px 28px 20px;
+            display: flex;
+            gap: 16px;
+            align-items: flex-start;
+        }
+
+        .confirm-icon {
+            width: 44px;
+            height: 44px;
+            flex-shrink: 0;
+            border-radius: 50%;
+            background: #fff1f0;
+            color: #f53f3f;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+        }
+
+        .confirm-content {
+            flex: 1;
+            padding-top: 2px;
+        }
+
+        .confirm-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #1f2329;
+            margin-bottom: 8px;
+        }
+
+        .confirm-message {
+            font-size: 13px;
+            color: #4e5969;
+            line-height: 1.6;
+            word-break: break-all;
+        }
+
+        .confirm-message strong {
+            color: #1f2329;
+            font-weight: 600;
+        }
+
+        .confirm-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            padding: 12px 28px 20px;
+        }
+
+        .btn-danger {
+            background: #f53f3f;
+            border: none;
+            color: white;
+            padding: 7px 22px;
+            border-radius: 4px;
+            font-weight: 500;
+            font-size: 13px;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+
+        .btn-danger:hover {
+            background: #cb2634;
+        }
+
+        @media (max-width: 900px) {
+            .dict-layout { flex-direction: column; }
+            .dict-panel-type { width: 100%; max-height: 400px; }
+        }
+    </style>
+</head>
+<body>
+    <!-- ========== 侧边栏 ========== -->
+    <aside class="sidebar"></aside>
+
+    <!-- ========== 主内容 ========== -->
+    <div class="main-wrapper">
+        <header class="top-header"></header>
+
+        <div class="content-area">
+            <div class="dict-layout">
+                <!-- ===== 左侧：字典类型面板 ===== -->
+                <div class="dict-panel dict-panel-type">
+                    <div class="panel-header">
+                        <div class="panel-title">
+                            📖 <span class="title-text">字典类型</span>
+                            <span class="count-badge" id="typeCount">0</span>
+                        </div>
+                        <button class="btn-primary-sm" id="btnAddType">+ 新增</button>
+                    </div>
+                    <div class="panel-search">
+                        <input type="text" id="typeSearchInput" placeholder="搜索字典类型名称或编码">
+                    </div>
+                    <div class="panel-body" id="typeListBody"></div>
+                    <!-- 分页条 -->
+                    <div class="panel-pagination" id="typePagination">
+                        <span class="page-info" id="typePageInfo">0 条</span>
+                        <div class="page-controls">
+                            <button class="page-nav-btn" id="typePrevBtn" title="上一页">‹</button>
+                            <span id="typePageNumbers" style="display:flex; gap:4px;"></span>
+                            <button class="page-nav-btn" id="typeNextBtn" title="下一页">›</button>
+                            <select class="page-size-select" id="typePageSize">
+                                <option value="5">5/页</option>
+                                <option value="10" selected>10/页</option>
+                                <option value="20">20/页</option>
+                                <option value="50">50/页</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ===== 右侧：字典面板 ===== -->
+                <div class="dict-panel dict-panel-item">
+                    <div class="panel-header">
+                        <div class="panel-title">
+                            📝 <span class="title-text" id="currentTypeLabel">字典</span>
+                            <span class="count-badge" id="itemCount">0</span>
+                        </div>
+                        <button class="btn-primary-sm" id="btnAddItem" disabled>+ 新增字典</button>
+                    </div>
+
+                    <div class="panel-body" id="itemListBody">
+                        <div class="empty-state">
+                            <div class="empty-icon">📂</div>
+                            <div class="empty-text">请从左侧选择一个字典类型</div>
+                            <div class="empty-hint">选择后可查看和管理对应的字典</div>
+                        </div>
+                    </div>
+
+                    <!-- ⭐ 右侧分页条 -->
+                    <div class="panel-pagination" id="itemPagination" style="display: none;">
+                        <span class="page-info" id="itemPageInfo">0 条</span>
+                        <div class="page-controls">
+                            <button class="page-nav-btn" id="itemPrevBtn" title="上一页">‹</button>
+                            <span id="itemPageNumbers" style="display:flex; gap:4px;"></span>
+                            <button class="page-nav-btn" id="itemNextBtn" title="下一页">›</button>
+                            <select class="page-size-select" id="itemPageSize">
+                                <option value="5">5/页</option>
+                                <option value="10" selected>10/页</option>
+                                <option value="20">20/页</option>
+                                <option value="50">50/页</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== 字典类型弹窗 ========== -->
+    <div class="modal-overlay" id="typeModal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <div class="modal-title" id="typeModalTitle">新增字典类型</div>
+                <button class="modal-close" id="btnTypeCloseModal">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <div class="form-label"><span class="required-star">*</span> 字典类型名称</div>
+                        <input class="form-input" id="typeFieldName" type="text" placeholder="请输入字典类型名称（中文）" maxlength="50">
+                    </div>
+                    <div class="form-group">
+                        <div class="form-label"><span class="required-star">*</span> 字典类型编码</div>
+                        <input class="form-input" id="typeFieldCode" type="text" placeholder="请输入字典类型编码（英文/下划线）" maxlength="50">
+                        <div class="field-hint" id="typeCodeHint">编码用于程序引用，保存后不可修改</div>
+                    </div>
+                    <div class="form-group">
+                        <div class="form-label">备注</div>
+                        <textarea class="form-textarea" id="typeFieldRemark" placeholder="请输入备注信息（可选）" maxlength="500"></textarea>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-outline" id="btnTypeCancel">取消</button>
+                <button class="btn-solid" id="btnTypeSave">确认保存</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== 字典弹窗 ========== -->
+    <div class="modal-overlay" id="itemModal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <div class="modal-title" id="itemModalTitle">新增字典</div>
+                <button class="modal-close" id="btnItemCloseModal">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <div class="form-label">所属字典类型</div>
+                        <input class="form-input" id="itemFieldTypeName" type="text" readonly>
+                    </div>
+                    <div class="form-group">
+                        <div class="form-label"><span class="required-star">*</span> 字典名称</div>
+                        <input class="form-input" id="itemFieldName" type="text" placeholder="请输入字典名称（中文）" maxlength="50">
+                    </div>
+                    <div class="form-group">
+                        <div class="form-label"><span class="required-star">*</span> 字典编码</div>
+                        <input class="form-input" id="itemFieldCode" type="text" placeholder="请输入字典编码" maxlength="50">
+                    </div>
+                    <div class="form-group">
+                        <div class="form-label"><span class="required-star">*</span> 排序</div>
+                        <input class="form-input" id="itemFieldSort" type="number" value="0" placeholder="数字越小越靠前">
+                    </div>
+                    <div class="form-group">
+                        <div class="form-label">备注</div>
+                        <textarea class="form-textarea" id="itemFieldRemark" placeholder="请输入备注信息（可选）" maxlength="500"></textarea>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-outline" id="btnItemCancel">取消</button>
+                <button class="btn-solid" id="btnItemSave">确认保存</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== 删除确认弹窗 ========== -->
+    <div class="modal-overlay" id="deleteConfirmModal">
+        <div class="confirm-modal">
+            <div class="confirm-body">
+                <div class="confirm-icon">!</div>
+                <div class="confirm-content">
+                    <div class="confirm-title">确认删除</div>
+                    <div class="confirm-message" id="deleteConfirmMessage">确定要删除吗？</div>
+                </div>
+            </div>
+            <div class="confirm-actions">
+                <button class="btn-outline" id="btnDeleteCancel">取消</button>
+                <button class="btn-danger" id="btnDeleteConfirm">确认删除</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script src="../js/common.js"></script>
+    <script>
+        // ========== 数据 ==========
+        // 字典类型表（t_dict_key）
+        let dictTypeData = [
+            { dictKeyId: 1,  keyCode: 'vehicle_type',       keyName: '车辆类型',       remark: '车辆类型分类',        deletedFlag: 0 },
+            { dictKeyId: 2,  keyCode: 'order_status',       keyName: '订单状态',       remark: '订单流转状态',        deletedFlag: 0 },
+            { dictKeyId: 3,  keyCode: 'pay_type',           keyName: '支付方式',       remark: '订单支付方式',        deletedFlag: 0 },
+            { dictKeyId: 4,  keyCode: 'driver_status',      keyName: '司机状态',       remark: '司机在职状态',        deletedFlag: 0 },
+            { dictKeyId: 5,  keyCode: 'goods_type',         keyName: '货物类型',       remark: '承运货物类型',        deletedFlag: 0 },
+            { dictKeyId: 6,  keyCode: 'settle_type',        keyName: '结算方式',       remark: '运费结算方式',        deletedFlag: 0 },
+            { dictKeyId: 7,  keyCode: 'yes_no',             keyName: '是否',           remark: '通用是否选项',        deletedFlag: 0 },
+            { dictKeyId: 8,  keyCode: 'vehicle_status',     keyName: '车辆状态',       remark: '车辆运营状态',        deletedFlag: 0 },
+            { dictKeyId: 9,  keyCode: 'invoice_type',       keyName: '发票类型',       remark: '开票类型',            deletedFlag: 0 },
+            { dictKeyId: 10, keyCode: 'area_type',          keyName: '区域类型',       remark: '区域划分类型',        deletedFlag: 0 },
+            { dictKeyId: 11, keyCode: 'urgency_level',      keyName: '紧急程度',       remark: '订单紧急程度',        deletedFlag: 0 },
+            { dictKeyId: 12, keyCode: 'delivery_type',      keyName: '配送方式',       remark: '货物配送方式',        deletedFlag: 0 },
+            { dictKeyId: 13, keyCode: 'package_type',       keyName: '包装类型',       remark: '货物包装类型',        deletedFlag: 0 },
+            { dictKeyId: 14, keyCode: 'insurance_type',     keyName: '保险类型',       remark: '货物保险类型',        deletedFlag: 0 },
+            { dictKeyId: 15, keyCode: 'bank_type',          keyName: '银行类型',       remark: '收款银行类型',        deletedFlag: 0 },
+            { dictKeyId: 16, keyCode: 'audit_status',       keyName: '审核状态',       remark: '单据审核状态',        deletedFlag: 0 },
+            { dictKeyId: 17, keyCode: 'currency_type',      keyName: '币种',           remark: '货币种类',            deletedFlag: 0 },
+            { dictKeyId: 18, keyCode: 'fuel_type',          keyName: '燃油类型',       remark: '车辆燃油类型',        deletedFlag: 0 },
+            { dictKeyId: 19, keyCode: 'route_level',        keyName: '路线等级',       remark: '运输路线等级',        deletedFlag: 0 },
+            { dictKeyId: 20, keyCode: 'customer_level',     keyName: '客户等级',       remark: '客户分级',            deletedFlag: 0 },
+            { dictKeyId: 21, keyCode: 'warehouse_type',     keyName: '仓库类型',       remark: '仓库分类',            deletedFlag: 0 },
+            { dictKeyId: 22, keyCode: 'contract_type',      keyName: '合同类型',       remark: '合同分类',            deletedFlag: 0 },
+            { dictKeyId: 23, keyCode: 'temperature_zone',   keyName: '温区类型',       remark: '冷链温区',            deletedFlag: 0 }
+        ];
+
+        // 字典表（t_dict_value）
+        let dictItemData = [
+            // 车辆类型
+            { dictValueId: 1,  dictKeyId: 1, valueCode: '1', valueName: '厢式货车', remark: '封闭式货车',  sort: 1, deletedFlag: 0 },
+            { dictValueId: 2,  dictKeyId: 1, valueCode: '2', valueName: '平板车',   remark: '无顶棚货车',  sort: 2, deletedFlag: 0 },
+            { dictValueId: 3,  dictKeyId: 1, valueCode: '3', valueName: '高栏车',   remark: '高栏板货车',  sort: 3, deletedFlag: 0 },
+            { dictValueId: 4,  dictKeyId: 1, valueCode: '4', valueName: '冷藏车',   remark: '冷链运输车',  sort: 4, deletedFlag: 0 },
+            { dictValueId: 5,  dictKeyId: 1, valueCode: '5', valueName: '危险品车', remark: '危险品运输',  sort: 5, deletedFlag: 0 },
+            { dictValueId: 6,  dictKeyId: 1, valueCode: '6', valueName: '集装箱车', remark: '集装箱运输',  sort: 6, deletedFlag: 0 },
+            { dictValueId: 7,  dictKeyId: 1, valueCode: '7', valueName: '自卸车',   remark: '自卸货车',    sort: 7, deletedFlag: 0 },
+            { dictValueId: 8,  dictKeyId: 1, valueCode: '8', valueName: '罐式车',   remark: '液体罐车',    sort: 8, deletedFlag: 0 },
+            { dictValueId: 9,  dictKeyId: 1, valueCode: '9', valueName: '牵引车',   remark: '牵引挂车',    sort: 9, deletedFlag: 0 },
+            { dictValueId: 10, dictKeyId: 1, valueCode: '10', valueName: '特种车',  remark: '特种作业车',  sort: 10, deletedFlag: 0 },
+            { dictValueId: 11, dictKeyId: 1, valueCode: '11', valueName: '冷链车',  remark: '冷藏冷冻车',  sort: 11, deletedFlag: 0 },
+            { dictValueId: 12, dictKeyId: 1, valueCode: '12', valueName: '面包车',  remark: '小型货运面包车', sort: 12, deletedFlag: 0 },
+            // 订单状态
+            { dictValueId: 13, dictKeyId: 2, valueCode: '10', valueName: '待接单', remark: '等待司机接单', sort: 1, deletedFlag: 0 },
+            { dictValueId: 14, dictKeyId: 2, valueCode: '20', valueName: '已接单', remark: '司机已接单',   sort: 2, deletedFlag: 0 },
+            { dictValueId: 15, dictKeyId: 2, valueCode: '30', valueName: '运输中', remark: '货物运输中',   sort: 3, deletedFlag: 0 },
+            { dictValueId: 16, dictKeyId: 2, valueCode: '40', valueName: '已送达', remark: '货物已送达',   sort: 4, deletedFlag: 0 },
+            { dictValueId: 17, dictKeyId: 2, valueCode: '50', valueName: '已完成', remark: '订单已完成',   sort: 5, deletedFlag: 0 },
+            { dictValueId: 18, dictKeyId: 2, valueCode: '90', valueName: '已取消', remark: '订单已取消',   sort: 6, deletedFlag: 0 },
+            // 支付方式
+            { dictValueId: 19, dictKeyId: 3, valueCode: '1', valueName: '月结',   remark: '按月结算',   sort: 1, deletedFlag: 0 },
+            { dictValueId: 20, dictKeyId: 3, valueCode: '2', valueName: '现付',   remark: '当场支付',   sort: 2, deletedFlag: 0 },
+            { dictValueId: 21, dictKeyId: 3, valueCode: '3', valueName: '到付',   remark: '货到付款',   sort: 3, deletedFlag: 0 },
+            { dictValueId: 22, dictKeyId: 3, valueCode: '4', valueName: '回单付', remark: '回单后付款', sort: 4, deletedFlag: 0 },
+            // 司机状态
+            { dictValueId: 23, dictKeyId: 4, valueCode: '1', valueName: '在职', remark: '正常在职', sort: 1, deletedFlag: 0 },
+            { dictValueId: 24, dictKeyId: 4, valueCode: '2', valueName: '离职', remark: '已离职',   sort: 2, deletedFlag: 0 },
+            { dictValueId: 25, dictKeyId: 4, valueCode: '3', valueName: '休假', remark: '休假中',   sort: 3, deletedFlag: 0 },
+            // 货物类型
+            { dictValueId: 26, dictKeyId: 5, valueCode: '1', valueName: '普通货物', remark: '普通货物',   sort: 1, deletedFlag: 0 },
+            { dictValueId: 27, dictKeyId: 5, valueCode: '2', valueName: '冷藏货物', remark: '需冷藏运输', sort: 2, deletedFlag: 0 },
+            { dictValueId: 28, dictKeyId: 5, valueCode: '3', valueName: '危险货物', remark: '危化品运输', sort: 3, deletedFlag: 0 },
+            { dictValueId: 29, dictKeyId: 5, valueCode: '4', valueName: '大件货物', remark: '超尺寸货物', sort: 4, deletedFlag: 0 },
+            // 结算方式
+            { dictValueId: 30, dictKeyId: 6, valueCode: '1', valueName: '现金', remark: '现金结算',     sort: 1, deletedFlag: 0 },
+            { dictValueId: 31, dictKeyId: 6, valueCode: '2', valueName: '转账', remark: '银行转账',     sort: 2, deletedFlag: 0 },
+            { dictValueId: 32, dictKeyId: 6, valueCode: '3', valueName: '承兑', remark: '银行承兑汇票', sort: 3, deletedFlag: 0 },
+            // 是否
+            { dictValueId: 33, dictKeyId: 7, valueCode: 'Y', valueName: '是', remark: '是', sort: 1, deletedFlag: 0 },
+            { dictValueId: 34, dictKeyId: 7, valueCode: 'N', valueName: '否', remark: '否', sort: 2, deletedFlag: 0 },
+            // 车辆状态
+            { dictValueId: 35, dictKeyId: 8, valueCode: '1', valueName: '空闲',   remark: '空闲可用',   sort: 1, deletedFlag: 0 },
+            { dictValueId: 36, dictKeyId: 8, valueCode: '2', valueName: '运输中', remark: '正在运输',   sort: 2, deletedFlag: 0 },
+            { dictValueId: 37, dictKeyId: 8, valueCode: '3', valueName: '维修中', remark: '维修保养中', sort: 3, deletedFlag: 0 },
+            { dictValueId: 38, dictKeyId: 8, valueCode: '4', valueName: '停用',   remark: '停止使用',   sort: 4, deletedFlag: 0 },
+            // 发票类型
+            { dictValueId: 39, dictKeyId: 9, valueCode: '1', valueName: '增值税专用发票', remark: '专票',   sort: 1, deletedFlag: 0 },
+            { dictValueId: 40, dictKeyId: 9, valueCode: '2', valueName: '增值税普通发票', remark: '普票',   sort: 2, deletedFlag: 0 },
+            { dictValueId: 41, dictKeyId: 9, valueCode: '3', valueName: '电子发票',       remark: '电子票', sort: 3, deletedFlag: 0 },
+            // 区域类型
+            { dictValueId: 42, dictKeyId: 10, valueCode: '1', valueName: '省内', remark: '省内运输', sort: 1, deletedFlag: 0 },
+            { dictValueId: 43, dictKeyId: 10, valueCode: '2', valueName: '跨省', remark: '跨省运输', sort: 2, deletedFlag: 0 },
+            // 紧急程度
+            { dictValueId: 44, dictKeyId: 11, valueCode: '1', valueName: '普通', remark: '普通订单', sort: 1, deletedFlag: 0 },
+            { dictValueId: 45, dictKeyId: 11, valueCode: '2', valueName: '紧急', remark: '紧急订单', sort: 2, deletedFlag: 0 },
+            { dictValueId: 46, dictKeyId: 11, valueCode: '3', valueName: '特急', remark: '特急订单', sort: 3, deletedFlag: 0 },
+            // 配送方式
+            { dictValueId: 47, dictKeyId: 12, valueCode: '1', valueName: '送货上门', remark: '送货到门', sort: 1, deletedFlag: 0 },
+            { dictValueId: 48, dictKeyId: 12, valueCode: '2', valueName: '自提',     remark: '客户自提', sort: 2, deletedFlag: 0 },
+            // 包装类型
+            { dictValueId: 49, dictKeyId: 13, valueCode: '1', valueName: '纸箱',   remark: '纸箱包装', sort: 1, deletedFlag: 0 },
+            { dictValueId: 50, dictKeyId: 13, valueCode: '2', valueName: '木箱',   remark: '木箱包装', sort: 2, deletedFlag: 0 },
+            { dictValueId: 51, dictKeyId: 13, valueCode: '3', valueName: '托盘',   remark: '托盘包装', sort: 3, deletedFlag: 0 },
+            { dictValueId: 52, dictKeyId: 13, valueCode: '4', valueName: '编织袋', remark: '编织袋包装', sort: 4, deletedFlag: 0 },
+            { dictValueId: 53, dictKeyId: 13, valueCode: '5', valueName: '真空包装', remark: '真空包装', sort: 5, deletedFlag: 0 },
+            { dictValueId: 54, dictKeyId: 13, valueCode: '6', valueName: '气泡膜', remark: '气泡膜包装', sort: 6, deletedFlag: 0 },
+            { dictValueId: 55, dictKeyId: 13, valueCode: '7', valueName: '木托盘', remark: '木托盘包装', sort: 7, deletedFlag: 0 },
+            { dictValueId: 56, dictKeyId: 13, valueCode: '8', valueName: '塑料箱', remark: '塑料箱包装', sort: 8, deletedFlag: 0 },
+            { dictValueId: 57, dictKeyId: 13, valueCode: '9', valueName: '铁桶',   remark: '铁桶包装',   sort: 9, deletedFlag: 0 },
+            { dictValueId: 58, dictKeyId: 13, valueCode: '10', valueName: '塑料桶', remark: '塑料桶包装', sort: 10, deletedFlag: 0 },
+            { dictValueId: 59, dictKeyId: 13, valueCode: '11', valueName: '纸袋',   remark: '纸袋包装',   sort: 11, deletedFlag: 0 },
+            { dictValueId: 60, dictKeyId: 13, valueCode: '12', valueName: '集装袋', remark: '集装袋包装', sort: 12, deletedFlag: 0 }
+        ];
+
+        let nextDictTypeId = 24;
+        let nextDictItemId = 61;
+
+        let activeTypeId = null;
+        let editingTypeId = null;
+        let editingItemId = null;
+        let deletingTarget = null;
+
+        // ⭐ 左侧分页状态
+        let typePage = 1;
+        let typePageSize = 10;
+
+        // ⭐ 右侧分页状态
+        let itemPage = 1;
+        let itemPageSize = 10;
+
+        // ========== DOM ==========
+        const typeListBody = document.getElementById('typeListBody');
+        const typeCountEl = document.getElementById('typeCount');
+        const typeSearchInput = document.getElementById('typeSearchInput');
+        const itemListBody = document.getElementById('itemListBody');
+        const itemCountEl = document.getElementById('itemCount');
+        const currentTypeLabel = document.getElementById('currentTypeLabel');
+        const btnAddType = document.getElementById('btnAddType');
+        const btnAddItem = document.getElementById('btnAddItem');
+        const toast = document.getElementById('toast');
+
+        // 左侧分页 DOM
+        const typePageInfo = document.getElementById('typePageInfo');
+        const typePrevBtn = document.getElementById('typePrevBtn');
+        const typeNextBtn = document.getElementById('typeNextBtn');
+        const typePageNumbers = document.getElementById('typePageNumbers');
+        const typePageSizeSelect = document.getElementById('typePageSize');
+
+        // 右侧分页 DOM
+        const itemPagination = document.getElementById('itemPagination');
+        const itemPageInfo = document.getElementById('itemPageInfo');
+        const itemPrevBtn = document.getElementById('itemPrevBtn');
+        const itemNextBtn = document.getElementById('itemNextBtn');
+        const itemPageNumbers = document.getElementById('itemPageNumbers');
+        const itemPageSizeSelect = document.getElementById('itemPageSize');
+
+        // 字典类型弹窗 DOM
+        const typeModal = document.getElementById('typeModal');
+        const typeModalTitle = document.getElementById('typeModalTitle');
+        const btnTypeCloseModal = document.getElementById('btnTypeCloseModal');
+        const btnTypeCancel = document.getElementById('btnTypeCancel');
+        const btnTypeSave = document.getElementById('btnTypeSave');
+        const typeFieldName = document.getElementById('typeFieldName');
+        const typeFieldCode = document.getElementById('typeFieldCode');
+        const typeFieldRemark = document.getElementById('typeFieldRemark');
+        const typeCodeHint = document.getElementById('typeCodeHint');
+
+        // 字典弹窗 DOM
+        const itemModal = document.getElementById('itemModal');
+        const itemModalTitle = document.getElementById('itemModalTitle');
+        const btnItemCloseModal = document.getElementById('btnItemCloseModal');
+        const btnItemCancel = document.getElementById('btnItemCancel');
+        const btnItemSave = document.getElementById('btnItemSave');
+        const itemFieldTypeName = document.getElementById('itemFieldTypeName');
+        const itemFieldName = document.getElementById('itemFieldName');
+        const itemFieldCode = document.getElementById('itemFieldCode');
+        const itemFieldSort = document.getElementById('itemFieldSort');
+        const itemFieldRemark = document.getElementById('itemFieldRemark');
+
+        // 删除确认弹窗 DOM
+        const deleteConfirmModal = document.getElementById('deleteConfirmModal');
+        const deleteConfirmMessage = document.getElementById('deleteConfirmMessage');
+        const btnDeleteCancel = document.getElementById('btnDeleteCancel');
+        const btnDeleteConfirm = document.getElementById('btnDeleteConfirm');
+
+        // ========== 工具 ==========
+        function escapeHtml(str) {
+            if (str === null || str === undefined) return '';
+            return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        function showToast(msg, type = 'success') {
+            toast.textContent = (type === 'success' ? '✓ ' : '✕ ') + msg;
+            toast.className = 'toast show ' + type;
+            clearTimeout(toast._timer);
+            toast._timer = setTimeout(() => { toast.className = 'toast'; }, 2000);
+        }
+
+        function getActiveType() {
+            return dictTypeData.find(k => k.dictKeyId === activeTypeId && k.deletedFlag === 0);
+        }
+
+        // 获取筛选后的字典类型列表
+        function getFilteredTypes() {
+            const kw = typeSearchInput.value.trim().toLowerCase();
+            return dictTypeData.filter(k => {
+                if (k.deletedFlag !== 0) return false;
+                if (kw && !k.keyName.toLowerCase().includes(kw) && !k.keyCode.toLowerCase().includes(kw)) return false;
+                return true;
+            });
+        }
+
+        // 获取当前字典类型下的字典（有序）
+        function getCurrentTypeItems() {
+            const activeType = getActiveType();
+            if (!activeType) return [];
+            return dictItemData
+                .filter(v => v.dictKeyId === activeType.dictKeyId && v.deletedFlag === 0)
+                .sort((a, b) => (a.sort || 0) - (b.sort || 0) || a.dictValueId - b.dictValueId);
+        }
+
+        // ========== 通用分页渲染 ==========
+        function renderPagination(opts) {
+            const { total, page, pageSize, infoEl, prevBtn, nextBtn, numbersEl } = opts;
+            const totalPages = Math.max(1, Math.ceil(total / pageSize));
+            const start = (page - 1) * pageSize;
+            const pageCount = Math.min(pageSize, total - start);
+
+            if (total === 0) {
+                infoEl.textContent = '0 条';
+                prevBtn.disabled = true;
+                nextBtn.disabled = true;
+                prevBtn.classList.add('disabled');
+                nextBtn.classList.add('disabled');
+                numbersEl.innerHTML = '';
+                return;
+            }
+
+            infoEl.textContent = `${start + 1}-${start + pageCount} / 共 ${total} 条`;
+            prevBtn.disabled = page <= 1;
+            nextBtn.disabled = page >= totalPages;
+            prevBtn.classList.toggle('disabled', page <= 1);
+            nextBtn.classList.toggle('disabled', page >= totalPages);
+
+            // 页码列表
+            const pages = [];
+            const maxVisible = 5;
+            let startPage = Math.max(1, page - Math.floor(maxVisible / 2));
+            let endPage = Math.min(totalPages, startPage + maxVisible - 1);
+            if (endPage - startPage + 1 < maxVisible) {
+                startPage = Math.max(1, endPage - maxVisible + 1);
+            }
+            if (startPage > 1) {
+                pages.push(1);
+                if (startPage > 2) pages.push('...');
+            }
+            for (let i = startPage; i <= endPage; i++) pages.push(i);
+            if (endPage < totalPages) {
+                if (endPage < totalPages - 1) pages.push('...');
+                pages.push(totalPages);
+            }
+
+            numbersEl.innerHTML = pages.map(p => {
+                if (p === '...') {
+                    return `<span style="color:#c9cdd4; padding:0 2px; font-size:12px;">···</span>`;
+                }
+                const active = p === page ? 'active' : '';
+                return `<button class="page-nav-btn ${active}" data-page="${p}">${p}</button>`;
+            }).join('');
+        }
+
+        // ========== 渲染左侧：字典类型列表 ==========
+        function renderTypeList() {
+            const filtered = getFilteredTypes();
+            const total = filtered.length;
+            const totalPages = Math.max(1, Math.ceil(total / typePageSize));
+
+            if (typePage > totalPages) typePage = totalPages;
+            if (typePage < 1) typePage = 1;
+
+            typeCountEl.textContent = dictTypeData.filter(k => k.deletedFlag === 0).length;
+
+            const start = (typePage - 1) * typePageSize;
+            const pageData = filtered.slice(start, start + typePageSize);
+
+            if (total === 0) {
+                typeListBody.innerHTML = `
+                    <div class="empty-state" style="padding: 40px 20px;">
+                        <div class="empty-icon">📭</div>
+                        <div class="empty-text">${typeSearchInput.value.trim() ? '未找到匹配的字典类型' : '暂无字典类型'}</div>
+                    </div>
+                `;
+            } else {
+                typeListBody.innerHTML = pageData.map(k => {
+                    const itemCount = dictItemData.filter(v => v.dictKeyId === k.dictKeyId && v.deletedFlag === 0).length;
+                    const isActive = k.dictKeyId === activeTypeId;
+                    return `
+                        <div class="key-item ${isActive ? 'active' : ''}" data-type-id="${k.dictKeyId}">
+                            <div class="key-item-content">
+                                <div class="key-item-name" title="${escapeHtml(k.keyName)}">${escapeHtml(k.keyName)}</div>
+                                <span class="key-item-code" title="${escapeHtml(k.keyCode)}">${escapeHtml(k.keyCode)}</span>
+                                <span style="color:#c9cdd4; font-size:11px; margin-left:6px;">${itemCount} 项</span>
+                            </div>
+                            <div class="key-item-actions">
+                                <button class="icon-btn" data-type-action="edit" data-type-id="${k.dictKeyId}" title="编辑">✎</button>
+                                <button class="icon-btn danger" data-type-action="delete" data-type-id="${k.dictKeyId}" title="删除">🗑</button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            renderPagination({
+                total,
+                page: typePage,
+                pageSize: typePageSize,
+                infoEl: typePageInfo,
+                prevBtn: typePrevBtn,
+                nextBtn: typeNextBtn,
+                numbersEl: typePageNumbers
+            });
+        }
+
+        // ========== 渲染右侧：字典列表 ==========
+        function renderItemList() {
+            const activeType = getActiveType();
+            if (!activeType) {
+                currentTypeLabel.textContent = '字典';
+                itemCountEl.textContent = '0';
+                btnAddItem.disabled = true;
+                itemPagination.style.display = 'none';
+                itemListBody.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-icon">📂</div>
+                        <div class="empty-text">请从左侧选择一个字典类型</div>
+                        <div class="empty-hint">选择后可查看和管理对应的字典</div>
+                    </div>
+                `;
+                return;
+            }
+
+            currentTypeLabel.textContent = `字典 · ${activeType.keyName}`;
+            btnAddItem.disabled = false;
+            itemPagination.style.display = 'flex';
+
+            const allItems = getCurrentTypeItems();
+            const total = allItems.length;
+            const totalPages = Math.max(1, Math.ceil(total / itemPageSize));
+
+            if (itemPage > totalPages) itemPage = totalPages;
+            if (itemPage < 1) itemPage = 1;
+
+            itemCountEl.textContent = total;
+
+            const start = (itemPage - 1) * itemPageSize;
+            const pageData = allItems.slice(start, start + itemPageSize);
+
+            if (total === 0) {
+                itemListBody.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-icon">📝</div>
+                        <div class="empty-text">该字典类型下暂无字典</div>
+                        <div class="empty-hint">点击右上角「新增字典」按钮添加</div>
+                    </div>
+                `;
+            } else {
+                itemListBody.innerHTML = `
+                    <div class="data-table-wrapper">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th style="width: 90px;">排序</th>
+                                    <th style="width: 200px;">字典编码</th>
+                                    <th style="width: 200px;">字典名称</th>
+                                    <th>备注</th>
+                                    <th style="width: 120px;">操作</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${pageData.map(v => `
+                                    <tr>
+                                        <td><span class="sort-badge">${v.sort ?? 0}</span></td>
+                                        <td><span class="cell-code" title="${escapeHtml(v.valueCode)}">${escapeHtml(v.valueCode)}</span></td>
+                                        <td>${escapeHtml(v.valueName)}</td>
+                                        <td><span class="cell-remark" title="${escapeHtml(v.remark || '')}">${escapeHtml(v.remark || '—')}</span></td>
+                                        <td>
+                                            <div class="action-buttons">
+                                                <button class="action-btn" data-item-action="edit" data-item-id="${v.dictValueId}">编辑</button>
+                                                <button class="action-btn danger" data-item-action="delete" data-item-id="${v.dictValueId}">删除</button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                `;
+            }
+
+            renderPagination({
+                total,
+                page: itemPage,
+                pageSize: itemPageSize,
+                infoEl: itemPageInfo,
+                prevBtn: itemPrevBtn,
+                nextBtn: itemNextBtn,
+                numbersEl: itemPageNumbers
+            });
+        }
+
+        // ========== 字典类型弹窗 ==========
+        function openTypeModal(mode, typeId) {
+            editingTypeId = null;
+            typeFieldName.value = '';
+            typeFieldName.classList.remove('error');
+            typeFieldCode.value = '';
+            typeFieldCode.classList.remove('error');
+            typeFieldCode.removeAttribute('readonly');
+            typeCodeHint.textContent = '编码用于程序引用，保存后不可修改';
+            typeFieldRemark.value = '';
+
+            if (mode === 'edit' && typeId) {
+                const item = dictTypeData.find(k => k.dictKeyId === typeId);
+                if (!item) return;
+                editingTypeId = typeId;
+                typeModalTitle.textContent = '编辑字典类型';
+                typeFieldName.value = item.keyName;
+                typeFieldCode.value = item.keyCode;
+                typeFieldCode.setAttribute('readonly', 'readonly');
+                typeCodeHint.textContent = '编码为唯一标识，编辑时不可修改';
+                typeFieldRemark.value = item.remark || '';
+            } else {
+                typeModalTitle.textContent = '新增字典类型';
+            }
+            typeModal.classList.add('show');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeTypeModal() {
+            typeModal.classList.remove('show');
+            document.body.style.overflow = '';
+        }
+
+        function saveType() {
+            const keyName = typeFieldName.value.trim();
+            const keyCode = typeFieldCode.value.trim();
+            const remark = typeFieldRemark.value.trim();
+
+            let hasError = false;
+            if (!keyName) { typeFieldName.classList.add('error'); hasError = true; } else { typeFieldName.classList.remove('error'); }
+            if (!keyCode) { typeFieldCode.classList.add('error'); hasError = true; } else { typeFieldCode.classList.remove('error'); }
+
+            if (hasError) { showToast('请填写所有必填项', 'error'); return; }
+
+            if (editingTypeId === null) {
+                const exists = dictTypeData.some(k => k.keyCode === keyCode && k.deletedFlag === 0);
+                if (exists) {
+                    typeFieldCode.classList.add('error');
+                    showToast('字典类型编码已存在，请更换', 'error');
+                    return;
+                }
+            }
+
+            if (editingTypeId !== null) {
+                const idx = dictTypeData.findIndex(k => k.dictKeyId === editingTypeId);
+                if (idx > -1) {
+                    dictTypeData[idx] = { ...dictTypeData[idx], keyName, remark: remark || null };
+                }
+                showToast('字典类型更新成功');
+            } else {
+                dictTypeData.push({
+                    dictKeyId: nextDictTypeId++,
+                    keyCode, keyName,
+                    remark: remark || null,
+                    deletedFlag: 0
+                });
+                const total = getFilteredTypes().length;
+                typePage = Math.ceil(total / typePageSize);
+                showToast('字典类型新增成功');
+            }
+
+            closeTypeModal();
+            renderTypeList();
+        }
+
+        // ========== 字典弹窗 ==========
+        function openItemModal(mode, itemId) {
+            const activeType = getActiveType();
+            if (!activeType) { showToast('请先选择字典类型', 'error'); return; }
+
+            editingItemId = null;
+            itemFieldName.value = '';
+            itemFieldName.classList.remove('error');
+            itemFieldCode.value = '';
+            itemFieldCode.classList.remove('error');
+            itemFieldSort.value = '0';
+            itemFieldRemark.value = '';
+            itemFieldTypeName.value = `${activeType.keyName}（${activeType.keyCode}）`;
+
+            if (mode === 'edit' && itemId) {
+                const item = dictItemData.find(v => v.dictValueId === itemId);
+                if (!item) return;
+                editingItemId = itemId;
+                itemModalTitle.textContent = '编辑字典';
+                itemFieldName.value = item.valueName;
+                itemFieldCode.value = item.valueCode;
+                itemFieldSort.value = item.sort ?? 0;
+                itemFieldRemark.value = item.remark || '';
+            } else {
+                itemModalTitle.textContent = '新增字典';
+            }
+            itemModal.classList.add('show');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeItemModal() {
+            itemModal.classList.remove('show');
+            document.body.style.overflow = '';
+        }
+
+        function saveItem() {
+            const activeType = getActiveType();
+            if (!activeType) return;
+
+            const valueName = itemFieldName.value.trim();
+            const valueCode = itemFieldCode.value.trim();
+            const sort = parseInt(itemFieldSort.value, 10) || 0;
+            const remark = itemFieldRemark.value.trim();
+
+            let hasError = false;
+            if (!valueName) { itemFieldName.classList.add('error'); hasError = true; } else { itemFieldName.classList.remove('error'); }
+            if (!valueCode) { itemFieldCode.classList.add('error'); hasError = true; } else { itemFieldCode.classList.remove('error'); }
+
+            if (hasError) { showToast('请填写所有必填项', 'error'); return; }
+
+            if (editingItemId === null) {
+                const exists = dictItemData.some(v => v.dictKeyId === activeType.dictKeyId && v.valueCode === valueCode && v.deletedFlag === 0);
+                if (exists) {
+                    itemFieldCode.classList.add('error');
+                    showToast('字典编码在该类型下已存在', 'error');
+                    return;
+                }
+            }
+
+            if (editingItemId !== null) {
+                const idx = dictItemData.findIndex(v => v.dictValueId === editingItemId);
+                if (idx > -1) {
+                    dictItemData[idx] = {
+                        ...dictItemData[idx],
+                        valueName, valueCode, sort,
+                        remark: remark || null
+                    };
+                }
+                showToast('字典更新成功');
+            } else {
+                dictItemData.push({
+                    dictValueId: nextDictItemId++,
+                    dictKeyId: activeType.dictKeyId,
+                    valueCode, valueName, sort,
+                    remark: remark || null,
+                    deletedFlag: 0
+                });
+                showToast('字典新增成功');
+            }
+
+            closeItemModal();
+            renderItemList();
+            renderTypeList();   // 更新左侧项数
+        }
+
+        // ========== 删除确认 ==========
+        function openDeleteConfirm(type, id) {
+            deletingTarget = { type, id };
+            if (type === 'type') {
+                const item = dictTypeData.find(k => k.dictKeyId === id);
+                if (!item) return;
+                const itemCount = dictItemData.filter(v => v.dictKeyId === id && v.deletedFlag === 0).length;
+                deleteConfirmMessage.innerHTML = `
+                    确定要删除字典类型 <strong>「${escapeHtml(item.keyName)}」</strong> 吗？<br>
+                    <span style="color:#86909c;font-size:12px;">编码：${escapeHtml(item.keyCode)}</span><br>
+                    ${itemCount > 0 ? `<span style="color:#f53f3f;font-size:12px;">⚠ 该字典类型下还有 ${itemCount} 个字典，删除后将一并隐藏。</span><br>` : ''}
+                    <span style="color:#f53f3f;font-size:12px;">删除后不可恢复，请谨慎操作。</span>
+                `;
+            } else {
+                const item = dictItemData.find(v => v.dictValueId === id);
+                if (!item) return;
+                deleteConfirmMessage.innerHTML = `
+                    确定要删除字典 <strong>「${escapeHtml(item.valueName)}」</strong> 吗？<br>
+                    <span style="color:#86909c;font-size:12px;">编码：${escapeHtml(item.valueCode)}</span><br>
+                    <span style="color:#f53f3f;font-size:12px;">删除后不可恢复，请谨慎操作。</span>
+                `;
+            }
+            deleteConfirmModal.classList.add('show');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeDeleteConfirm() {
+            deleteConfirmModal.classList.remove('show');
+            document.body.style.overflow = '';
+            deletingTarget = null;
+        }
+
+        function executeDelete() {
+            if (!deletingTarget) return;
+            const { type, id } = deletingTarget;
+            if (type === 'type') {
+                const item = dictTypeData.find(k => k.dictKeyId === id);
+                if (item) {
+                    item.deletedFlag = 1;
+                    dictItemData.forEach(v => { if (v.dictKeyId === id) v.deletedFlag = 1; });
+                    if (activeTypeId === id) activeTypeId = null;
+                    showToast(`字典类型「${item.keyName}」已删除`);
+                }
+            } else {
+                const item = dictItemData.find(v => v.dictValueId === id);
+                if (item) {
+                    item.deletedFlag = 1;
+                    showToast(`字典「${item.valueName}」已删除`);
+                }
+            }
+            closeDeleteConfirm();
+
+            // 页码修正
+            const typeFiltered = getFilteredTypes();
+            const typeTotalPages = Math.max(1, Math.ceil(typeFiltered.length / typePageSize));
+            if (typePage > typeTotalPages) typePage = typeTotalPages;
+
+            const items = getCurrentTypeItems();
+            const itemTotalPages = Math.max(1, Math.ceil(items.length / itemPageSize));
+            if (itemPage > itemTotalPages) itemPage = itemTotalPages;
+
+            renderTypeList();
+            renderItemList();
+        }
+
+        // ========== 事件绑定 ==========
+        // 左侧列表：点击选中、编辑、删除
+        typeListBody.addEventListener('click', (e) => {
+            const editBtn = e.target.closest('[data-type-action="edit"]');
+            if (editBtn) {
+                e.stopPropagation();
+                openTypeModal('edit', parseInt(editBtn.dataset.typeId, 10));
+                return;
+            }
+            const deleteBtn = e.target.closest('[data-type-action="delete"]');
+            if (deleteBtn) {
+                e.stopPropagation();
+                openDeleteConfirm('type', parseInt(deleteBtn.dataset.typeId, 10));
+                return;
+            }
+            const item = e.target.closest('.key-item');
+            if (item) {
+                activeTypeId = parseInt(item.dataset.typeId, 10);
+                itemPage = 1;   // 切换类型时重置右侧分页到第 1 页
+                renderTypeList();
+                renderItemList();
+            }
+        });
+
+        // 右侧列表：编辑、删除
+        itemListBody.addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-item-action]');
+            if (!btn) return;
+            const action = btn.dataset.itemAction;
+            const id = parseInt(btn.dataset.itemId, 10);
+            if (action === 'edit') openItemModal('edit', id);
+            else if (action === 'delete') openDeleteConfirm('item', id);
+        });
+
+        // 搜索字典类型（重置到第 1 页）
+        typeSearchInput.addEventListener('input', () => {
+            typePage = 1;
+            renderTypeList();
+        });
+
+        // 左侧分页事件
+        typePrevBtn.addEventListener('click', () => {
+            if (typePage > 1) { typePage--; renderTypeList(); }
+        });
+        typeNextBtn.addEventListener('click', () => {
+            const total = getFilteredTypes().length;
+            const totalPages = Math.max(1, Math.ceil(total / typePageSize));
+            if (typePage < totalPages) { typePage++; renderTypeList(); }
+        });
+        typePageNumbers.addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-page]');
+            if (!btn) return;
+            const p = parseInt(btn.dataset.page, 10);
+            if (!isNaN(p) && p !== typePage) { typePage = p; renderTypeList(); }
+        });
+        typePageSizeSelect.addEventListener('change', (e) => {
+            typePageSize = parseInt(e.target.value, 10) || 10;
+            typePage = 1;
+            renderTypeList();
+        });
+
+        // 右侧分页事件
+        itemPrevBtn.addEventListener('click', () => {
+            if (itemPage > 1) { itemPage--; renderItemList(); }
+        });
+        itemNextBtn.addEventListener('click', () => {
+            const total = getCurrentTypeItems().length;
+            const totalPages = Math.max(1, Math.ceil(total / itemPageSize));
+            if (itemPage < totalPages) { itemPage++; renderItemList(); }
+        });
+        itemPageNumbers.addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-page]');
+            if (!btn) return;
+            const p = parseInt(btn.dataset.page, 10);
+            if (!isNaN(p) && p !== itemPage) { itemPage = p; renderItemList(); }
+        });
+        itemPageSizeSelect.addEventListener('change', (e) => {
+            itemPageSize = parseInt(e.target.value, 10) || 10;
+            itemPage = 1;
+            renderItemList();
+        });
+
+        // 新增按钮
+        btnAddType.addEventListener('click', () => openTypeModal('add'));
+        btnAddItem.addEventListener('click', () => {
+            if (!activeTypeId) { showToast('请先选择字典类型', 'error'); return; }
+            openItemModal('add');
+        });
+
+        // 字典类型弹窗
+        btnTypeCloseModal.addEventListener('click', closeTypeModal);
+        btnTypeCancel.addEventListener('click', closeTypeModal);
+        typeModal.addEventListener('click', (e) => { if (e.target === typeModal) closeTypeModal(); });
+        btnTypeSave.addEventListener('click', saveType);
+
+        // 字典弹窗
+        btnItemCloseModal.addEventListener('click', closeItemModal);
+        btnItemCancel.addEventListener('click', closeItemModal);
+        itemModal.addEventListener('click', (e) => { if (e.target === itemModal) closeItemModal(); });
+        btnItemSave.addEventListener('click', saveItem);
+
+        // 删除弹窗
+        btnDeleteCancel.addEventListener('click', closeDeleteConfirm);
+        btnDeleteConfirm.addEventListener('click', executeDelete);
+        deleteConfirmModal.addEventListener('click', (e) => {
+            if (e.target === deleteConfirmModal) closeDeleteConfirm();
+        });
+
+        // ESC
+        document.addEventListener('keydown', (e) => {
+            if (e.key !== 'Escape') return;
+            if (deleteConfirmModal.classList.contains('show')) { closeDeleteConfirm(); return; }
+            if (itemModal.classList.contains('show')) { closeItemModal(); return; }
+            if (typeModal.classList.contains('show')) { closeTypeModal(); return; }
+        });
+
+        // 初始化
+        renderTypeList();
+        renderItemList();
+    </script>
+    <script>
+        // 动态渲染统一侧边栏与顶部导航（菜单数据统一维护在根目录 js/common.js）
+        renderSidebar({ active: '系统设置/数据字典.html', depth: 1 });
+        renderTopbar({ module: '系统管理', page: '数据字典' });
+    </script>
+</body>
+</html>

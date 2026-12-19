@@ -1,0 +1,22 @@
+server:
+  address: 127.0.0.1
+  port: 11017
+
+spring:
+  application:
+    name: tms-j7-oilcard
+
+mybatis-plus:
+  mapper-locations: classpath*:mapper/**/*.xml
+
+knife4j:
+  enable: true
+
+pdf:
+  conf: "value"
+  template: "template"
+
+management:
+  health:
+    mail:
+      enabled: false

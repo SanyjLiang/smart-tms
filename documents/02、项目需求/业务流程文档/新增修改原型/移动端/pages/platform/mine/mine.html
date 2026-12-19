@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>零壹TMS · 我的</title>
+    <link rel="stylesheet" href="../../../css/aifab.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background: #f5f6f8;
+            overflow-x: hidden;
+        }
+
+        /* 页面容器：始终铺满屏宽 */
+        .page {
+            max-width: 100%;
+            margin: 0 auto;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background: #f5f6f8;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* 内容滚动区 */
+        .content {
+            flex: 1;
+            overflow-y: auto;
+            overflow-x: hidden;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        /* ===== 顶部蓝色横幅 ===== */
+        .banner {
+            height: 180px;
+            background: linear-gradient(135deg, #4aa8ff 0%, #2d7aff 100%);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .banner::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background-image:
+                repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.06) 0 22px, transparent 22px 44px),
+                repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.05) 0 26px, transparent 26px 52px);
+            pointer-events: none;
+        }
+
+        /* ===== 用户信息卡片 ===== */
+        .profile-card {
+            background: #fff;
+            border-radius: 12px;
+            margin: -104px 12px 0;
+            padding: 22px 20px;
+            display: flex;
+            align-items: center;
+            position: relative;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+        }
+
+        .profile-card .avatar {
+            width: 52px;
+            height: 52px;
+            flex-shrink: 0;
+            margin-right: 16px;
+        }
+
+        .profile-card .p-name {
+            font-size: 20px;
+            font-weight: 700;
+            color: #222;
+        }
+
+        .profile-card .p-phone {
+            font-size: 16px;
+            color: #666;
+            margin-top: 8px;
+        }
+
+        /* ===== 功能菜单卡片 ===== */
+        .menu-card {
+            background: #fff;
+            border-radius: 12px;
+            margin: 16px 12px 0;
+            overflow: hidden;
+        }
+
+        .menu-item {
+            display: flex;
+            align-items: center;
+            padding: 18px 20px;
+            border-bottom: 1px solid #f2f2f2;
+            cursor: pointer;
+        }
+
+        .menu-item:last-child {
+            border-bottom: none;
+        }
+
+        .menu-item .m-icon {
+            width: 22px;
+            height: 22px;
+            flex-shrink: 0;
+            color: #333;
+            margin-right: 14px;
+        }
+
+        .menu-item .m-title {
+            font-size: 16px;
+            color: #222;
+            flex: 1;
+            min-width: 0;
+        }
+
+        .menu-item .m-extra {
+            font-size: 15px;
+            color: #bbb;
+            margin-right: 6px;
+        }
+
+        /* 消息通知红点角标 */
+        .badge {
+            min-width: 20px;
+            height: 20px;
+            padding: 0 6px;
+            border-radius: 10px;
+            background: #f5222d;
+            color: #fff;
+            font-size: 12px;
+            line-height: 20px;
+            text-align: center;
+            margin-right: 8px;
+        }
+
+        .menu-item .m-arrow {
+            width: 16px;
+            height: 16px;
+            color: #ccc;
+            flex-shrink: 0;
+        }
+
+        /* ===== 退出登录按钮 ===== */
+        .logout-btn {
+            /* button 有内在宽度，display:block 不会自动撑满，需显式计算宽度（两侧各留 12px，与菜单卡片齐平） */
+            width: calc(100% - 24px);
+            margin: 24px 12px 0;
+            height: 52px;
+            border: none;
+            border-radius: 8px;
+            background: #fff;
+            color: #888;
+            font-size: 17px;
+            font-weight: 700;
+            cursor: pointer;
+            display: block;
+        }
+
+        .logout-btn:active {
+            background: #f0f0f0;
+        }
+
+        /* ===== 底部导航栏 ===== */
+        .tab-bar {
+            flex-shrink: 0;
+            height: 56px;
+            background: #fff;
+            border-top: 1px solid #eee;
+            display: flex;
+        }
+
+        .tab-item {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            color: #999;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .tab-item svg {
+            width: 22px;
+            height: 22px;
+            margin-bottom: 2px;
+        }
+
+        .tab-item.active {
+            color: #2d7aff;
+        }
+
+        /* ===== 确认提示框 ===== */
+        .confirm-mask {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.5);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 998;
+        }
+
+        .confirm-mask.show {
+            display: flex;
+        }
+
+        .confirm-box {
+            width: 76%;
+            max-width: 320px;
+            background: #fff;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        .confirm-title {
+            padding: 20px 18px 0;
+            font-size: 18px;
+            font-weight: 700;
+            color: #222;
+            text-align: center;
+        }
+
+        .confirm-msg {
+            padding: 22px 18px;
+            font-size: 15px;
+            color: #888;
+            line-height: 1.5;
+            text-align: center;
+        }
+
+        .confirm-btns {
+            display: flex;
+            border-top: 1px solid #e5e5e5;
+        }
+
+        .confirm-btns button {
+            flex: 1;
+            height: 48px;
+            border: none;
+            background: transparent;
+            font-size: 16px;
+            color: #333;
+            cursor: pointer;
+        }
+
+        .confirm-btns button + button {
+            border-left: 1px solid #e5e5e5;
+            color: #2d7aff;
+            font-weight: 700;
+        }
+
+        /* 轻提示 */
+        .toast {
+            position: fixed;
+            left: 50%;
+            top: 45%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.75);
+            color: #fff;
+            font-size: 13px;
+            padding: 10px 18px;
+            border-radius: 6px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s;
+            z-index: 999;
+            max-width: 80vw;
+            text-align: center;
+        }
+
+        .toast.show {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+    <div class="page">
+        <div class="content">
+            <!-- 顶部蓝色横幅 -->
+            <div class="banner"></div>
+
+            <!-- 用户信息卡片 -->
+            <div class="profile-card">
+                <svg class="avatar" viewBox="0 0 52 52" fill="none">
+                    <path d="M34 15c-4.4 0-8.2 2.6-10 6.3 1.6-1 3.5-1.6 5.5-1.6 4.7 0 8.5 3.1 8.5 7s-3.4 6.3-8 6.3c-3.6 0-6.7-1.4-8.5-3.6-1.5 2.4-4.6 4-8.2 4-1.9 0-3.7-.4-5.2-1.1"
+                          stroke="#2d7aff" stroke-width="4.5" stroke-linecap="round"/>
+                    <path d="M18 37c4.4 0 8.2-2.6 10-6.3-1.6 1-3.5 1.6-5.5 1.6-4.7 0-8.5-3.1-8.5-7s3.4-6.3 8-6.3c3.6 0 6.7 1.4 8.5 3.6 1.5-2.4 4.6-4 8.2-4 1.9 0 3.7.4 5.2 1.1"
+                          stroke="#6db4ff" stroke-width="4.5" stroke-linecap="round"/>
+                </svg>
+                <div>
+                    <div class="p-name">智运</div>
+                    <div class="p-phone">13700000001</div>
+                </div>
+            </div>
+
+            <!-- 功能菜单 -->
+            <div class="menu-card">
+                <div class="menu-item" data-name="消息通知">
+                    <svg class="m-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.9 8.9 0 0 1-3.9-.9L3 20l1-4.6A8.4 8.4 0 0 1 12 3.1a8.4 8.4 0 0 1 9 8.4z"/>
+                        <path d="M8.5 10.5h7M8.5 13.5h4.5"/>
+                    </svg>
+                    <span class="m-title">消息通知</span>
+                    <span class="badge">9</span>
+                    <svg class="m-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M9 6l6 6-6 6"/>
+                    </svg>
+                </div>
+                <div class="menu-item" data-name="意见反馈">
+                    <svg class="m-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="5" y="4" width="14" height="17" rx="2"/>
+                        <path d="M9 4V3h6v1M9 10h6M9 14h4"/>
+                    </svg>
+                    <span class="m-title">意见反馈</span>
+                    <span class="m-extra">欢迎吐槽</span>
+                    <svg class="m-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M9 6l6 6-6 6"/>
+                    </svg>
+                </div>
+                <div class="menu-item" data-name="隐私条款">
+                    <svg class="m-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6l7-3z"/>
+                        <path d="M12 11v3"/>
+                        <circle cx="12" cy="9" r="0.6" fill="currentColor" stroke="none"/>
+                    </svg>
+                    <span class="m-title">隐私条款</span>
+                    <svg class="m-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M9 6l6 6-6 6"/>
+                    </svg>
+                </div>
+                <div class="menu-item" data-name="用户协议">
+                    <svg class="m-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5z"/>
+                        <path d="M14 3v5h5M9 14h6"/>
+                    </svg>
+                    <span class="m-title">用户协议</span>
+                    <svg class="m-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M9 6l6 6-6 6"/>
+                    </svg>
+                </div>
+                <div class="menu-item" data-name="联系客服">
+                    <svg class="m-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M4 13v-1a8 8 0 0 1 16 0v1"/>
+                        <rect x="3" y="13" width="4" height="6" rx="1.5"/>
+                        <rect x="17" y="13" width="4" height="6" rx="1.5"/>
+                        <path d="M20 19a4 4 0 0 1-4 3h-2"/>
+                    </svg>
+                    <span class="m-title">联系客服</span>
+                </div>
+            </div>
+
+            <!-- 退出登录 -->
+            <button class="logout-btn" id="logoutBtn" type="button">退出登录</button>
+        </div>
+
+        <!-- 底部导航栏 -->
+        <div class="tab-bar">
+            <div class="tab-item" data-tab="home">
+                <svg viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M12 3l9 8h-2.5v9h-5v-6h-3v6h-5v-9H3l9-8z"/>
+                </svg>
+                <span>首页</span>
+            </div>
+            <div class="tab-item" data-tab="waybill">
+                <svg viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M6 2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm1 5h10V5H7v2zm0 4h10V9H7v2zm0 4h7v-2H7v2z"/>
+                </svg>
+                <span>运单</span>
+            </div>
+            <div class="tab-item active" data-tab="mine">
+                <svg viewBox="0 0 24 24" fill="currentColor">
+                    <circle cx="12" cy="7.5" r="4"/>
+                    <path d="M12 13c-4.8 0-8 2.9-8 6.5 0 1 .4 2 .9 2.5h14.2c.5-.5.9-1.5.9-2.5 0-3.6-3.2-6.5-8-6.5z"/>
+                </svg>
+                <span>我的</span>
+            </div>
+        </div>
+
+        <!-- 确认提示框 -->
+        <div class="confirm-mask" id="confirmMask">
+            <div class="confirm-box">
+                <div class="confirm-title">提示</div>
+                <div class="confirm-msg" id="confirmMsg"></div>
+                <div class="confirm-btns">
+                    <button id="confirmCancel" type="button">取消</button>
+                    <button id="confirmOk" type="button">确认</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 轻提示 -->
+        <div class="toast" id="toast"></div>
+    </div>
+
+    <script src="../../../js/aifab.js"></script>
+    <script>
+        // ==================== 原型说明 ====================
+        // 本页为移动端 H5 平台端「我的」页面原型（pages/platform/mine/mine.html）
+        // 区块：顶部蓝色横幅、用户信息卡片（头像/名称/手机号）、功能菜单（消息通知/意见反馈/隐私条款/用户协议/联系客服）、退出登录、底部 Tab、右下角智能助手气泡
+        // 智能助手入口改为浮动气泡（css/aifab.css + js/aifab.js 注入，报障类问题可页内转人工到 service.html）
+
+        // ==================== 轻提示 ====================
+        var toastTimer = null;
+        var $toast = document.getElementById('toast');
+
+        function showToast(msg) {
+            $toast.textContent = msg;
+            $toast.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(function () {
+                $toast.classList.remove('show');
+            }, 2000);
+        }
+
+        // ==================== 确认提示框 ====================
+        var $confirmMask = document.getElementById('confirmMask');
+        var $confirmMsg = document.getElementById('confirmMsg');
+        var confirmCallback = null;
+
+        function showConfirm(msg, onOk) {
+            $confirmMsg.textContent = msg;
+            confirmCallback = onOk;
+            $confirmMask.classList.add('show');
+        }
+
+        function closeConfirm() {
+            $confirmMask.classList.remove('show');
+            confirmCallback = null;
+        }
+
+        document.getElementById('confirmCancel').addEventListener('click', closeConfirm);
+        document.getElementById('confirmOk').addEventListener('click', function () {
+            var cb = confirmCallback;
+            closeConfirm();
+            if (cb) {
+                cb();
+            }
+        });
+
+        // ==================== 交互 ====================
+        // 消息通知红点：点击进入消息页即视为已读，再次回到本页时关闭红点
+        // 标记写在 sessionStorage 中（会话内有效，下次重新打开原型可见未读红点效果）
+        // file:// 协议下 history.back() 可能命中 BFCache（脚本不重新执行），故同时监听 pageshow 与 visibilitychange
+        var MSG_READ_KEY = 'lingyi_tms_platform_msg_read';
+        var $msgBadge = document.querySelector('.menu-item[data-name="消息通知"] .badge');
+
+        function refreshMsgBadge() {
+            if ($msgBadge && sessionStorage.getItem(MSG_READ_KEY) === '1') {
+                $msgBadge.style.display = 'none';
+            }
+        }
+
+        refreshMsgBadge();
+        window.addEventListener('pageshow', refreshMsgBadge);
+        document.addEventListener('visibilitychange', function () {
+            if (!document.hidden) {
+                refreshMsgBadge();
+            }
+        });
+
+        // 功能菜单项：根据名称跳转对应页（均为跨角色公共页，位于 pages/common/）
+        var menuPages = {
+            '消息通知': '../../common/message.html',
+            '意见反馈': '../../common/feedback.html',
+            '隐私条款': '../../common/privacy.html',
+            '用户协议': '../../common/agreement.html',
+            '联系客服': '../../common/service.html'
+        };
+
+        // 智能助手不再占菜单项：由 js/aifab.js 统一注入右下角气泡（角色按目录 pages/driver|platform 推断后写入 sessionStorage）
+        document.querySelector('.menu-card').addEventListener('click', function (e) {
+            var target = e.target.closest('.menu-item');
+            if (!target) {
+                return;
+            }
+            var name = target.getAttribute('data-name');
+            if (name === '消息通知') {
+                sessionStorage.setItem(MSG_READ_KEY, '1');
+            }
+            if (menuPages[name]) {
+                window.location.href = menuPages[name];
+                return;
+            }
+            showToast('（原型）进入' + name);
+        });
+
+        // 退出登录：弹出确认框，确认后回到登录页
+        document.getElementById('logoutBtn').addEventListener('click', function () {
+            showConfirm('确认退出登录么？', function () {
+                window.location.href = '../../login/login.html';
+            });
+        });
+
+        // 底部 Tab：首页/运单有页面，我的为当前页
+        var tabItems = document.querySelectorAll('.tab-item');
+        for (var i = 0; i < tabItems.length; i++) {
+            tabItems[i].addEventListener('click', function () {
+                var tab = this.getAttribute('data-tab');
+                if (tab === 'home') {
+                    window.location.href = '../index/index.html';
+                    return;
+                }
+                if (tab === 'waybill') {
+                    window.location.href = '../waybill/waybill.html';
+                    return;
+                }
+            });
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>零壹TMS移动端 - 运单详情</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { width: 100%; height: 100%; overflow: hidden; }
+body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; background: #f5f6f8; color: #333; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+
+.page { max-width: 100%; margin: 0 auto; height: 100vh; display: flex; flex-direction: column; background: #f5f6f8; box-shadow: none; overflow: hidden; }
+
+/* 顶部导航栏 */
+.nav-bar { display: flex; align-items: center; height: 46px; background: linear-gradient(135deg, #2d7aff, #1e6ef0); color: #fff; flex-shrink: 0; padding: 0 6px; }
+.nav-btn { position: relative; width: 44px; height: 44px; background: none; border: none; color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.nav-btn:active { opacity: .75; }
+.nav-btn .ic { position: relative; display: block; }
+.ic-back { width: 11px; height: 11px; border-left: 2px solid #fff; border-bottom: 2px solid #fff; border-radius: 1px; transform: rotate(45deg); }
+.nav-title { flex: 1; text-align: center; font-size: 17px; font-weight: 600; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+/* 内容 */
+.content { flex: 1; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; padding-bottom: 20px; }
+
+.card { background: #fff; border-radius: 10px; margin: 10px 12px; padding: 2px 16px 8px; }
+.sec-title { display: flex; align-items: center; height: 52px; font-size: 17px; font-weight: 600; color: #222; }
+.sec-title::before { content: ''; width: 4px; height: 16px; background: #2d7aff; border-radius: 2px; margin-right: 10px; }
+
+/* 信息行（值右对齐） */
+.f-row { display: flex; align-items: center; justify-content: space-between; min-height: 56px; border-bottom: 1px solid #f0f0f0; gap: 12px; }
+.f-row:last-child { border-bottom: none; }
+.f-row .lab { font-size: 15px; color: #333; flex-shrink: 0; }
+.f-row .val { font-size: 15px; color: #333; text-align: right; display: flex; align-items: center; justify-content: flex-end; gap: 8px; word-break: break-all; }
+.f-row .val.ph { color: #bbb; }
+.f-row.click { cursor: pointer; }
+.f-row.click:active { background: #f7f9fc; }
+.f-row .arrow { width: 8px; height: 8px; border-top: 1.6px solid #ccc; border-right: 1.6px solid #ccc; transform: rotate(45deg); flex-shrink: 0; }
+
+/* 状态徽章 */
+.badge { font-size: 12px; padding: 2px 8px; border-radius: 4px; border: 1px solid; line-height: 1.4; flex-shrink: 0; }
+.s-wait { color: #909399; border-color: #dcdfe6; background: #f4f4f5; }
+.s-transit { color: #e6a23c; border-color: #f5d9a8; background: #fdf6ec; }
+.s-done { color: #2d7aff; border-color: #bcd4ff; background: #f0f6ff; }
+.s-cancel { color: #f56c6c; border-color: #fbc4c4; background: #fef0f0; }
+
+/* 货物信息表 */
+.goods { padding: 0 0 10px; }
+.g-row { display: flex; align-items: center; padding: 12px 0; border-bottom: 1px solid #f0f0f0; }
+.g-row:last-child { border-bottom: none; }
+.g-row.head { padding: 10px 0; }
+.g-row.head .g-cell { font-size: 13px; color: #999; font-weight: 400; }
+.g-row .g-cell { flex: 1; position: relative; padding-left: 14px; font-size: 15px; color: #333; }
+.g-row .g-cell:first-child { padding-left: 0; }
+.g-row .g-cell::before { content: ''; position: absolute; left: 0; top: 50%; transform: translateY(-50%); width: 1px; height: 14px; background: #e2e2e2; }
+.g-row .g-cell:first-child::before { display: none; }
+.g-row .g-cell.c-type { flex: 1.3; }
+.g-row .g-cell.c-name { flex: 1.3; }
+.g-row .g-cell.c-unit { flex: 0.8; }
+.g-row .g-cell.c-qty { flex: 0.8; }
+
+/* 线路信息 */
+.route { padding: 4px 0 12px; }
+.rt-item { display: flex; align-items: flex-start; padding: 10px 0; position: relative; }
+.rt-tag { width: 22px; height: 22px; border-radius: 50%; color: #fff; font-size: 12px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-right: 12px; }
+.rt-tag.load { background: #2d7aff; }
+.rt-tag.unload { background: #ff8f1f; }
+.rt-body { flex: 1; }
+.rt-addr { font-size: 15px; font-weight: 600; color: #333; line-height: 22px; }
+.rt-contact { font-size: 13px; color: #999; margin-top: 4px; }
+
+/* 装卸货记录（与装卸货页展示一致：装/卸标签 + 上传时间 + 数量摘要，点击记录项查看） */
+.voucher-card { padding: 2px 16px 12px; }
+.voucher-head { display: flex; align-items: center; justify-content: space-between; min-height: 56px; border-bottom: 1px solid #f0f0f0; }
+.voucher-head .sec-title { height: auto; }
+.up-btn { border: 1px solid #2d7aff; color: #2d7aff; background: #fff; border-radius: 4px; padding: 5px 18px; font-size: 14px; cursor: pointer; }
+.up-btn:active { background: #f0f6ff; }
+.lu-item { display: flex; align-items: flex-start; gap: 10px; padding: 12px 0; border-bottom: 1px solid #f0f0f0; cursor: pointer; }
+.lu-item:last-child { border-bottom: none; }
+.lu-item:active { background: #f7f9fc; }
+.lu-tag { flex-shrink: 0; font-size: 12px; padding: 2px 8px; border-radius: 4px; line-height: 1.6; }
+.lu-tag.load { color: #2d7aff; background: #eef4ff; }
+.lu-tag.unload { color: #ff8f1f; background: #fff4e8; }
+.lu-main { flex: 1; min-width: 0; }
+.lu-time { font-size: 15px; font-weight: 600; color: #222; word-break: break-all; }
+.lu-sub { font-size: 12.5px; color: #999; margin-top: 3px; line-height: 1.6; }
+.lu-arrow { flex-shrink: 0; align-self: center; width: 8px; height: 8px; border-top: 1.6px solid #ccc; border-right: 1.6px solid #ccc; transform: rotate(45deg); }
+.lu-empty { padding: 16px 0 20px; font-size: 13px; color: #bbb; }
+
+/* 装卸货记录查看弹层（底部弹出，只读） */
+.lu-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 301; opacity: 0; visibility: hidden; transition: opacity .25s, visibility .25s; }
+.lu-overlay.show { opacity: 1; visibility: visible; }
+.lu-sheet { position: absolute; left: 0; right: 0; bottom: 0; background: #fff; border-radius: 16px 16px 0 0; transform: translateY(100%); transition: transform .25s; max-height: 72vh; display: flex; flex-direction: column; }
+.lu-overlay.show .lu-sheet { transform: translateY(0); }
+.sheet-close { width: 56px; font-size: 15px; color: #999; background: none; border: none; cursor: pointer; padding: 0 12px 0 0; text-align: right; }
+#luSheetBody { padding: 0 16px calc(16px + env(safe-area-inset-bottom)); overflow-y: auto; }
+.lv-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.lv-time { font-size: 15px; font-weight: 600; color: #222; }
+.lv-weight { font-size: 13px; color: #666; }
+.lv-group { margin-top: 16px; }
+.lv-title { font-size: 13px; color: #666; margin-bottom: 8px; }
+.lv-grid { display: flex; flex-wrap: wrap; gap: 10px; }
+.vimg { width: 64px; height: 64px; border-radius: 6px; background: #eef4ff; display: flex; align-items: center; justify-content: center; font-size: 34px; line-height: 1; overflow: hidden; }
+
+/* 铅封号编辑弹层（底部弹出） */
+.seal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 300; opacity: 0; visibility: hidden; transition: opacity .25s, visibility .25s; }
+.seal-overlay.show { opacity: 1; visibility: visible; }
+.seal-sheet { position: absolute; left: 0; right: 0; bottom: 0; background: #f5f7fb; border-radius: 16px 16px 0 0; padding: 0 16px calc(16px + env(safe-area-inset-bottom)); transform: translateY(100%); transition: transform .25s; }
+.seal-overlay.show .seal-sheet { transform: translateY(0); }
+.sheet-head { display: flex; align-items: center; justify-content: space-between; height: 50px; }
+.sheet-head .sheet-cancel, .sheet-head .sheet-ok { width: 56px; font-size: 15px; color: #2d7aff; background: none; border: none; cursor: pointer; padding: 0; }
+.sheet-head .sheet-cancel { text-align: left; color: #999; }
+.sheet-head .sheet-title { font-size: 16px; font-weight: 600; color: #222; }
+.sheet-body { background: #fbfcfe; border: 1px solid #eef1f6; border-radius: 14px; padding: 20px 16px; }
+.sheet-body .seal-box { background: #fff; border: 1px solid #eef0f4; border-radius: 10px; padding: 14px; }
+.sheet-body .seal-box input { width: 100%; border: none; outline: none; background: transparent; font-size: 15px; color: #333; min-height: 24px; }
+.sheet-body .seal-box input::placeholder { color: #bbb; }
+.sheet-update { display: block; width: 100%; margin-top: 16px; height: 50px; border: none; border-radius: 25px; color: #fff; font-size: 17px; font-weight: 500; cursor: pointer; background: #2d7aff; box-shadow: 0 6px 16px rgba(45, 122, 255, 0.3); transition: background .25s, box-shadow .25s; }
+.sheet-update:active { opacity: .9; }
+.sheet-update.disabled { background: #bcc3cd; box-shadow: 0 6px 16px rgba(160, 168, 180, 0.25); }
+
+/* Toast */
+.toast { position: fixed; top: 60px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.78); color: #fff; padding: 10px 18px; border-radius: 6px; font-size: 14px; z-index: 999; opacity: 0; pointer-events: none; transition: opacity .3s; white-space: nowrap; max-width: 90%; }
+.toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div class="page">
+    <div class="nav-bar">
+        <button class="nav-btn" id="btnBack" aria-label="返回"><i class="ic ic-back"></i></button>
+        <div class="nav-title">运单详情</div>
+        <span class="nav-btn" aria-hidden="true"></span>
+    </div>
+
+    <div class="content">
+        <!-- 基本信息 -->
+        <div class="card">
+            <div class="sec-title">基本信息</div>
+            <div class="f-row"><span class="lab">运单号</span><span class="val"><span id="dNo">--</span><span class="badge s-done" id="dBadge">--</span></span></div>
+            <div class="f-row click" id="sealRow"><span class="lab">铅封号</span><span class="val ph" id="dSeal"></span><i class="arrow"></i></div>
+            <div class="f-row"><span class="lab">订单号</span><span class="val" id="dOrder">--</span></div>
+            <div class="f-row"><span class="lab">车队</span><span class="val" id="dFleet"></span></div>
+            <div class="f-row"><span class="lab">司机</span><span class="val" id="dDriver">--</span></div>
+            <div class="f-row"><span class="lab">车辆</span><span class="val" id="dVehicle">--</span></div>
+            <div class="f-row"><span class="lab">应付金额</span><span class="val" id="dPay">--</span></div>
+            <div class="f-row"><span class="lab">备注</span><span class="val" id="dRemark"></span></div>
+        </div>
+
+        <!-- 货物信息 -->
+        <div class="card">
+            <div class="sec-title">货物信息</div>
+            <div class="goods">
+                <div class="g-row head">
+                    <span class="g-cell c-type">货物类型</span>
+                    <span class="g-cell c-name">名称</span>
+                    <span class="g-cell c-unit">单位</span>
+                    <span class="g-cell c-qty">货物量</span>
+                </div>
+                <div class="g-row" id="goodsRow">
+                    <span class="g-cell c-type" id="gType">--</span>
+                    <span class="g-cell c-name" id="gName">--</span>
+                    <span class="g-cell c-unit" id="gUnit">--</span>
+                    <span class="g-cell c-qty" id="gQty">--</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 线路信息 -->
+        <div class="card">
+            <div class="sec-title">线路信息</div>
+            <div class="route">
+                <div class="rt-item">
+                    <span class="rt-tag load">装</span>
+                    <div class="rt-body">
+                        <div class="rt-addr" id="loadAddr">--</div>
+                        <div class="rt-contact">联系人：<span id="loadContact"></span></div>
+                    </div>
+                </div>
+                <div class="rt-item">
+                    <span class="rt-tag unload">卸</span>
+                    <div class="rt-body">
+                        <div class="rt-addr" id="unloadAddr">--</div>
+                        <div class="rt-contact">联系人：<span id="unloadContact"></span></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 装卸货记录（运输中可多次装卸货，截单后不可再上传） -->
+        <div class="card voucher-card">
+            <div class="voucher-head"><div class="sec-title">装卸货记录</div><button class="up-btn" id="luAddBtn" type="button">上传</button></div>
+            <div id="luList"></div>
+        </div>
+    </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- 铅封号编辑弹层 -->
+<div class="seal-overlay" id="sealOverlay">
+    <div class="seal-sheet">
+        <div class="sheet-head">
+            <button class="sheet-cancel" id="sealCancel" type="button">取消</button>
+            <span class="sheet-title">铅封号</span>
+            <span style="width:56px"></span>
+        </div>
+        <div class="sheet-body">
+            <div class="seal-box">
+                <input id="sealInput" type="text" placeholder="请输入铅封号" autocomplete="off">
+            </div>
+        </div>
+        <button class="sheet-update disabled" id="sealUpdate" type="button">更新</button>
+    </div>
+</div>
+
+<!-- 装卸货记录查看弹层（只读，展示该次装卸货明细） -->
+<div class="lu-overlay" id="luOverlay">
+    <div class="lu-sheet">
+        <div class="sheet-head">
+            <span style="width:56px"></span>
+            <span class="sheet-title">装卸货记录</span>
+            <button class="sheet-close" id="luClose" type="button">关闭</button>
+        </div>
+        <div id="luSheetBody"></div>
+    </div>
+</div>
+
+<script>
+(function () {
+    var $toast = document.getElementById('toast');
+    var toastTimer = null;
+    function showToast(msg) {
+        $toast.textContent = msg;
+        $toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { $toast.classList.remove('show'); }, 1800);
+    }
+
+    // ===== 运单数据（列表页点击卡片时写入 sessionStorage）=====
+    var waybill = {};
+    try { waybill = JSON.parse(sessionStorage.getItem('tms_waybill_op') || '{}') || {}; } catch (e) { waybill = {}; }
+    // 应用装卸货页持久化的 loadUnload 覆盖，保证返回后凭证数据同步
+    try {
+        var _llMap = JSON.parse(sessionStorage.getItem('tms_waybill_loadunload') || '{}');
+        if (waybill && waybill.no && _llMap[waybill.no]) { waybill.loadUnload = _llMap[waybill.no]; }
+    } catch (e) { /* ignore */ }
+    // 应用铅封号弹层持久化的覆盖，保证重新打开后铅封号同步
+    try {
+        var _sealMap = JSON.parse(sessionStorage.getItem('tms_waybill_seal') || '{}');
+        if (waybill && waybill.no && _sealMap[waybill.no] != null) { waybill.sealNo = _sealMap[waybill.no]; }
+    } catch (e) { /* ignore */ }
+    // 应用费用页持久化的覆盖，保证返回后应付金额同步
+    try {
+        var _expMap = JSON.parse(sessionStorage.getItem('tms_waybill_expense') || '{}');
+        if (waybill && waybill.no && _expMap[waybill.no]) {
+            var _snap = _expMap[waybill.no];
+            waybill.expense = _snap;
+            var _pays = [];
+            if (_snap.pay) { for (var _p = 0; _p < _snap.pay.length; _p++) { var _amt = Number(_snap.pay[_p].amount) || 0; if (_amt !== 0) { _pays.push({ name: _snap.pay[_p].name, amount: _amt }); } } }
+            waybill.payItems = _pays;
+        }
+    } catch (e) { /* ignore */ }
+    // 从子页返回可能命中 bfcache（不重新执行脚本），此时强制刷新以同步数据
+    window.addEventListener('pageshow', function (e) { if (e.persisted) { window.location.reload(); } });
+
+    var STATUS_CLASS = { '待接单': 's-wait', '运输中': 's-transit', '运输完成': 's-done', '作废': 's-cancel' };
+
+    // ===== 仅运输中可修改数据；待接单 / 运输完成（未申请/已支付）/ 作废：只读查看详情，不允许修改任何数据 =====
+    var readonly = waybill.status !== '运输中';
+    if (readonly) {
+        var $sealRowEl = document.getElementById('sealRow');
+        $sealRowEl.classList.remove('click');
+        var $sealArrow = $sealRowEl.querySelector('.arrow');
+        if ($sealArrow) { $sealArrow.style.display = 'none'; }
+        var upBtnsRO = document.querySelectorAll('.up-btn');
+        for (var r = 0; r < upBtnsRO.length; r++) { upBtnsRO[r].style.display = 'none'; }
+    }
+
+    // ===== 基本信息 =====
+    document.getElementById('dNo').textContent = waybill.no || '--';
+    var badge = document.getElementById('dBadge');
+    badge.textContent = waybill.status || '--';
+    badge.className = 'badge ' + (STATUS_CLASS[waybill.status] || 's-wait');
+    var $seal = document.getElementById('dSeal');
+    $seal.textContent = waybill.sealNo || '';
+    $seal.classList.toggle('ph', !waybill.sealNo);
+    document.getElementById('dOrder').textContent = waybill.orderNo || ('TDD' + String(waybill.no || '').slice(3));
+    document.getElementById('dFleet').textContent = waybill.fleet || '';
+    document.getElementById('dDriver').textContent = waybill.driver || '--';
+    document.getElementById('dVehicle').textContent = waybill.vehicle || '--';
+    document.getElementById('dRemark').textContent = waybill.remark || '';
+
+    // 应付金额：按应付费用项求和（含修改后为 0）；无该字段时才用默认值
+    var pay = 700;
+    if (Array.isArray(waybill.payItems)) {
+        pay = 0;
+        for (var i = 0; i < waybill.payItems.length; i++) { pay += Number(waybill.payItems[i].amount) || 0; }
+    }
+    document.getElementById('dPay').textContent = pay;
+
+    // ===== 货物信息（原型默认）=====
+    var goods = waybill.goods || { type: '钢铁', name: '螺纹钢', unit: '吨', qty: 5 };
+    document.getElementById('gType').textContent = goods.type || '--';
+    document.getElementById('gName').textContent = goods.name || '--';
+    document.getElementById('gUnit').textContent = goods.unit || '--';
+    document.getElementById('gQty').textContent = (goods.qty != null ? goods.qty : '--');
+
+    // ===== 线路信息 =====
+    document.getElementById('loadAddr').textContent = waybill.load || '--';
+    document.getElementById('unloadAddr').textContent = waybill.unload || '--';
+    document.getElementById('loadContact').textContent = waybill.loadContact || '';
+    document.getElementById('unloadContact').textContent = waybill.unloadContact || '';
+
+    // ===== 装卸货记录：运输过程中可多次装卸货，逐条展示 =====
+    var EMOJI = ['🙋♂️', '', '🙆‍♂️', '🧏‍♀️', '🏃‍♂️', '🙋‍♀️', '🤾‍♂️', '🙇♂️'];
+    function escHtml(s) {
+        return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+    function pics(n) { var a = []; for (var i = 0; i < n; i++) { a.push(EMOJI[i % EMOJI.length]); } return a; }
+    // 历史单条结构兼容为数组
+    function normalizeLU(lu) {
+        var out = { load: [], unload: [] };
+        if (!lu) { return out; }
+        ['load', 'unload'].forEach(function (t) {
+            var v = lu[t];
+            if (!v) { return; }
+            var arr = Array.isArray(v) ? v : [v];
+            for (var i = 0; i < arr.length; i++) {
+                var r = arr[i];
+                if (!r) { continue; }
+                out[t].push({
+                    voucher: Array.isArray(r.voucher) ? r.voucher : [],
+                    personCar: Array.isArray(r.personCar) ? r.personCar : [],
+                    weigh: Array.isArray(r.weigh) ? r.weigh : [],
+                    weight: r.weight || '',
+                    time: r.time || '',
+                    confirmed: r.confirmed !== false
+                });
+            }
+        });
+        return out;
+    }
+    function luList() {
+        var recs = normalizeLU(waybill.loadUnload);
+        var arr = [];
+        ['load', 'unload'].forEach(function (t) {
+            recs[t].forEach(function (r) {
+                if (r.voucher.length || r.personCar.length || r.weigh.length) { arr.push({ type: t, rec: r }); }
+            });
+        });
+        arr.sort(function (a, b) { return String(a.rec.time).localeCompare(String(b.rec.time)); });
+        // 兜底：无装卸货数据时按状态推导数量
+        if (!arr.length) {
+            if (waybill.status === '运输完成') {
+                arr = [{ type: 'load', rec: { time: '', weight: '', voucher: pics(4) } },
+                    { type: 'unload', rec: { time: '', weight: '', voucher: pics(4) } }];
+            } else if (waybill.status === '运输中') {
+                arr = [{ type: 'load', rec: { time: '', weight: '', voucher: pics(2) } }];
+            }
+        }
+        return arr;
+    }
+    var luArr = [];
+    function renderLU() {
+        luArr = luList();
+        var html = '';
+        if (!luArr.length) {
+            html = '<div class="lu-empty">暂无装卸货记录</div>';
+        }
+        for (var i = 0; i < luArr.length; i++) {
+            var it = luArr[i];
+            var r = it.rec;
+            var parts = [];
+            if (r.weight) { parts.push('磅重 ' + escHtml(r.weight)); }
+            parts.push('凭证 ' + (r.voucher || []).length + ' 张');
+            parts.push('人车合影 ' + (r.personCar || []).length + ' 张');
+            parts.push('磅单 ' + (r.weigh || []).length + ' 张');
+            html += '<div class="lu-item" data-idx="' + i + '">'
+                + '<span class="lu-tag ' + it.type + '">' + (it.type === 'load' ? '装货' : '卸货') + '</span>'
+                + '<div class="lu-main">'
+                + '<div class="lu-time">' + escHtml(r.time || '未填写上传时间') + '</div>'
+                + '<div class="lu-sub">' + parts.join(' · ') + '</div>'
+                + '</div>'
+                + '<span class="lu-arrow"></span>'
+                + '</div>';
+        }
+        document.getElementById('luList').innerHTML = html;
+    }
+    renderLU();
+
+    // ===== 装卸货记录查看弹层：点击记录项只读查看该次装卸货明细 =====
+    var $luOverlay = document.getElementById('luOverlay');
+    function renderLuView(idx) {
+        var it = luArr[idx];
+        if (!it) { return; }
+        var r = it.rec;
+        var groups = [
+            { key: 'voucher', name: '凭证' },
+            { key: 'personCar', name: '人车合影' },
+            { key: 'weigh', name: '磅单' }
+        ];
+        var html = '<div class="lv-head"><span class="lu-tag ' + it.type + '">' + (it.type === 'load' ? '装货' : '卸货') + '</span>'
+            + '<span class="lv-time">' + escHtml(r.time || '未填写上传时间') + '</span>'
+            + (r.weight ? '<span class="lv-weight">磅重 ' + escHtml(r.weight) + '</span>' : '')
+            + '</div>';
+        for (var g = 0; g < groups.length; g++) {
+            var imgs = r[groups[g].key] || [];
+            if (!imgs.length) { continue; }
+            html += '<div class="lv-group"><div class="lv-title">' + groups[g].name + '（' + imgs.length + '）</div><div class="lv-grid">';
+            for (var j = 0; j < imgs.length; j++) {
+                html += '<span class="vimg">' + (typeof imgs[j] === 'string' && imgs[j] ? imgs[j] : EMOJI[j % EMOJI.length]) + '</span>';
+            }
+            html += '</div></div>';
+        }
+        document.getElementById('luSheetBody').innerHTML = html;
+    }
+    document.getElementById('luList').addEventListener('click', function (e) {
+        var item = e.target.closest('.lu-item');
+        if (!item) { return; }
+        renderLuView(Number(item.getAttribute('data-idx')));
+        $luOverlay.classList.add('show');
+    });
+    document.getElementById('luClose').addEventListener('click', function () { $luOverlay.classList.remove('show'); });
+    $luOverlay.addEventListener('click', function (e) {
+        if (e.target === $luOverlay) { $luOverlay.classList.remove('show'); }
+    });
+
+    // ===== 铅封号：底部弹出面板编辑，更新后就地同步 =====
+    var $overlay = document.getElementById('sealOverlay');
+    var $sealInput = document.getElementById('sealInput');
+    var $sealUpdate = document.getElementById('sealUpdate');
+    function refreshSealBtn() {
+        $sealUpdate.classList.toggle('disabled', !$sealInput.value.trim());
+    }
+    $sealInput.addEventListener('input', refreshSealBtn);
+    function openSealSheet() {
+        if (readonly) {
+            // 非运输中状态不可修改数据
+            showToast('该运单不可修改');
+            return;
+        }
+        $sealInput.value = waybill.sealNo || '';
+        refreshSealBtn();
+        $overlay.classList.add('show');
+    }
+    function closeSealSheet() {
+        $overlay.classList.remove('show');
+    }
+    document.getElementById('sealRow').addEventListener('click', openSealSheet);
+    document.getElementById('sealCancel').addEventListener('click', closeSealSheet);
+    // 点遮罩空白处关闭（不保存未提交修改）
+    $overlay.addEventListener('click', function (e) {
+        if (e.target === $overlay) { closeSealSheet(); }
+    });
+    // 更新：写回运单 + 覆盖表，详情页即时刷新，列表页重新打开也同步
+    $sealUpdate.addEventListener('click', function () {
+        var val = $sealInput.value.trim();
+        if (!val) { showToast('请输入铅封号'); return; }
+        waybill.sealNo = val;
+        try {
+            sessionStorage.setItem('tms_waybill_op', JSON.stringify(waybill));
+            if (waybill.no) {
+                var m = JSON.parse(sessionStorage.getItem('tms_waybill_seal') || '{}');
+                m[waybill.no] = val;
+                sessionStorage.setItem('tms_waybill_seal', JSON.stringify(m));
+            }
+        } catch (e) { /* ignore */ }
+        var $sv = document.getElementById('dSeal');
+        $sv.textContent = val;
+        $sv.classList.remove('ph');
+        closeSealSheet();
+        showToast('铅封号已更新');
+    });
+
+    // 上传凭证：直接进入新增装卸货页（先写入编辑上下文，默认类型与列表页规则一致：按最新一条记录取反）
+    function nextLuType() {
+        var recs = normalizeLU(waybill.loadUnload);
+        var arr = [];
+        ['load', 'unload'].forEach(function (t) {
+            recs[t].forEach(function (r) {
+                if (r.time) { arr.push({ type: t, time: r.time }); }
+            });
+        });
+        arr.sort(function (a, b) {
+            return String(a.time).localeCompare(String(b.time));
+        });
+        if (!arr.length) { return 'load'; }
+        return arr[arr.length - 1].type === 'load' ? 'unload' : 'load';
+    }
+    var upBtns = document.querySelectorAll('.up-btn');
+    for (var k = 0; k < upBtns.length; k++) {
+        upBtns[k].addEventListener('click', function () {
+            try {
+                sessionStorage.setItem('tms_waybill_op', JSON.stringify(waybill));
+                sessionStorage.setItem('tms_waybill_lu_edit', JSON.stringify({ type: nextLuType(), index: -1 }));
+            } catch (e) {}
+            window.location.href = 'waybill-loadunload-edit.html';
+        });
+    }
+
+    document.getElementById('btnBack').addEventListener('click', function () { window.location.href = 'waybill.html'; });
+})();
+</script>
+</body>
+</html>

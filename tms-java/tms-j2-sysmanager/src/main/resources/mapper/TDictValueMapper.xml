@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zeroone.star.sysmanager.mapper.TDictValueMapper">
+
+    <resultMap id="itemCountMap" type="java.util.HashMap">
+        <id column="dict_key_id" property="dictKeyId" javaType="java.lang.Long"/>
+        <result column="item_count" property="itemCount" javaType="java.lang.Long"/>
+    </resultMap>
+
+    <!-- 批量统计当前页类型的有效字典项数量。 -->
+    <select id="countByDictKeyIds" resultMap="itemCountMap">
+        SELECT dict_key_id, COUNT(dict_value_id) AS item_count
+        FROM t_dict_value
+        WHERE deleted_flag = 0
+        <choose>
+            <when test="dictKeyIds != null and dictKeyIds.size() > 0">
+                AND dict_key_id IN
+                <foreach collection="dictKeyIds" item="dictKeyId" open="(" separator="," close=")">
+                    #{dictKeyId}
+                </foreach>
+            </when>
+            <!-- 空ID集合直接返回空结果，避免统计全部类型。 -->
+            <otherwise>AND 1 = 0</otherwise>
+        </choose>
+        GROUP BY dict_key_id
+    </select>
+
+    <!-- 随类型逻辑删除有效子项，保留历史记录。 -->
+    <update id="removeByDictKeyId">
+        UPDATE t_dict_value
+        SET deleted_flag = 1, update_time = CURRENT_TIMESTAMP
+        WHERE dict_key_id = #{dictKeyId} AND deleted_flag = 0
+    </update>
+</mapper>

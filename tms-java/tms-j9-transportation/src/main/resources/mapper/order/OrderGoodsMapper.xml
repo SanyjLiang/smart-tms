@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zeroone.star.j9.transport.order.mapper.OrderGoodsMapper">
+    <!-- 与参考系统一致：只扣除未作废运单的分配量；分段地点不重复参与货物统计。 -->
+    <select id="selectGoods" resultType="com.zeroone.star.j9.transport.order.mapper.OrderGoodsMapper$OrderGoodsRow">
+        SELECT o.order_id, g.order_goods_id, g.goods_name, g.goods_type,
+               g.goods_quantity, g.goods_unit, g.remark,
+               (SELECT MIN(dv.value_name) FROM t_dict_value dv JOIN t_dict_key dk ON dk.dict_key_id=dv.dict_key_id
+                WHERE dk.key_code='cargoTypeClassificationCode' AND dv.value_code=g.goods_type COLLATE utf8mb4_general_ci
+                  AND dv.deleted_flag=0 AND dk.deleted_flag=0) AS goods_type_name,
+               g.goods_quantity-COALESCE(
+                   (SELECT SUM(wg.goods_quantity) FROM t_waybill_goods wg JOIN t_waybill w ON w.waybill_id=wg.waybill_id
+                    WHERE wg.order_goods_id=g.order_goods_id AND wg.order_id=o.order_id
+                      AND w.order_id=o.order_id AND w.enterprise_id=#{enterpriseId} AND w.waybill_status&lt;&gt;50), 0)
+                   AS remain_goods_quantity
+        FROM t_order_goods g JOIN t_order o ON g.order_id=CAST(o.order_id AS CHAR)
+        WHERE o.enterprise_id=#{enterpriseId} AND o.deleted_flag=0 AND o.order_id IN
+        <foreach collection="orderIds" item="id" open="(" close=")" separator=",">#{id}</foreach>
+        ORDER BY o.order_id, g.order_goods_id
+    </select>
+</mapper>

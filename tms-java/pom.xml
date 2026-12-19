@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>com.zeroone.star</groupId>
+        <artifactId>zero-one-cloud-build</artifactId>
+        <version>2.0.0-SNAPSHOT</version>
+        <relativePath/>
+    </parent>
+    <artifactId>tms-java</artifactId>
+    <version>${revision}</version>
+    <packaging>pom</packaging>
+    <licenses>
+        <license>
+            <name>The Apache Software License, Version 2.0</name>
+            <url>https://www.apache.org/licenses/LICENSE-2.0.txt</url>
+        </license>
+    </licenses>
+    <developers>
+        <developer>
+            <name>awei</name>
+            <organization>Zero One Star</organization>
+        </developer>
+    </developers>
+    <repositories>
+        <repository>
+            <id>aliyun</id>
+            <url>https://maven.aliyun.com/repository/public</url>
+        </repository>
+    </repositories>
+    <modules>
+        <module>tms-common</module>
+        <module>tms-domain</module>
+        <module>tms-apis</module>
+        <module>tms-oauth2</module>
+        <module>tms-gateway</module>
+        <module>tms-login</module>
+        <module>tms-mcp-gateway</module>
+        <module>tms-j1-employee</module>
+        <module>tms-j1-menu</module>
+        <module>tms-j1-profile</module>
+        <module>tms-j1-role</module>
+        <module>tms-j2-syslog</module>
+        <module>tms-j2-sysmanager</module>
+        <module>tms-j2-dashboard</module>
+        <module>tms-j3-business</module>
+        <module>tms-j4-bizoffice</module>
+        <module>tms-j5-shipper</module>
+        <module>tms-j5-ap</module>
+        <module>tms-j6-affairs</module>
+        <module>tms-j7-maintain</module>
+        <module>tms-j7-notify</module>
+        <module>tms-j7-oilcard</module>
+        <module>tms-j8-transitcost</module>
+        <module>tms-j8-receivable</module>
+        <module>tms-j9-transportation</module>
+        <module>tms-j10-statistics</module>
+    </modules>
+    <properties>
+        <!-- 项目版本号 -->
+        <revision>1.0.0-SNAPSHOT</revision>
+    </properties>
+    <dependencyManagement>
+        <dependencies>
+            <!-- 系统内容公用模块定义 -->
+            <dependency>
+                <groupId>com.zeroone.star</groupId>
+                <artifactId>tms-apis</artifactId>
+                <version>${revision}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.zeroone.star</groupId>
+                <artifactId>tms-common</artifactId>
+                <version>${revision}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.zeroone.star</groupId>
+                <artifactId>tms-domain</artifactId>
+                <version>${revision}</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
+    <build>
+        <plugins>
+            <!-- 将 ${revision} 等 CI-friendly 版本属性解析后再安装/部署 POM -->
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>flatten-maven-plugin</artifactId>
+                <version>1.7.2</version>
+                <configuration>
+                    <updatePomFile>true</updatePomFile>
+                    <flattenMode>resolveCiFriendliesOnly</flattenMode>
+                </configuration>
+                <executions>
+                    <execution>
+                        <id>flatten</id>
+                        <phase>process-resources</phase>
+                        <goals>
+                            <goal>flatten</goal>
+                        </goals>
+                    </execution>
+                    <execution>
+                        <id>flatten-clean</id>
+                        <phase>clean</phase>
+                        <goals>
+                            <goal>clean</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>

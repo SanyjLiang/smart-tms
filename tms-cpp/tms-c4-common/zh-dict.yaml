@@ -1,0 +1,448 @@
+my:
+  tags: 我的
+  field:
+    title: 协议标题
+    updateDate: 更新日期（YYYY-MM-DD）
+    effectiveDate: 生效日期（YYYY-MM-DD）
+    feedback_content: 反馈内容
+    privacypolicy_content: 隐私政策内容
+    useragreement_content: 用户协议内容
+  feedback:
+    validation:
+      invalidBody: 请提交符合意见反馈格式的 JSON 对象
+      contentRequired: 请填写反馈内容
+      contentTooLong: 反馈内容不能超过500个字符
+      attachmentTooLong: 反馈附件不能超过500个字符
+    driver: 司机
+    employee: 平台员工
+    id: 反馈编号
+    feedback_content: 反馈内容
+    feedback_attachment: 反馈附件
+    create_user_id: 创建用户ID
+    create_user_name: 创建用户名
+    department_id: 部门ID
+    create_user_type: 创建用户类型
+    create_user_type_desc: 创建用户类型描述
+    add:
+      summary: "意见反馈"
+  user_agreement:
+    query:
+      summary: "用户协议"
+  privacy:
+    query:
+      summary: "隐私条款"
+  customer_service:
+    name: 客服名称
+    phone: 客服电话
+    working_hours: 客服工作时间
+    welcome_text: 欢迎语
+    quick_questions: 快捷问题列表
+    question: 快捷问题
+    answer: 问题答案
+    keywords: 匹配关键词
+    phone: 客服电话
+    query:
+      summary: "联系客服"
+common:
+ tag: 运单
+ queryLoadinglist: 
+  summary: 获取装/卸货记录列表
+ queryLoading:
+  summary: 获取装/卸货
+ add-loading:
+  summary: 新增/装卸货
+ mod-loading:
+  summary: 编辑装/卸货
+ field:
+  type: 装卸货类型
+  load_pound_list_quantity: 装货磅重
+  unload_pound_list_quantity: 卸货磅重
+  attachment_coun: 凭证数量
+  scene_attachment_count: 人车合影数量
+  pound_list_attachment_count: 磅单数量
+  create_time: 装卸货实际发生时间
+  attachment: 凭证
+  scene_attachment: 人车合影
+  location: 位置
+  latitude: 纬度
+  longitude: 经度
+  load_time: 装货计划时间
+  unload_time: 卸货计划时间
+  pound_list_attachment: 磅单
+  waybill_id: 运单ID
+test: 测试占位
+data-select:
+  tag: "数据选择"
+  car-cost-category:
+    summary: "获取在途费用类目列表（条件）"
+    description: "按 keywords、costType 和 payMode 筛选费用类目，Swagger 响应仅为合成示例。"
+  driver-oil-card:
+    summary: "获取司机油卡名称列表（条件）"
+    description: "查询已授权司机绑定的启用油卡。身份或访问范围未确认时拒绝访问；Swagger 响应仅为合成示例。"
+  driver-bank-card:
+    summary: "获取司机银行卡名称列表（条件）"
+    description: "查询已授权司机的银行卡，默认卡优先。身份或访问范围未确认时拒绝访问；Swagger 响应仅为合成示例。"
+  field:
+    cost_type: "费用类型：10 现金，20 油费，30 ETC，40 尿素"
+    driver_id: "前端传入的司机 ID，须为有符号 BIGINT 范围内的正整数十进制字符串"
+    category_id: "费用类目 ID"
+    category_name: "费用类目名称，用作显示文本"
+    pay_mode: "支付方式：1 现金，2 油卡，3 ETC 卡"
+    oil_card_id: "油卡 ID"
+    oil_card_no: "油卡号，字符串"
+    type: "油卡主副类型：1 主卡，2 副卡"
+    master_oil_card_id: "关联的主油卡 ID，字符串；0 表示无关联主卡"
+    bank_id: "司机银行卡记录 ID，字符串；用作选择值"
+    account_name: "开户名"
+    bank_account: "银行账号，字符串，保留前导零"
+    balance: "当前余额，保留两位小数的十进制字符串"
+    card_type: "油卡展示标签，按 fuel_type 映射：1 专卡，2 普卡；未知类型为空字符串"
+    bank_name: "银行名称"
+    bank_type: "银行类型"
+    branch_name: "支行名称"
+    is_default: "是否为默认银行卡"
+  label:
+    special-card: "专卡"
+    standard-card: "普卡"
+  sample:
+    repair: "修车费"
+    parking: "停车费"
+    oil-card-fuel: "油卡加油"
+    cash-fuel: "现金加油"
+    etc-payment: "ETC支付"
+    cash-payment: "现金支付"
+    oil-card-payment: "油卡支付"
+    account-name: "测试司机"
+    oil-card-type: "专卡"
+    bank-name: "示例银行"
+    bank-type: "商业银行"
+    branch-name: "示例支行"
+address:
+  tag: 收货地址示例接口
+  add-address: 
+   summary: 添加收货地址
+  field:
+   id: 收货地址编号
+   contact: 联系人姓名
+   phone: 手机号码
+   province: 省份
+   city: 城市
+   country: 区县
+   address: 详细地址
+   remark: 备注信息
+user:
+ tag: 用户示例接口
+ query-all: 
+  summary: 查询所有用户
+ query-one:
+  summary: 查询用户详情
+ add-user:
+  summary: 新增用户
+ query-menu:
+  summary: 查询所有菜单
+ field:
+  id: 用户编号
+  age: 年龄
+  nickname: 昵称
+  idCard: 身份证号码
+  avatar: 头像编号
+  avatarUrl: 头像地址
+  addresses: 收货地址
+  menuname: 菜单名称
+  menuicon: 图标名称
+  menuhref: 路由地址
+  menusub: 子菜单
+
+lead-seal:
+  tag: 运单
+  modify:
+    summary: 修改铅封号
+    description: 修改集装箱运输运单的铅封号，可提交原铅封号校验并发修改
+  field:
+    waybill-id: 运单ID
+    lead-seal-number: 铅封号
+    previous-number: 修改前的铅封号
+waybill-load:
+  tag: 运单管理
+  modify:
+    summary: 修改装卸货
+    description: 编辑运单的装货或卸货凭证，回写运单的装卸时间与磅重
+  field:
+    waybill-id: 运单ID
+    type: 装卸货类型（1 装货 2 卸货）
+    attachment: 凭证图片
+    scene-attachment: 人车合影
+    pound-list-attachment: 磅单
+    pound-quantity: 磅重
+    location: 位置
+    latitude: 纬度
+    longitude: 经度
+    load-time: 装卸货时间
+dict:
+  tag: 数据选择
+  query-name-list:
+    summary: 获取字典名称列表
+    description: 按字典类型返回字典项（唯一标识、编码、名称），供各类表单下拉框使用
+  field:
+    key-code: 字典类型编码
+    value-code: 字典值编码
+    value-name: 字典值名称
+    sort: 排序号
+# 首页模块
+home:
+  tags: 首页
+
+  # 轮播图接口
+  pic:
+    query-list:
+      summary: "获取轮播图列表"
+
+    carousel_id: 轮播图ID
+    pic_id: 图片表主键ID
+    type: 类型
+    enterprise_id: 企业ID
+    title: 标题
+    remark: 备注
+    img_key: 图片Key
+    image_url: 图片完整地址
+    enable_flag: 是否启用
+    seq: 图片表排序值
+    sort: 前端排序值
+    start_time: 生效开始时间
+    end_time: 生效结束时间
+    update_time: 更新时间
+    create_time: 创建时间
+    create_user_id: 创建人ID
+    create_user_name: 创建人名称
+
+  # 运单详情字段
+  waybill_detail:
+    query:
+      summary: "获取运单详情"
+
+    waybill_id: 运单唯一ID
+    waybill_number: 运单号
+    split_transport_flag: 是否分段运输
+    order_id: 订单ID
+    order_number: 订单号
+    shipper_id: 货主ID
+    enterprise_id: 企业ID
+    order_type: 运单类型
+    tax_point: 税点
+    nft_enterprise_id: 网络货运企业ID
+    lead_seal_number: 铅封号
+    container_number: 集装箱号
+    waybill_status: 运单状态
+    waybill_status_name: 运单状态名称
+    is_readonly: 是否只读
+    audit_status: 审核状态
+    settle_type: 结算类型
+    settle_mode: 结算方式
+    driver_id: 司机ID
+    driver_name: 司机姓名
+    driver_telephone: 司机电话
+    vehicle_id: 车辆ID
+    vehicle_number: 车牌号
+    fleet_id: 车队ID
+    fleet_name: 车队名称
+    submit_receive_flag: 是否提交应收核算
+    receive_amount: 应收总金额
+    payable_amount: 应付总金额
+    salary_amount: 工资
+    car_cost_amount: 车辆费用
+    paid_amount: 已支付金额
+    profit_amount: 利润金额
+    payable_cash_amount: 应付现金金额
+    cash_pay_status: 现金付款状态
+    payable_oil_card_amount: 应付油卡金额
+    oil_card_pay_status: 油卡付款状态
+    pay_status: 付款状态
+    remark: 备注
+    deliver_goods_time: 发货时间
+    receive_goods_time: 收货时间
+    load_pound_list_quantity: 装货磅单重量
+    unload_pound_list_quantity: 卸货磅单重量
+    sign_pound_list_quantity: 签收磅单重量
+    load_time: 装/卸货时间
+    unload_time: 卸货时间
+    complete_time: 完成时间
+    route_name: 路线名称
+    distance: 运输距离
+    receipt_attachment: 回单
+    truck_order_attachment: 派车单
+    business_date: 业务日期
+    transport_mode: 运输方式
+    flow_instance_id: 流程实例ID
+    create_user_id: 创建人ID
+    create_user_name: 创建人名称
+    create_time: 创建时间
+    update_time: 更新时间
+    goods: 货物明细
+    goods_type: 货物类型
+    goods_name: 货物名称
+    goods_quantity: 货物数量
+    goods_unit: 货物单位
+    goods_unit_name: 货物单位名称
+    route: 线路明细
+    route_type: 线路类型
+    province_name: 省份名称
+    city_name: 城市名称
+    district_name: 区县名称
+    address: 详细地址
+    contact_name: 联系人
+    contact_phone: 联系电话
+    longitude: 经度
+    latitude: 纬度
+
+bracket:
+  tag: 数据选择
+  query-all:
+    summary: 获取挂车名称列表（条件+分页）
+  field:
+    bracketId: 挂车编号
+    bracketNo: 挂车车牌号
+    type: 车辆类型
+    owner: 所属人
+    businessMode: 经营方式
+    auditStatus: 审核状态
+    createTime: 创建时间
+    keywords: 搜索关键词
+
+fleet:
+  tag: 数据选择
+  query-all:
+    summary: 获取车队名称列表（条件+分页）
+  field:
+    fleetid: 车队编号
+    fleetName: 车队名称
+    captainName: 车队长
+    captainphone: 联系方式
+    auditStatus: 审核状态
+    createTime: 创建时间
+    keywords: 搜索关键词
+
+vehicle:
+  tag: 数据选择
+  query-all:
+    summary: 获取车辆名称列表（条件+分页）
+  field:
+    vehicleid: 车辆编号
+    vehicleNumber: 车牌号
+    bracketNo: 挂车车牌号
+    vehicleType: 车辆类型
+    owner: 所属人
+    DriverName: 关联司机
+    businessMode: 经营方式
+    auditStatus: 审核状态
+    createTime: 创建时间
+    keywords: 搜索关键词
+
+queryParameter:
+  duplicate: 查询参数重复：
+  invalidEncoding: 查询参数编码错误：
+file:
+  tags:
+    t1: 文件处理
+  upload:
+    summary: 上传文件
+  query-by-file-key:
+    summary: 获取文件URL
+  download:
+    summary: 下载文件
+    redirect: 跳转至文件存储服务下载原文件
+  field:
+    file: 上传文件
+    fileId: 文件编号
+    folderType: 文件夹类型
+    fileName: 文件名
+    fileSize: 文件大小
+    fileKey: 文件唯一标识
+    fileType: 文件类型
+    creatorId: 创建人编号
+    creatorName: 创建人名称
+    updateTime: 更新时间
+    createTime: 创建时间
+    url: 文件访问地址
+notice:
+  tag: 通知公告
+  page:
+    summary: 获取通知公告列表
+  noticeDetail: 获取通知公告详情
+  field:
+    noticeId: 通知公告编号
+    app_type: 应用端类型（1平台端，2司机端）
+    title: 标题
+    publishTime: 发布时间
+    publisherName: 发布人
+    content: 公告内容
+
+region:
+  tag: 数据选择
+  query:
+    summary: 获取下级地区名称列表
+  field:
+    id: 下级地区ID
+    name: 下级地区名称
+    parentId: 上级地区ID
+
+owner:
+  tag: 数据选择
+  query:
+    summary: 分页获取货主名称列表
+  field:
+    id: 货主ID
+    name: 货主名称
+    ownerName: 货主名称筛选条件
+
+driver:
+  tag: 数据选择
+  query:
+    summary: 分页获取司机名称列表
+  field:
+    id: 司机ID
+    name: 司机名称
+    driverName: 司机名称筛选条件
+employee:
+  tags:
+    t1: 数据选择
+  list:
+    summary: 获取人员名称列表（条件）
+  field:
+    actualName: 员工姓名
+    employeeId: 员工ID
+    departmentId: 部门ID
+
+waybill:
+  tag: 运单
+  query-load-unload-one:
+    summary: 获取装/卸货详情
+  query-load-unload-all:
+    summary: 获取装/卸货记录列表
+  modify-load-unload:
+    summary: 修改装/卸货
+    description: 修改已上传的装货或卸货记录，按装卸货凭证编号定位记录；凭证与上传时间必填，运单已截单时返回失败
+  field:
+    waybillId: 运单ID
+    waybillNumber: 运单号
+    waybillStatus: 运单状态 10待接单 20运输中 30运输完成 50作废
+    driverName: 司机姓名
+    vehicleNumber: 车牌号
+    routeName: 路线名称
+    updateTime: 更新时间
+    voucherId: 装卸货凭证编号
+    loadUnloadType: 装卸货类型，1为装货，2为卸货
+    attachment: 装卸货附件引用
+    sceneAttachment: 人车合影
+    poundListAttachment: 磅单
+    poundWeight: 磅重
+    location: 装卸货地点
+    longitude: 经度
+    latitude: 纬度
+    operateTime: 装卸货操作时间
+    recordList: 装卸货记录列表
+    leadSealNumber: 铅封号
+    previousLeadSealNumber: 修改前的铅封号
+  add-load-unload:
+    summary: 新增装/卸货
+    description: 上传一次装货或卸货记录，包含凭证、人车合影、磅单、位置与经纬度、磅重和上传时间；凭证与上传时间必填，运单已截单时返回失败
+  tags: 运单

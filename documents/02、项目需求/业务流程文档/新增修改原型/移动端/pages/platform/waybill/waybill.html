@@ -1,0 +1,1300 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>零壹TMS · 运单</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background: #f7f7f7;
+            overflow-x: hidden;
+        }
+
+        /* 页面容器：始终铺满屏宽（手机/浏览器设备模拟/桌面预览） */
+        .page {
+            max-width: 100%;
+            margin: 0 auto;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background: #f7f7f7;
+            box-shadow: none;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* 顶部导航栏：搜索框 + 筛选 */
+        .nav-bar {
+            flex-shrink: 0;
+            height: 46px;
+            background: #2d7aff;
+            display: flex;
+            align-items: center;
+            padding: 0 10px;
+            gap: 8px;
+        }
+
+        .nav-bar .search-box {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            background: #fff;
+            border-radius: 4px;
+            height: 32px;
+            padding: 0 8px;
+            min-width: 0;
+        }
+
+        .nav-bar .search-box svg {
+            width: 16px;
+            height: 16px;
+            flex-shrink: 0;
+        }
+
+        .nav-bar .search-box input {
+            flex: 1;
+            border: none;
+            outline: none;
+            background: transparent;
+            font-size: 13px;
+            color: #1f2329;
+            margin: 0 6px;
+            min-width: 0;
+        }
+
+        .nav-bar .search-box input::placeholder {
+            color: #bbb;
+        }
+
+        .nav-bar .filter-btn {
+            flex-shrink: 0;
+            width: 28px;
+            height: 28px;
+            border: none;
+            background: transparent;
+            color: #fff;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* 状态切换 tab（横向滚动，隐藏滚动条，支持拖拽左右移动） */
+        .tabs {
+            flex-shrink: 0;
+            height: 44px;
+            background: #fff;
+            border-bottom: 1px solid #f0f0f0;
+            display: flex;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+        }
+
+        .tabs::-webkit-scrollbar {
+            display: none;
+        }
+
+        .tab-item {
+            flex-shrink: 0;
+            padding: 0 14px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-size: 15px;
+            color: #333;
+            cursor: pointer;
+            user-select: none;
+            position: relative;
+            white-space: nowrap;
+        }
+
+        .tab-item .tab-line {
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 28px;
+            height: 3px;
+            border-radius: 2px;
+            background: #2d7aff;
+            visibility: hidden;
+        }
+
+        .tab-item.active {
+            color: #2d7aff;
+            font-weight: 600;
+        }
+
+        .tab-item.active .tab-line {
+            visibility: visible;
+        }
+
+        /* 内容滚动区 */
+        .content {
+            flex: 1;
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding: 12px;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        /* ===== 运单卡片 ===== */
+        .waybill-card {
+            background: #fff;
+            border-radius: 10px;
+            padding: 14px;
+            margin-bottom: 12px;
+        }
+
+        .waybill-card .card-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding-bottom: 12px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .card-head .waybill-no {
+            font-size: 17px;
+            color: #333;
+        }
+
+        .card-head .status-badge {
+            font-size: 14px;
+            padding: 3px 10px;
+            border-radius: 4px;
+        }
+
+        .status-badge.s-wait {
+            color: #e6a23c;
+            background: #fdf3e3;
+        }
+
+        .status-badge.s-transit {
+            color: #2d7aff;
+            background: #e8f1ff;
+        }
+
+        .status-badge.s-done {
+            color: #2faf6f;
+            background: #e6f7ee;
+        }
+
+        .status-badge.s-apply {
+            color: #7d7ff0;
+            background: #eeeffe;
+        }
+
+        .status-badge.s-paid {
+            color: #2faf6f;
+            background: #e6f7ee;
+        }
+
+        .status-badge.s-cancel {
+            color: #999;
+            background: #f2f3f5;
+        }
+
+        .waybill-card .card-body {
+            padding: 12px 0;
+            border-bottom: 1px solid #f0f0f0;
+            cursor: pointer;
+        }
+
+        .waybill-card .card-body:active {
+            background: #f3f6fb;
+        }
+
+        .card-body .field-row {
+            font-size: 16px;
+            margin-bottom: 12px;
+            color: #333;
+        }
+
+        .card-body .field-row:last-child {
+            margin-bottom: 0;
+        }
+
+        .field-row .field-label {
+            color: #808080;
+        }
+
+        .field-row .field-value {
+            font-weight: 700;
+        }
+
+        /* 装/卸 路线行 */
+        .route-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 16px;
+            color: #333;
+        }
+
+        .route-row + .route-row {
+            margin-top: 10px;
+        }
+
+        .route-tag {
+            flex-shrink: 0;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            color: #fff;
+        }
+
+        .route-tag.tag-load {
+            background: #2d7aff;
+        }
+
+        .route-tag.tag-unload {
+            background: #ff8f3d;
+        }
+
+        .waybill-card .card-foot {
+            display: flex;
+            flex-wrap: nowrap;
+            justify-content: flex-end;
+            gap: 10px;
+            padding-top: 12px;
+        }
+
+        .card-foot .op-btn {
+            min-width: 56px;
+            height: 34px;
+            padding: 0 14px;
+            border-radius: 8px;
+            border: none;
+            font-size: 14px;
+            font-weight: 600;
+            letter-spacing: 0;
+            cursor: pointer;
+            white-space: nowrap;
+            flex-shrink: 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: filter .15s ease, transform .05s ease;
+        }
+
+        .op-btn:active {
+            filter: brightness(0.94);
+        }
+
+        /* 次操作：描边蓝（费用） */
+        .op-btn.btn-plain {
+            background: #fff;
+            border: 1px solid #2d7aff;
+            color: #2d7aff;
+        }
+
+        /* 主操作：蓝色渐变（与车辆列表页编辑按钮同规格） */
+        .op-btn.btn-primary {
+            background: linear-gradient(135deg, #4facfe 0%, #2d7aff 100%);
+            color: #fff;
+            box-shadow: 0 3px 8px rgba(45, 122, 255, 0.35);
+        }
+
+        /* 危险操作：红色渐变（作废，与删除按钮同规格） */
+        .op-btn.btn-danger {
+            background: linear-gradient(135deg, #ff8a80 0%, #f5605f 100%);
+            color: #fff;
+            box-shadow: 0 3px 8px rgba(245, 108, 108, 0.35);
+        }
+
+        /* 空状态 */
+        .empty {
+            text-align: center;
+            color: #999;
+            font-size: 14px;
+            padding: 60px 0;
+        }
+
+        /* ===== 底部导航栏 ===== */
+        .tab-bar {
+            flex-shrink: 0;
+            height: 56px;
+            background: #fff;
+            border-top: 1px solid #eee;
+            display: flex;
+        }
+
+        .tab-bar-item {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            color: #999;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .tab-bar-item svg {
+            width: 22px;
+            height: 22px;
+            margin-bottom: 2px;
+        }
+
+        .tab-bar-item.active {
+            color: #2d7aff;
+        }
+
+        /* ===== 筛选抽屉（左侧滑出） ===== */
+        .filter-mask {
+            position: absolute;
+            left: 0;
+            top: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.4);
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.25s;
+            z-index: 40;
+        }
+
+        .filter-mask.open {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .filter-drawer {
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 84%;
+            max-width: 320px;
+            background: #fff;
+            transform: translateX(-100%);
+            transition: transform 0.28s ease;
+            z-index: 50;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .filter-drawer.open {
+            transform: translateX(0);
+        }
+
+        .fd-body {
+            flex: 1;
+            overflow-y: auto;
+            overflow-x: hidden;
+            -webkit-overflow-scrolling: touch;
+            padding: 22px 16px;
+        }
+
+        .fd-field {
+            margin-bottom: 24px;
+        }
+
+        .fd-field:last-child {
+            margin-bottom: 0;
+        }
+
+        .fd-label {
+            font-size: 17px;
+            font-weight: 700;
+            color: #222;
+            margin-bottom: 12px;
+        }
+
+        .fd-input {
+            border: 1px solid #ebedf0;
+            border-radius: 6px;
+            padding: 13px 12px;
+            font-size: 15px;
+            color: #222;
+            cursor: pointer;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .fd-input.placeholder {
+            color: #bbb;
+        }
+
+        .fd-foot {
+            flex-shrink: 0;
+            display: flex;
+            gap: 12px;
+            padding: 14px 16px;
+            border-top: 1px solid #f0f0f0;
+        }
+
+        .fd-reset {
+            width: 96px;
+            height: 46px;
+            border: none;
+            border-radius: 23px;
+            background: #f2f3f5;
+            color: #333;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        .fd-confirm {
+            flex: 1;
+            height: 46px;
+            border: none;
+            border-radius: 23px;
+            background: #2d7aff;
+            color: #fff;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        /* 轻提示 */
+        .toast {
+            position: fixed;
+            left: 50%;
+            top: 45%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.75);
+            color: #fff;
+            font-size: 13px;
+            padding: 10px 18px;
+            border-radius: 6px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s;
+            z-index: 999;
+            max-width: 80vw;
+            text-align: center;
+        }
+
+        .toast.show {
+            opacity: 1;
+        }
+
+        /* 确认提示框（iOS 风格：左对齐文案 + 分隔线按钮） */
+        .confirm-mask {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.5);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 998;
+        }
+
+        .confirm-mask.show {
+            display: flex;
+        }
+
+        .confirm-box {
+            width: 76%;
+            max-width: 320px;
+            background: #fff;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        .confirm-msg {
+            padding: 22px 18px;
+            font-size: 15px;
+            color: #333;
+            line-height: 1.5;
+        }
+
+        .confirm-btns {
+            display: flex;
+            border-top: 1px solid #e5e5e5;
+        }
+
+        .confirm-btns button {
+            flex: 1;
+            height: 46px;
+            border: none;
+            background: transparent;
+            font-size: 16px;
+            color: #333;
+            cursor: pointer;
+        }
+
+        .confirm-btns button + button {
+            border-left: 1px solid #e5e5e5;
+            color: #2d7aff;
+        }
+    </style>
+    <link rel="stylesheet" href="../../../css/datepicker.css">
+    <link rel="stylesheet" href="../../../css/aifab.css">
+</head>
+<body>
+    <div class="page">
+        <!-- 顶部导航栏：搜索 + 筛选 -->
+        <div class="nav-bar">
+            <div class="search-box">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#bbb" stroke-width="2">
+                    <circle cx="11" cy="11" r="6.5"/>
+                    <path d="M16 16l4.5 4.5" stroke-linecap="round"/>
+                </svg>
+                <input id="searchInput" type="text" placeholder="请输入搜索关键词" autocomplete="off">
+            </div>
+            <button class="filter-btn" id="filterBtn" type="button" title="筛选">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="1.8">
+                    <path d="M4 5h16l-6 7v6l-4 2v-8L4 5z" stroke-linejoin="round"/>
+                    <path d="M17 12v7M17 22v.5" stroke-linecap="round"/>
+                </svg>
+            </button>
+        </div>
+
+        <!-- 状态切换 tab -->
+        <div class="tabs" id="tabs">
+            <div class="tab-item active" data-status="全部">全部<span class="tab-line"></span></div>
+            <div class="tab-item" data-status="待接单">待接单<span class="tab-line"></span></div>
+            <div class="tab-item" data-status="运输中">运输中<span class="tab-line"></span></div>
+            <div class="tab-item" data-status="运输完成">运输完成<span class="tab-line"></span></div>
+            <div class="tab-item" data-status="未申请">未申请<span class="tab-line"></span></div>
+            <div class="tab-item" data-status="已支付">已支付<span class="tab-line"></span></div>
+            <div class="tab-item" data-status="作废">作废<span class="tab-line"></span></div>
+        </div>
+
+        <!-- 运单列表 -->
+        <div class="content">
+            <div id="waybillList"></div>
+            <div class="empty" id="emptyTip" style="display: none;">暂无运单</div>
+        </div>
+
+        <!-- 底部导航栏 -->
+        <div class="tab-bar">
+            <div class="tab-bar-item" data-tab="home">
+                <svg viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M12 3l9 8h-2.5v9h-5v-6h-3v6h-5v-9H3l9-8z"/>
+                </svg>
+                <span>首页</span>
+            </div>
+            <div class="tab-bar-item active" data-tab="waybill">
+                <svg viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M6 2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm1 5h10V5H7v2zm0 4h10V9H7v2zm0 4h7v-2H7v2z"/>
+                </svg>
+                <span>运单</span>
+            </div>
+            <div class="tab-bar-item" data-tab="mine">
+                <svg viewBox="0 0 24 24" fill="currentColor">
+                    <circle cx="12" cy="7.5" r="4"/>
+                    <path d="M12 13c-4.8 0-8 2.9-8 6.5 0 1 .4 2 .9 2.5h14.2c.5-.5.9-1.5.9-2.5 0-3.6-3.2-6.5-8-6.5z"/>
+                </svg>
+                <span>我的</span>
+            </div>
+        </div>
+
+        <!-- 筛选遮罩 + 抽屉 -->
+        <div class="filter-mask" id="filterMask"></div>
+        <div class="filter-drawer" id="filterDrawer">
+            <div class="fd-body">
+                <div class="fd-field">
+                    <div class="fd-label">货主</div>
+                    <div class="fd-input placeholder" data-field="shipper">请选择货主</div>
+                </div>
+                <div class="fd-field">
+                    <div class="fd-label">司机</div>
+                    <div class="fd-input placeholder" data-field="driver">请选择司机</div>
+                </div>
+                <div class="fd-field">
+                    <div class="fd-label">车辆</div>
+                    <div class="fd-input placeholder" data-field="vehicle">请选择车辆</div>
+                </div>
+                <div class="fd-field">
+                    <div class="fd-label">创建日期</div>
+                    <div class="fd-input placeholder" data-field="date">请选择创建日期</div>
+                </div>
+            </div>
+            <div class="fd-foot">
+                <button class="fd-reset" id="filterReset" type="button">重置</button>
+                <button class="fd-confirm" id="filterConfirm" type="button">确定</button>
+            </div>
+        </div>
+
+        <!-- 确认提示框 -->
+        <div class="confirm-mask" id="confirmMask">
+            <div class="confirm-box">
+                <div class="confirm-msg" id="confirmMsg"></div>
+                <div class="confirm-btns">
+                    <button id="confirmCancel" type="button">取消</button>
+                    <button id="confirmOk" type="button">确认</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 轻提示 -->
+        <div class="toast" id="toast"></div>
+    </div>
+
+    <script src="../../../js/datepicker.js"></script>
+    <script src="../../../js/aifab.js"></script>
+
+    <script>
+        // ==================== 原型说明 ====================
+        // 本页为移动端 H5 平台端运单列表原型（pages/platform/waybill/waybill.html）
+        // 区块：搜索/筛选导航栏、状态 tab（全部/待接单/运输中/运输完成/未申请/已支付/作废）、
+        //       运单卡片列表（车辆/司机/装卸路线）、底部 Tab（首页/运单/我的）、右下角智能助手气泡
+        // 交互：tab 筛选、关键词搜索（运单号/车辆/司机）、筛选抽屉（货主/司机/车辆选择页 + 创建日期）、
+        //       作废/提交应付结算确认提示框（确认后更新状态）、装卸货/费用/油卡充值/提交应付结算跳转对应子页、完成弹时间选择后完成运输
+
+        // ==================== Mock 数据 ====================
+        // 操作按钮规则（除「作废」状态外所有状态都有作废按钮）：待接单 = 作废；运输中 = 装卸货/完成/费用/作废；
+        //               运输完成 = (未提交应付结算:油卡充值[有油卡费用且未充值时]/应付结算/费用；已提交:费用) + 作废；作废运单无操作按钮
+        //               按钮文案简化为「应付结算」（data-op 仍为提交应付结算），与油卡充值等同屏时保证一行排下
+        //               油卡充值从应付结算中剥离独立提交：应付明细含「油卡」费用项且未提交过充值时显示
+        // 状态归属：未申请/已支付 是「运输完成」的应付结算子状态（由 expense 区分），本身不再是独立运输状态；
+        //           因此「运输完成」tab 包含全部未申请与已支付运单
+        var waybillData = [
+            {
+                no: 'TYD202610220005', status: '运输中', shipper: '易运科技', vehicle: '川GS1021',
+                driver: '张翠山', phone: '13600000001',
+                load: '河南省洛阳市嵩县', unload: '广东省佛山市三水区',
+                expense: '未申请'
+            },
+            {
+                no: 'TYD202610210008', status: '运输中', shipper: '易运科技', vehicle: '川GS1022',
+                driver: '成昆', phone: '12600000001',
+                load: '河南省洛阳市嵩县', unload: '广东省佛山市三水区',
+                expense: '未申请'
+            },
+            {
+                no: 'TYD202610210004', status: '运输中', shipper: '速运科技', vehicle: '川GS1023',
+                driver: '谢逊', phone: '13500000001',
+                load: '河南省郑州市金水区', unload: '陕西省西安市雁塔区',
+                expense: '未申请'
+            },
+            {
+                no: 'TYD202610200011', status: '待接单', shipper: '中达物流', vehicle: '川GS1025',
+                driver: '殷梨亭', phone: '13200000001',
+                load: '四川省成都市青白江区', unload: '云南省昆明市官渡区',
+                expense: ''
+            },
+            {
+                no: 'TYD202610190003', status: '运输完成', shipper: '易运科技', vehicle: '川GS1021',
+                driver: '张翠山', phone: '13600000001',
+                load: '广东省深圳市南山区', unload: '湖南省长沙市雨花区',
+                expense: '未申请',
+                payItems: [{ name: '现金', amount: 600 }]
+            },
+            {
+                no: 'TYD202610180009', status: '运输完成', shipper: '中达物流', vehicle: '川GS1024',
+                driver: '俞莲舟', phone: '13300000001',
+                load: '四川省成都市青白江区', unload: '贵州省贵阳市花溪区',
+                expense: '已支付'
+            },
+            {
+                no: 'TYD202610180006', status: '运输完成', shipper: '速运科技', vehicle: '川GS1024',
+                driver: '俞莲舟', phone: '13300000001',
+                load: '河南省洛阳市嵩县', unload: '广东省佛山市三水区',
+                expense: '已支付'
+            },
+            {
+                no: 'TYD202610170002', status: '作废', shipper: '易运科技', vehicle: '川GS1022',
+                driver: '成昆', phone: '12600000001',
+                load: '陕西省西安市未央区', unload: '河南省郑州市金水区',
+                expense: ''
+            },
+            {
+                no: 'TYD202610220001', status: '运输中', shipper: '顺通货运', vehicle: '川GS1031',
+                driver: '韦一笑', phone: '13100000001',
+                load: '河南省郑州市金水区', unload: '广东省深圳市南山区',
+                expense: '未申请'
+            },
+            {
+                no: 'TYD202610210012', status: '待接单', shipper: '华铁供应链', vehicle: '川GS1026',
+                driver: '庄铮', phone: '13000000001',
+                load: '湖南省长沙市雨花区', unload: '河南省洛阳市嵩县',
+                expense: ''
+            },
+            {
+                no: 'TYD202610200007', status: '运输完成', shipper: '顺通货运', vehicle: '川GS1027',
+                driver: '石清', phone: '13900000002',
+                load: '陕西省西安市雁塔区', unload: '四川省成都市青白江区',
+                expense: '未申请',
+                payItems: [{ name: '现金', amount: 800 }, { name: '油卡', amount: 500 }]
+            },
+            {
+                no: 'TYD202610170005', status: '运输完成', shipper: '速运科技', vehicle: '川GS1028',
+                driver: '白万剑', phone: '13800000003',
+                load: '广东省佛山市三水区', unload: '湖南省长沙市雨花区',
+                expense: '未申请',
+                payItems: [{ name: '现金', amount: 650 }]
+            },
+            {
+                no: 'TYD202610160004', status: '运输完成', shipper: '中达物流', vehicle: '川GS1029',
+                driver: '谢逊', phone: '13500000001',
+                load: '河南省郑州市金水区', unload: '陕西省西安市未央区',
+                expense: '已支付'
+            },
+            {
+                no: 'TYD202610150008', status: '作废', shipper: '华铁供应链', vehicle: '川GS1030',
+                driver: '张翠山', phone: '13600000001',
+                load: '云南省昆明市官渡区', unload: '四川省成都市青白江区',
+                expense: ''
+            }
+        ];
+
+        // 为每条运单补充「装卸货」mock 数据（详情页记录与装卸货页表单共用同一数据源）
+        // 数据结构：load / unload 均为数组，运输过程中每次装卸货新增一条记录
+        // 规则：运输完成→装货、卸货各一条；运输中→装货一条、卸货为空；其余→均为空
+        (function seedLoadUnload() {
+            var EMOJI = ['🙋♂️', '', '🙆‍️', '🧏♀️', '🏃‍♂️', '🙋‍♀️', '🤾♂️', '🙇‍️'];
+            function pics(n) { var a = []; for (var i = 0; i < n; i++) { a.push(EMOJI[i % EMOJI.length]); } return a; }
+            function st(v, pc, w, weight, time, ok) {
+                return { voucher: pics(v), personCar: pics(pc), weigh: pics(w), weight: weight, time: time, confirmed: ok };
+            }
+            for (var i = 0; i < waybillData.length; i++) {
+                var d = waybillData[i];
+                if (d.status === '运输完成') {
+                    d.loadUnload = { load: [st(4, 1, 0, '32.50', '2026-10-19 09:20:00', true)], unload: [st(4, 1, 0, '31.80', '2026-10-19 18:40:00', true)] };
+                } else if (d.status === '运输中') {
+                    d.loadUnload = { load: [st(2, 1, 0, '33.00', '2026-10-22 08:10:00', true)], unload: [] };
+                } else {
+                    d.loadUnload = { load: [], unload: [] };
+                }
+            }
+        })();
+
+        // 应用各子页持久化的覆盖（装卸货 loadUnload / 铅封号 sealNo / 费用 expense），使列表成为唯一数据源，重新打开运单也能同步
+        function applyOverrides() {
+            function nz(list) {
+                var a = [];
+                if (list) { for (var j = 0; j < list.length; j++) { var n = Number(list[j].amount) || 0; if (n !== 0) { a.push({ name: list[j].name, amount: n }); } } }
+                return a;
+            }
+            try {
+                var m = JSON.parse(sessionStorage.getItem('tms_waybill_loadunload') || '{}');
+                var sm = JSON.parse(sessionStorage.getItem('tms_waybill_seal') || '{}');
+                var em = JSON.parse(sessionStorage.getItem('tms_waybill_expense') || '{}');
+                for (var i = 0; i < waybillData.length; i++) {
+                    var d = waybillData[i];
+                    if (m[d.no]) { d.loadUnload = m[d.no]; }
+                    if (sm[d.no] != null) { d.sealNo = sm[d.no]; }
+                    if (em[d.no]) {
+                        d.expense = em[d.no];
+                        d.payItems = nz(em[d.no].pay);
+                        d.recvItems = nz(em[d.no].recv);
+                    }
+                }
+            } catch (err) { /* ignore */ }
+        }
+        applyOverrides();
+
+        var STATUS_CLASS = {
+            '待接单': 's-wait', '运输中': 's-transit', '运输完成': 's-done',
+            '未申请': 's-apply', '已支付': 's-paid', '作废': 's-cancel'
+        };
+
+        var currentStatus = '全部';
+        var keyword = '';
+
+        // 抽屉筛选：filterState 为抽屉内编辑中的条件，appliedFilter 为点「确定」后生效的条件
+        var filterState = { shipper: '', driver: '', vehicle: '', date: '' };
+        var appliedFilter = { shipper: '', driver: '', vehicle: '', date: '' };
+
+        // 由运单号推导创建日期（TYD + YYYYMMDD + 序号）
+        function waybillDate(no) {
+            var s = String(no || '');
+            return s.slice(3, 7) + '-' + s.slice(7, 9) + '-' + s.slice(9, 11);
+        }
+
+        // 筛选值匹配：未选择时放行；选择值与数据互为子串即命中（兼容货主全称/简称）
+        function matchVal(picked, val) {
+            if (!picked) {
+                return true;
+            }
+            val = String(val || '');
+            return val.indexOf(picked) !== -1 || picked.indexOf(val) !== -1;
+        }
+
+        // 状态 tab 匹配：
+        //   全部→全部放行；
+        //   未申请→运输完成 且 未提交应付结算（expense=未申请）；
+        //   已支付→运输完成 且 已提交应付结算（expense=已支付）；
+        //   未申请/已支付 均为「运输完成」的应付结算子状态，故「运输完成」tab 天然包含全部未申请/已支付运单；
+        //   其余状态→按状态精确匹配
+        function matchesStatus(d, status) {
+            if (status === '全部') {
+                return true;
+            }
+            if (status === '未申请') {
+                return d.status === '运输完成' && d.expense === '未申请';
+            }
+            if (status === '已支付') {
+                return d.status === '运输完成' && d.expense === '已支付';
+            }
+            return d.status === status;
+        }
+
+        // ==================== DOM ====================
+        var $waybillList = document.getElementById('waybillList');
+        var $emptyTip = document.getElementById('emptyTip');
+
+        // ==================== 列表渲染 ====================
+        function esc(s) {
+            return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        }
+
+        // 按运单状态与费用申请状态生成操作按钮
+        // 除「作废」状态外，所有状态都可作废（作废按钮统一置于最后）
+        // 应付明细中是否含「油卡」费用项
+        function hasOilCard(d) {
+            if (!d.payItems) {
+                return false;
+            }
+            for (var i = 0; i < d.payItems.length; i++) {
+                if (d.payItems[i].name === '油卡') {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        function buildOps(d) {
+            var ops = '';
+            if (d.status === '运输中') {
+                ops += '<button class="op-btn btn-primary" data-op="装卸货">装卸货</button>';
+                ops += '<button class="op-btn btn-primary" data-op="完成">完成</button>';
+                ops += '<button class="op-btn btn-plain" data-op="费用">费用</button>';
+            } else if (d.status === '运输完成') {
+                // 应付结算未提交：有油卡费用且未充值时可油卡充值；可提交应付结算；已提交：仅查看费用
+                if (d.expense === '未申请') {
+                    if (hasOilCard(d) && !d.oilRecharged) {
+                        ops += '<button class="op-btn btn-primary" data-op="油卡充值">油卡充值</button>';
+                    }
+                    ops += '<button class="op-btn btn-primary" data-op="提交应付结算">应付结算</button>';
+                }
+                ops += '<button class="op-btn btn-plain" data-op="费用">费用</button>';
+            }
+            // 待接单无其他操作；除作废状态外统一追加「作废」
+            if (d.status !== '作废') {
+                ops += '<button class="op-btn btn-danger" data-op="作废">作废</button>';
+            }
+            return ops;
+        }
+
+        function renderList() {
+            var html = '';
+            var count = 0;
+            for (var i = 0; i < waybillData.length; i++) {
+                var d = waybillData[i];
+                if (!matchesStatus(d, currentStatus)) {
+                    continue;
+                }
+                if (keyword && d.no.indexOf(keyword) === -1
+                    && d.vehicle.indexOf(keyword) === -1 && d.driver.indexOf(keyword) === -1) {
+                    continue;
+                }
+                if (!matchVal(appliedFilter.shipper, d.shipper)) {
+                    continue;
+                }
+                if (!matchVal(appliedFilter.driver, d.driver)) {
+                    continue;
+                }
+                if (!matchVal(appliedFilter.vehicle, d.vehicle)) {
+                    continue;
+                }
+                if (appliedFilter.date && waybillDate(d.no) !== appliedFilter.date) {
+                    continue;
+                }
+                count++;
+                var ops = buildOps(d);
+                html += '<div class="waybill-card" data-no="' + esc(d.no) + '">'
+                    + '<div class="card-head">'
+                    + '<span class="waybill-no">' + esc(d.no) + '</span>'
+                    + '<span class="status-badge ' + STATUS_CLASS[d.status] + '">' + esc(d.status) + '</span>'
+                    + '</div>'
+                    + '<div class="card-body">'
+                    + '<div class="field-row"><span class="field-label">车辆：</span><span class="field-value">' + esc(d.vehicle) + '</span></div>'
+                    + '<div class="field-row"><span class="field-label">司机：</span><span class="field-value">' + esc(d.driver) + '-' + esc(d.phone) + '</span></div>'
+                    + '<div class="route-row"><span class="route-tag tag-load">装</span><span>' + esc(d.load) + '</span></div>'
+                    + '<div class="route-row"><span class="route-tag tag-unload">卸</span><span>' + esc(d.unload) + '</span></div>'
+                    + '</div>'
+                    + (ops ? '<div class="card-foot">' + ops + '</div>' : '')
+                    + '</div>';
+            }
+            $waybillList.innerHTML = html;
+            $emptyTip.style.display = count === 0 ? 'block' : 'none';
+        }
+
+        // 应用已提交应付结算的运单（结算页提交后写入 sessionStorage，返回后转为「已支付」）
+        try {
+            var settledNos = JSON.parse(sessionStorage.getItem('tms_waybill_settled') || '[]');
+            for (var s = 0; s < settledNos.length; s++) {
+                var sw = findWaybill(settledNos[s]);
+                if (sw && sw.status === '运输完成') {
+                    sw.expense = '已支付';
+                }
+            }
+        } catch (err) { /* ignore */ }
+
+        // 应用已提交油卡充值的运单（充值页提交后写入 sessionStorage，返回后不再显示「油卡充值」按钮）
+        try {
+            var rechargedNos = JSON.parse(sessionStorage.getItem('tms_waybill_oil_recharged') || '[]');
+            for (var r = 0; r < rechargedNos.length; r++) {
+                var rw = findWaybill(rechargedNos[r]);
+                if (rw) {
+                    rw.oilRecharged = true;
+                }
+            }
+        } catch (err) { /* ignore */ }
+
+        renderList();
+
+        // 从子页返回命中 bfcache（不重新执行脚本）时，重新应用覆盖并刷新，保证数据同步
+        window.addEventListener('pageshow', function (e) {
+            if (e.persisted) {
+                applyOverrides();
+                renderList();
+            }
+        });
+
+        // ==================== 轻提示 ====================
+        var toastTimer = null;
+        var $toast = document.getElementById('toast');
+
+        function showToast(msg) {
+            $toast.textContent = msg;
+            $toast.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(function () {
+                $toast.classList.remove('show');
+            }, 2000);
+        }
+
+        // ==================== 交互 ====================
+        // 状态 tab 切换
+        var tabItems = document.querySelectorAll('.tabs .tab-item');
+        for (var i = 0; i < tabItems.length; i++) {
+            tabItems[i].addEventListener('click', function () {
+                if (this.classList.contains('active')) {
+                    return;
+                }
+                for (var j = 0; j < tabItems.length; j++) {
+                    tabItems[j].classList.remove('active');
+                }
+                this.classList.add('active');
+                currentStatus = this.getAttribute('data-status');
+                renderList();
+            });
+        }
+
+        // 关键词搜索（运单号 / 车辆 / 司机）
+        document.getElementById('searchInput').addEventListener('input', function () {
+            keyword = this.value.trim();
+            renderList();
+        });
+
+        // ==================== 筛选抽屉 ====================
+        var $filterMask = document.getElementById('filterMask');
+        var $filterDrawer = document.getElementById('filterDrawer');
+        var FILTER_KEY = 'tms_waybill_filter';
+        var FILTER_REOPEN_KEY = 'tms_waybill_filter_reopen';
+        var FIELD_PH = { shipper: '请选择货主', driver: '请选择司机', vehicle: '请选择车辆', date: '请选择创建日期' };
+        var PICKER_MAP = {
+            shipper: '../picker/picker-shipper.html',
+            driver: '../picker/picker-driver.html',
+            vehicle: '../picker/picker-vehicle.html'
+        };
+
+        function openFilter() {
+            $filterMask.classList.add('open');
+            $filterDrawer.classList.add('open');
+        }
+
+        function closeFilter() {
+            $filterMask.classList.remove('open');
+            $filterDrawer.classList.remove('open');
+        }
+
+        // 将 filterState 回显到抽屉输入框
+        function renderFilterFields() {
+            var inputs = $filterDrawer.querySelectorAll('.fd-input');
+            for (var i = 0; i < inputs.length; i++) {
+                var f = inputs[i].getAttribute('data-field');
+                var val = filterState[f];
+                if (val) {
+                    inputs[i].textContent = val;
+                    inputs[i].classList.remove('placeholder');
+                } else {
+                    inputs[i].textContent = FIELD_PH[f];
+                    inputs[i].classList.add('placeholder');
+                }
+            }
+        }
+
+        function saveFilterState() {
+            try { sessionStorage.setItem(FILTER_KEY, JSON.stringify(filterState)); } catch (err) { /* ignore */ }
+        }
+
+        function loadFilterState() {
+            try {
+                var raw = sessionStorage.getItem(FILTER_KEY);
+                if (!raw) {
+                    return;
+                }
+                var o = JSON.parse(raw);
+                for (var k in filterState) {
+                    if (o.hasOwnProperty(k)) {
+                        filterState[k] = o[k] || '';
+                    }
+                }
+            } catch (err) { /* ignore */ }
+        }
+
+        document.getElementById('filterBtn').addEventListener('click', openFilter);
+        $filterMask.addEventListener('click', closeFilter);
+
+        // 点击输入框：货主/司机/车辆→跳选择页；创建日期→弹日期选择器
+        $filterDrawer.addEventListener('click', function (e) {
+            var input = e.target.closest('.fd-input');
+            if (!input) {
+                return;
+            }
+            var field = input.getAttribute('data-field');
+            if (field === 'date') {
+                TmsDatepicker.open({
+                    title: '选择创建日期',
+                    mode: 'date',
+                    value: filterState.date || null,
+                    onConfirm: function (str) {
+                        filterState.date = str.slice(0, 10);
+                        renderFilterFields();
+                    }
+                });
+                return;
+            }
+            var url = PICKER_MAP[field];
+            if (url) {
+                // 跳走前保存当前条件与重开标记，返回后恢复并自动展开抽屉
+                saveFilterState();
+                try { sessionStorage.setItem(FILTER_REOPEN_KEY, '1'); } catch (err) { /* ignore */ }
+                window.location.href = url;
+            }
+        });
+
+        // 重置：清空编辑中的条件（不立即应用，需点确定）
+        document.getElementById('filterReset').addEventListener('click', function () {
+            filterState = { shipper: '', driver: '', vehicle: '', date: '' };
+            renderFilterFields();
+        });
+
+        // 确定：应用筛选并关闭
+        document.getElementById('filterConfirm').addEventListener('click', function () {
+            appliedFilter = { shipper: filterState.shipper, driver: filterState.driver, vehicle: filterState.vehicle, date: filterState.date };
+            saveFilterState();
+            renderList();
+            closeFilter();
+        });
+
+        // 从选择页返回：恢复条件、应用选择结果、必要时重开抽屉
+        function onFilterPageShow() {
+            loadFilterState();
+            var raw;
+            try { raw = sessionStorage.getItem('tms_picker_result'); } catch (err) { return; }
+            if (raw) {
+                try { sessionStorage.removeItem('tms_picker_result'); } catch (err) { /* ignore */ }
+                try {
+                    var r = JSON.parse(raw);
+                    if (r && r.field && filterState.hasOwnProperty(r.field)) {
+                        filterState[r.field] = r.value;
+                    }
+                } catch (err) { /* ignore */ }
+            }
+            renderFilterFields();
+            var reopen;
+            try { reopen = sessionStorage.getItem(FILTER_REOPEN_KEY); } catch (err) { /* ignore */ }
+            if (reopen) {
+                try { sessionStorage.removeItem(FILTER_REOPEN_KEY); } catch (err) { /* ignore */ }
+                openFilter();
+            }
+        }
+        window.addEventListener('pageshow', onFilterPageShow);
+
+        // ==================== 确认提示框 ====================
+        var $confirmMask = document.getElementById('confirmMask');
+        var $confirmMsg = document.getElementById('confirmMsg');
+        var confirmCallback = null;
+
+        function showConfirm(msg, onOk) {
+            $confirmMsg.textContent = msg;
+            confirmCallback = onOk;
+            $confirmMask.classList.add('show');
+        }
+
+        function closeConfirm() {
+            $confirmMask.classList.remove('show');
+            confirmCallback = null;
+        }
+
+        document.getElementById('confirmCancel').addEventListener('click', closeConfirm);
+        document.getElementById('confirmOk').addEventListener('click', function () {
+            var fn = confirmCallback;
+            closeConfirm();
+            if (fn) {
+                fn();
+            }
+        });
+
+        // 按运单号查找数据
+        function findWaybill(no) {
+            for (var i = 0; i < waybillData.length; i++) {
+                if (waybillData[i].no === no) {
+                    return waybillData[i];
+                }
+            }
+            return null;
+        }
+
+        // 最后一次装卸货的类型（按上传时间取最新一条），用于「完成」前的校验
+        function lastLuType(lu) {
+            if (!lu) {
+                return '';
+            }
+            var all = [];
+            ['load', 'unload'].forEach(function (t) {
+                var arr = Array.isArray(lu[t]) ? lu[t] : (lu[t] ? [lu[t]] : []);
+                arr.forEach(function (r) {
+                    if (r && (r.confirmed || (r.voucher || []).length)) {
+                        all.push({ type: t, time: r.time || '' });
+                    }
+                });
+            });
+            all.sort(function (a, b) {
+                return String(a.time).localeCompare(String(b.time));
+            });
+            return all.length ? all[all.length - 1].type : '';
+        }
+
+        // 卡片操作按钮：装卸货/费用/油卡充值/提交应付结算 跳转对应子页；完成 弹时间选择后完成运输；作废 弹确认框更新状态；其余原型中统一提示
+        $waybillList.addEventListener('click', function (e) {
+            var btn = e.target.closest('.op-btn');
+            if (!btn) {
+                // 仅点击卡片内容区（车辆/司机/装卸线路）→ 打开运单详情（file:// 下用 sessionStorage 传递运单信息）
+                var vbody = e.target.closest('.card-body');
+                if (vbody) {
+                    var wcard = vbody.closest('.waybill-card');
+                    var cno = wcard ? wcard.getAttribute('data-no') : '';
+                    var dd = findWaybill(cno);
+                    try {
+                        sessionStorage.setItem('tms_waybill_op', JSON.stringify(dd || { no: cno }));
+                    } catch (err) { /* ignore */ }
+                    window.location.href = 'waybill-detail.html';
+                }
+                return;
+            }
+            var op = btn.getAttribute('data-op');
+            var card = btn.closest('.waybill-card');
+            var no = card ? card.getAttribute('data-no') : '';
+            if (op === '装卸货') {
+                // 跳转装卸货上传页：file:// 下用 sessionStorage 传递运单信息
+                var d = findWaybill(no);
+                try {
+                    sessionStorage.setItem('tms_waybill_op', JSON.stringify(d || { no: no }));
+                } catch (err) { /* ignore */ }
+                window.location.href = 'waybill-loadunload.html';
+                return;
+            }
+            if (op === '完成') {
+                // 完成前先校验装卸货是否已完成：至少一次装货、一次卸货，且最后一条为卸货；未完成则不允许完成运输
+                var dc = findWaybill(no);
+                if (lastLuType(dc && dc.loadUnload) !== 'unload') {
+                    showToast('请先完成装卸货');
+                    return;
+                }
+                // 先选完成运输时间，确认后置为「运输完成」
+                TmsDatepicker.open({
+                    title: '选择完成时间',
+                    mode: 'datetime',
+                    value: null,
+                    onConfirm: function (str) {
+                        var d = findWaybill(no);
+                        if (d) {
+                            d.status = '运输完成';
+                            d.expense = '未申请';
+                            d.finishTime = str + ':00';
+                        }
+                        renderList();
+                        showToast('已完成运输（' + str + '）');
+                    }
+                });
+                return;
+            }
+            if (op === '费用') {
+                // 跳转费用明细页：file:// 下用 sessionStorage 传递运单信息
+                var dw = findWaybill(no);
+                try {
+                    sessionStorage.setItem('tms_waybill_op', JSON.stringify(dw || { no: no }));
+                } catch (err) { /* ignore */ }
+                window.location.href = 'waybill-expense.html';
+                return;
+            }
+            if (op === '油卡充值') {
+                // 跳转油卡充值页：file:// 下用 sessionStorage 传递运单信息
+                var dr = findWaybill(no);
+                try {
+                    sessionStorage.setItem('tms_waybill_op', JSON.stringify(dr || { no: no }));
+                } catch (err) { /* ignore */ }
+                window.location.href = 'waybill-recharge.html';
+                return;
+            }
+            if (op === '提交应付结算') {
+                // 跳转应付结算页：file:// 下用 sessionStorage 传递运单信息
+                var ds = findWaybill(no);
+                try {
+                    sessionStorage.setItem('tms_waybill_op', JSON.stringify(ds || { no: no }));
+                } catch (err) { /* ignore */ }
+                window.location.href = 'waybill-settle.html';
+                return;
+            }
+            if (op === '作废') {
+                showConfirm('确认作废此运单吗？', function () {
+                    var d = findWaybill(no);
+                    if (d) {
+                        d.status = '作废';
+                        d.expense = '';
+                    }
+                    renderList();
+                    showToast('运单已作废');
+                });
+            } else {
+                showToast('（原型）' + op + '运单');
+            }
+        });
+
+        // 底部 Tab：首页/运单/我的均有页面
+        var barItems = document.querySelectorAll('.tab-bar-item');
+        for (var k = 0; k < barItems.length; k++) {
+            barItems[k].addEventListener('click', function () {
+                var tab = this.getAttribute('data-tab');
+                if (tab === 'home') {
+                    window.location.href = '../index/index.html';
+                    return;
+                }
+                if (tab === 'waybill') {
+                    return;
+                }
+                if (tab === 'mine') {
+                    window.location.href = '../mine/mine.html';
+                    return;
+                }
+                var label = this.querySelector('span').textContent;
+                showToast('（原型）' + label + '页面建设中');
+            });
+        }
+    </script>
+</body>
+</html>

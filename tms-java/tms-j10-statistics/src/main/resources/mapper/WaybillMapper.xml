@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zeroone.star.statistics.mapper.WaybillMapper">
+
+    <select id="selectByVehicleIds" resultType="com.zeroone.star.statistics.entity.Waybill">
+        SELECT
+            DISTINCT
+            vehicle_id,
+            driver_id
+        FROM t_waybill
+        WHERE
+            waybill_status != #{query.excludeStatus}
+            <if test="vehicleIds != null and vehicleIds.size > 0">
+                AND vehicle_id in
+                <foreach collection="vehicleIds" separator="," open="(" close=")" item="vehicleId">
+                    #{vehicleId}
+                </foreach>
+            </if>
+            <if test="query.enterpriseId != null">
+                AND enterprise_id = #{query.enterpriseId}
+            </if>
+            <if test="query.waybillSettleMode != null">
+                AND settle_mode = #{query.waybillSettleMode}
+            </if>
+            <if test="query.businessStartDate != null">
+                AND DATE_FORMAT(business_date, '%Y-%m-01') &gt;= DATE_FORMAT(#{query.businessStartDate}, '%Y-%m-01')
+            </if>
+            <if test="query.businessEndDate != null">
+                AND DATE_FORMAT(business_date, '%Y-%m-01') &lt;= DATE_FORMAT(#{query.businessEndDate}, '%Y-%m-01')
+            </if>
+    </select>
+</mapper>

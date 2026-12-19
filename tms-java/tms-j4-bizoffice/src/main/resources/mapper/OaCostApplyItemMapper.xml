@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zeroone.star.bizoffice.mapper.costapply.OaCostApplyItemMapper">
+
+    <!-- 批量插入费用明细：一条 SQL 把整个明细列表存进去（主键由应用侧雪花算法生成） -->
+    <insert id="batchInsertItems">
+        INSERT INTO t_oa_cost_apply_item (
+        apply_item_id, apply_id, apply_item_name, apply_amount, remark, create_time
+        ) VALUES
+        <foreach collection="list" item="item" separator=",">
+            (
+            #{item.applyItemId}, #{item.applyId}, #{item.applyItemName}, #{item.applyAmount}, #{item.remark}, NOW()
+            )
+        </foreach>
+    </insert>
+
+</mapper>

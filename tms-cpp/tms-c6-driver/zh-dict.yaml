@@ -1,0 +1,186 @@
+delete_vehicle:
+  summary: 删除车辆
+  field:
+    ids: 车辆编号集合（支持批量）
+    id: 车辆编号
+    vehicleId: 车辆ID
+    enterpriseId: 企业编号
+    vehicleNumber: 车牌号
+    vehicleType: 车辆类型
+    owner: 所属人
+    auditStatus: 审核状态
+    disabledFlag: 禁用状态
+    deletedFlag: 删除状态
+    createTime: 创建时间
+    updateTime: 更新时间
+
+vehicle:
+  tag: 司机车辆
+  query-all:
+    summary: 获取车辆列表
+  query-one:
+    summary: 获取车辆详情
+  add:
+    summary: 添加车辆
+  modify:
+    summary: 修改车辆
+    success: 修改成功
+  stage-note: "新增车辆默认待审核，修改车辆时只更新提交的字段。"
+  field:
+    keyword: 搜索关键词
+    vehicle_id: 车辆ID
+    vehicle_number: 车牌号
+    trailer_plate_no: 挂车车牌号
+    vehicle_type: 车辆类型
+    owner: 所属人
+    drivers: 关联司机
+    audit_status: 审核状态
+    business_mode: 经营方式
+    create_date: 创建日期
+    shorthand: 速记码
+    vehicle_audit_expire_date: 车辆审验到期时间
+    manager_id: 负责人ID
+    manager_name: 负责人
+    model: 品牌型号
+    engine_number: 发动机号
+    vehicle_registration_certificate_no: 机动车登记证书编号
+    create_user_name: 创建人
+    create_time: 创建时间
+    remark: 备注
+    vehicle_plate_color_code: 车牌颜色
+    vin: "车辆识别代码（车架号）"
+    nature: 使用性质
+    issuing_organizations: 发证机关
+    register_date: 注册日期
+    issue_date: 发证日期
+    gross_mass: 总质量
+    vehicle_tonnage: 核定载质量
+    gabarite: 外廓尺寸
+    vehicle_energy_type: 能源类型
+    driving_license_attachment: 行驶证正本附件
+    driving_license_ectype_attachment: 行驶证副本附件
+    road_transport_certificate_number: 道路运输证号
+    road_transport_business_license_number: 道路运输经营许可证号
+    road_transport_certificate_start_date: 道运证有效期开始日期
+    road_transport_certificate_expire_date: 道运证有效期结束日期
+    road_transport_certificate_attachment: 道路运输证附件
+    rely_enterprise_expire_date: 挂靠到期时间
+    rely_enterprise_attachment: 挂靠企业协议附件
+    receive_user_name: 收款人姓名
+    receive_bank_name: 收款人银行
+    receive_bank_no: 收款人银行账号
+    vehicleId: "车辆ID，BIGINT数字"
+    businessMode: "经营方式：1 内管车，2 挂靠车，3 外派车"
+    vehicleNumber: "车牌号"
+    province: "车籍地省编码"
+    city: "车籍地市编码"
+    district: "车籍地区县编码"
+    vehicleAuditExpireDate: "车辆审验到期日期，格式 YYYY-MM-DD"
+    bracketId: "绑定挂车的ID，牵引车填写；BIGINT数字，不填时不要传该字段"
+    engineNumber: "发动机号"
+    vehicleRegistrationCertificateNo: "机动车登记证书编号"
+    drivingLicenseAttachment: "行驶证正本附件，使用文件接口返回的引用"
+    drivingLicenseEctypeAttachment: "行驶证副本附件，使用文件接口返回的引用"
+    vehiclePlateColorCode: "车牌颜色代码，使用字典中的值"
+    vehicleType: "车辆类型代码，可选，填写车辆类型字典中的有效编码"
+    issuingOrganizations: "发证机关"
+    registerDate: "注册日期，格式 YYYY-MM-DD"
+    issueDate: "发证日期，格式 YYYY-MM-DD"
+    grossMass: "总质量，单位 kg"
+    curbWeight: "整备质量，单位 kg"
+    vehicleTonnage: "核定载质量，单位 kg"
+    tractionWeight: "牵引总质量，单位 kg"
+    vehicleEnergyType: "能源类型代码，使用字典中的值"
+    roadTransportCertificateAttachment: "道路运输证附件，使用文件接口返回的引用"
+    roadTransportCertificateNumber: "道路运输证号"
+    roadTransportBusinessLicenseNumber: "道路运输经营许可证号"
+    roadTransportCertificateStartDate: "道运证有效期开始日期，格式 YYYY-MM-DD"
+    roadTransportCertificateExpireDate: "道运证有效期结束日期，格式 YYYY-MM-DD"
+    relyEnterpriseAttachment: "挂靠企业协议附件，使用文件接口返回的引用"
+    relyEnterpriseExpireDate: "挂靠协议到期日期，格式 YYYY-MM-DD"
+    receiveUserName: "车主（收款人姓名）"
+    receiveBankName: "车主银行名称"
+    receiveBankNo: "车主银行账号"
+
+trailer:
+  tag: 司机挂车
+
+delete_trailer:
+  summary: 删除挂车
+  field:
+    ids: 挂车ID集合（支持批量）
+    id: 挂车ID
+    bracketId: 挂车ID
+    enterpriseId: 企业编号
+    bracketNo: 挂架号
+    type: 型号
+    nature: 使用性质
+    owner: 所有人
+    auditStatus: 审核状态
+    deletedFlag: 删除状态
+    createTime: 创建时间
+    updateTime: 更新时间
+
+export_trailer_list:
+  summary: 获取挂车列表
+  field:
+    index: 序号
+    bracketNo: 挂架号
+    type: 型号
+    nature: 使用性质
+    weight: 重量
+    tonnage: 吨位
+    owner: 所有人
+    auditStatus: 审核状态
+    createTime: 创建时间
+  text:
+    auditStatus1: 待审核
+    auditStatus2: 审核通过
+    auditStatus3: 驳回
+
+bracket:
+  create-user-type-desc: 企业用户
+  query-one:
+    summary: 获取挂车详情
+  add-bracket:
+    summary: 添加挂车
+  mod-bracket:
+    summary: 修改挂车
+  field:
+    bracket_id: 挂车ID
+    bracket_no: 挂车车牌号
+    business_mode: 经营方式
+    audit_status: 审核状态
+    manager_id: 负责人ID
+    shorthand_code: 速记码
+    driving_license_pic: 行驶证正本
+    driving_license_ectype_pic: 行驶证副本
+    owner: 实际所属人
+    nature: 使用性质
+    vin: 车辆识别代码
+    type: 车辆类型
+    plate_color_code: 车牌颜色
+    tonnage: 载重
+    weight: 重量
+    register_time: 注册日期
+    issue_time: 发证日期
+    create_date_begin: 创建日期起
+    create_date_end: 创建日期止
+  error:
+    params-empty: "请求参数不能为空"
+    business-mode-required: "经营方式不能为空"
+    bracket-no-required: "托架号不能为空"
+    bracket-no-too-long: "托架号长度不能超过200"
+    shorthand-code-required: "速记码不能为空"
+    shorthand-code-too-long: "速记码长度不能超过200"
+    weight-negative: "重量不能为负数"
+    tonnage-negative: "载重不能为负数"
+    register-time-format: "注册日期格式应为 yyyy-MM-dd 或 yyyy-MM-dd HH:mm:ss"
+    issue-time-format: "发证日期格式应为 yyyy-MM-dd 或 yyyy-MM-dd HH:mm:ss"
+    register-time-invalid: "注册日期格式不正确"
+    issue-time-invalid: "发证日期格式不正确"
+    bracket-id-required: "托架ID不能为空"
+    bracket-not-found: "挂车不存在或已删除"
+    bracket-no-duplicated: "托架号已存在，请更换后再试"
+    bracket-no-conflict: "托架不存在或托架号已被占用"
+    save-failed: "保存失败，请稍后重试"

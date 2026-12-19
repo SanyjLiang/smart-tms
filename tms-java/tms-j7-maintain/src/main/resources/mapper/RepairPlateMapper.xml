@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zeroone.star.j7.maintain.mapper.RepairPlateMapper">
+    <update id="modifyById">
+        UPDATE t_repair_plant
+        <set>
+            <if test="repairPlantDTO.repairPlantName != null">
+                repair_plant_name = #{repairPlantDTO.repairPlantName},
+            </if>
+            <if test="repairPlantDTO.contactName != null">
+                contact_name = #{repairPlantDTO.contactName},
+            </if>
+            <if test="repairPlantDTO.contactPhone != null">
+                contact_phone = #{repairPlantDTO.contactPhone},
+            </if>
+            <if test="repairPlantDTO.addressArea != null">
+                address_area = #{repairPlantDTO.addressArea},
+            </if>
+            <if test="repairPlantDTO.addressDetail != null">
+                address_detail = #{repairPlantDTO.addressDetail},
+            </if>
+            update_time = NOW(),
+        </set>
+        WHERE repair_plant_id = #{repairPlantId}
+    </update>
+    <select id="PageQuery" resultType="com.zeroone.star.project.vo.j7.maintain.repairPlantVO">
+        select * FROM t_repair_plant p
+        <where>
+            p.deleted_flag = 0
+            <!-- 查询关键字：模糊匹配维修地点名称 -->
+            <if test="query.searchWord != null and query.searchWord != ''">
+                AND p.repair_plant_name LIKE CONCAT('%', #{query.searchWord}, '%')
+            </if>
+            <!-- 开始创建时间 -->
+            <if test="query.startDate != null and query.startDate != ''">
+                AND p.create_time &gt;= #{query.startDate}
+            </if>
+            <!-- 结束创建时间 -->
+            <if test="query.endDate != null and query.endDate != ''">
+                AND p.create_time &lt;= #{query.endDate}
+            </if>
+            <!-- 禁用状态(0 启用 1 禁用) -->
+            <if test="query.disabledFlag != null">
+                AND p.disabled_flag = #{query.disabledFlag}
+            </if>
+        </where>
+        ORDER BY p.create_time DESC
+    </select>
+
+</mapper>

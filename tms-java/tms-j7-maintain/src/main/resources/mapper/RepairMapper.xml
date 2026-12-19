@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zeroone.star.j7.maintain.mapper.RepairMapper">
+
+    <!-- 维修列表查询：按维修类型关联车辆/托架带出对象名称，并关联维修厂家带出厂家名称 -->
+    <select id="selectRepairPage" resultType="com.zeroone.star.project.vo.j7.maintain.RepairVO">
+        SELECT r.repair_id,
+               r.module_type,
+               r.module_id,
+               CASE r.module_type
+                   WHEN 1 THEN v.vehicle_number
+                   WHEN 2 THEN b.bracket_no
+               END AS module_name,
+               r.repair_plant_id,
+               p.repair_plant_name,
+               r.repair_person,
+               DATE(r.repair_date) AS repair_date,
+               r.attachment,
+               r.remark,
+               r.create_user_name,
+               r.create_time
+        FROM t_repair r
+        LEFT JOIN t_vehicle v
+               ON r.module_type = 1 AND v.vehicle_id = r.module_id
+        LEFT JOIN t_bracket b
+               ON r.module_type = 2 AND b.bracket_id = r.module_id
+        LEFT JOIN t_repair_plant p
+               ON p.repair_plant_id = r.repair_plant_id
+        <where>
+            r.deleted_flag = 0
+            <if test="query.createTimeStart != null">
+                AND r.create_time &gt;= #{query.createTimeStart}
+            </if>
+            <if test="query.createTimeEnd != null">
+                AND r.create_time &lt; DATE_ADD(#{query.createTimeEnd}, INTERVAL 1 DAY)
+            </if>
+        </where>
+        ORDER BY r.create_time DESC, r.repair_id DESC
+    </select>
+
+    <!-- 查询车辆所属企业ID，同时校验车辆存在且未删除 -->
+    <select id="selectVehicleEnterpriseId" resultType="java.lang.Long">
+        SELECT enterprise_id
+        FROM t_vehicle
+        WHERE vehicle_id = #{vehicleId}
+          AND deleted_flag = 0
+    </select>
+
+    <!-- 查询挂车所属企业ID，同时校验挂车存在且未删除 -->
+    <select id="selectBracketEnterpriseId" resultType="java.lang.Long">
+        SELECT enterprise_id
+        FROM t_bracket
+        WHERE bracket_id = #{bracketId}
+          AND deleted_flag = 0
+    </select>
+
+    <!-- 校验维修厂家存在且未删除 -->
+    <select id="countActiveRepairPlant" resultType="int">
+        SELECT COUNT(*)
+        FROM t_repair_plant
+        WHERE repair_plant_id = #{repairPlantId}
+          AND deleted_flag = 0
+    </select>
+
+</mapper>
